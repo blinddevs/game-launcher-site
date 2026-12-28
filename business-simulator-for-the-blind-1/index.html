@@ -1,5 +1,216 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head>
+<script id="srModeScript" data-sr-key="j">
+/* Screen reader mode for a single-file game.
+   In this mode nothing is sent to speechSynthesis: every message the game would
+   have spoken is written into one polite live region instead, so the screen
+   reader reads it in its own voice. The choice is remembered for the whole site. */
+(function () {
+  'use strict';
+  var KEY = 'instinct-sr-mode';
+  var TOGGLE = 'v';
+  try {
+    var me = document.currentScript;
+    if (me && me.getAttribute('data-sr-key')) TOGGLE = me.getAttribute('data-sr-key');
+  } catch (e) {}
+  var on = false;
+  try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var live = null, lastText = '', origSpeak = null, origCancel = null, observing = false;
+  var btn = null;
+
+  function ensureLive() {
+    if (live && document.body && document.body.contains(live)) return live;
+    live = document.getElementById('srLive');
+    if (!live) {
+      live = document.createElement('div');
+      live.id = 'srLive';
+      live.className = 'sr-only';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('aria-atomic', 'true');
+      (document.body || document.documentElement).appendChild(live);
+    }
+    return live;
+  }
+
+  function announce(text) {
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    var el = ensureLive();
+    if (text === lastText) {
+      el.textContent = '';
+      setTimeout(function () { el.textContent = text; }, 40);
+    } else {
+      el.textContent = text;
+    }
+    lastText = text;
+  }
+  window.__srAnnounce = announce;
+
+  function regionParts(el) {
+    var out = [], kids = el.children;
+    if (kids && kids.length) {
+      for (var i = 0; i < kids.length; i++) {
+        var t = (kids[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) out.push(t);
+      }
+    }
+    if (!out.length) {
+      var whole = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (whole) out.push(whole);
+    }
+    return out;
+  }
+
+  /* a panel can hold several lines (score, state, prompt); only say the lines that changed,
+     and keep them apart so the screen reader does not run two sentences together */
+  function announceRegion(el) {
+    var parts = regionParts(el);
+    var prev = el.__srParts || [];
+    var changed = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] !== prev[i]) changed.push(parts[i]);
+    }
+    el.__srParts = parts;
+    if (changed.length) announce(changed.join('. '));
+  }
+
+  function silenceOtherRegions() {
+    if (observing) return;
+    observing = true;
+    var nodes = document.querySelectorAll('[aria-live]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.id === 'srLive') continue;
+      if (!el.hasAttribute('data-sr-prev')) {
+        el.setAttribute('data-sr-prev', el.getAttribute('aria-live') || 'off');
+      }
+      el.setAttribute('aria-live', 'off');
+      (function (node) {
+        node.__srParts = [];
+        new MutationObserver(function () { announceRegion(node); })
+          .observe(node, {childList: true, subtree: true, characterData: true});
+      })(el);
+    }
+  }
+
+  function restoreOtherRegions() {
+    var nodes = document.querySelectorAll('[aria-live][data-sr-prev]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].setAttribute('aria-live', nodes[i].getAttribute('data-sr-prev'));
+    }
+  }
+
+  function patchSynth() {
+    var s = window.speechSynthesis;
+    if (!s) return;
+    if (!origSpeak) { origSpeak = s.speak; origCancel = s.cancel; }
+    s.speak = function (u) {
+      announce(u && u.text);
+      /* the game may wait on the utterance callbacks to advance its own state,
+         so fire them the way a real voice would */
+      if (u) {
+        setTimeout(function () {
+          try { if (typeof u.onstart === 'function') u.onstart({type: 'start', charIndex: 0}); } catch (e) {}
+          try { if (typeof u.onend === 'function') u.onend({type: 'end', charIndex: String(u.text || '').length}); } catch (e) {}
+        }, 0);
+      }
+    };
+    s.cancel = function () {};
+  }
+
+  function unpatchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || !origSpeak) return;
+    s.speak = origSpeak;
+    s.cancel = origCancel;
+  }
+
+  function label() {
+    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (' + TOGGLE.toUpperCase() + ')';
+  }
+
+  function makeButton() {
+    if (btn || !document.body) return;
+    btn = document.createElement('button');
+    btn.id = 'srModeBtn';
+    btn.type = 'button';
+    /* never in the tab order and never focused by default: Enter and Space belong to the game */
+    btn.tabIndex = -1;
+    btn.setAttribute('aria-keyshortcuts', TOGGLE.toUpperCase());
+    btn.textContent = label();
+    btn.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483646;font:16px system-ui,sans-serif;' +
+      'padding:8px 12px;border-radius:8px;border:1px solid #4a6ea8;background:#16203a;color:#e9eff7;cursor:pointer';
+    btn.addEventListener('click', function () { toggle(); btn.blur(); });
+    /* if focus ever lands on it (a screen reader's first-element jump does this),
+       Enter and Space must not fire the toggle - they go back to the game */
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.blur();
+        var target = document.querySelector('canvas') || document.body;
+        try {
+          target.dispatchEvent(new KeyboardEvent('keydown', {key: e.key, code: e.code, bubbles: true, cancelable: true}));
+        } catch (err) {}
+      }
+    }, true);
+    document.body.appendChild(btn);
+    try { btn.blur(); } catch (e) {}
+  }
+
+  function apply() {
+    if (on) {
+      patchSynth();
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      silenceOtherRegions();
+    } else {
+      unpatchSynth();
+      restoreOtherRegions();
+    }
+    if (btn) btn.textContent = label();
+    document.documentElement.setAttribute('data-sr-mode', on ? 'on' : 'off');
+  }
+
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    apply();
+    if (on) {
+      announce('Screen reader mode on. The game now speaks through your screen reader and the browser voice is silent.');
+    } else {
+      announce('Screen reader mode off. The game uses the browser voice again.');
+    }
+  }
+
+  function boot() {
+    ensureLive();
+    makeButton();
+    /* some browsers and screen readers land on the first focusable element */
+    setTimeout(function () { try { if (document.activeElement === btn) btn.blur(); } catch (e) {} }, 0);
+    apply();
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === TOGGLE || e.key === TOGGLE.toUpperCase()) { toggle(); }
+    });
+  }
+
+  window.__srToggle = toggle;
+  window.__srIsOn = function () { return on; };
+  window.__srKey = TOGGLE;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+<style id="srModeCss">.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Business Simulator for the Blind</title>
 <style>
 :root{--bg:#fff;--fg:#111;--ac:#0a58ca}
@@ -98,7 +309,7 @@ const TR={en:{title:'Main menu',play:'Play',how:'How to play',lang:'Language sel
 fil:{title:'Pangunahing menu',play:'Maglaro',how:'Paano maglaro',lang:'Pumili ng wika',vol:'Ayusin ang volume',exit:'Lumabas',slot:'Pumili ng save slot'}};
 const tr=k=>TR[lang][k];let slot=0;
 function title(){musicOn();show(tr('title'),[{l:tr('play'),f:slots},{l:tr('how'),f:howto},{l:tr('lang'),f:langs},{l:'Quests and daily wheel',f:()=>quests(title)},{l:'Achievements',f:()=>achs(title)},{l:'Credit shop',f:()=>cshop(title)},{l:'Music selection',f:()=>musicMenu(0)},{l:tr('vol'),f:()=>volumes(title)},{l:tr('exit'),f:()=>{musicOff();try{window.close()}catch(e){}say('Thanks for playing. You can close this page now.');setTimeout(()=>show('Exited',[{l:'Back to main menu',f:title}]),3500)}}])}
-function howto(){const L=['Goal: grow your business until you are the richest, at the top level with 100000 coins.','In menus: swipe up or down to move, swipe right or double tap to choose, swipe left to go back. Keyboard: arrows, Enter, Escape.','Enter and work: swipe to walk. Listen for the counter, the grill or workbench, and the dining area. Double tap to act. Triple tap for info. Two finger tap to leave.','Take the first customer order at the counter, make it at the grill or workbench, then serve it at the counter. Talk to customers at the dining area to hear opinions.','Buy materials, hire helpers, upgrade your building, and open branches when you have enough coins. Save from the main menu.',{l:'Back'}];
+function howto(){const L=['Goal: grow your business until you are the richest, at the top level with 100000 coins.','In menus: press Up or Down, or swipe to move, press Right, or swipe right or press Enter or double tap to choose, press Left, or swipe left to go back. Keyboard: arrows, Enter, Escape.','Enter and work: drag, or use the arrow keys, to swipe to walk. Listen for the counter, the grill or workbench, and the dining area. Press Enter or double tap to act. Press I or triple tap for info. Press T or two finger tap to leave.','Take the first customer order at the counter, make it at the grill or workbench, then serve it at the counter. Talk to customers at the dining area to hear opinions.','Buy materials, hire helpers, upgrade your building, and open branches when you have enough coins. Save from the main menu.',{l:'Back'}];
 show(tr('how'),L.map((x,i)=>({l:x.l||x,f:()=>i<5?say(L[i]):title()})),title)}
 function langs(){show(tr('lang')+'. Menus change language. Game speech stays in English for now.',[{l:'English',f:()=>setLang('en')},{l:'Filipino',f:()=>setLang('fil')},{l:'Back',f:title}],title)}
 function setLang(x){lang=x;saveSet();title()}
@@ -163,7 +374,7 @@ function win(){if(S.tier==4&&S.money>=GOAL&&!S.won){S.won=1;P('level');say('You 
 // ---------- walking ----------
 const nf=()=>T().rcp?2+Math.min(S.tier,2):1,rn=k=>/suite|penthouse/.test(k)?'a '+k:'a '+k+' room',RM=k=>({private:2+S.tier*2,shared:1+S.tier,suite:S.tier,penthouse:1}[k]||1);
 const sp=()=>{if(T().bus){const o={};busNames().forEach((k,i)=>o[k]=[i*2,0]);return o}const t=TI[S.tier];if(S.fl)return{rdoor:[t.w>>1,t.h>>1],stairs:[t.w-1,t.h-1]};const o={door:[0,0],counter:[t.w-1,0],work:[0,t.h-1],dine:[t.w-1,t.h>>1],music:[0,t.h>>1]};if(nf()>1)o.stairs=[t.w-1,t.h-1];return o};
-const MSG=k=>T().bus?'At '+LBL[k]+'. Double tap to press':({door:'At the door. Escape to leave',counter:T().rcp?'At the reception desk. Press A to talk to the guest':'At the counter. Press A to serve',work:T().rcp?'At the supply closet':`At the ${T().work}. Press A to make what the first customer wants`,dine:'At the dining area. Press A to talk to customers',music:'At the music box. Double tap to choose music',stairs:'At the stairs. Swipe up on the top part of the screen to climb, swipe down to go down',rdoor:'At the room door. Double tap to check on the guest'}[k]);
+const MSG=k=>T().bus?'At '+LBL[k]+'. Press Enter or double tap to press':({door:'At the door. Escape to leave',counter:T().rcp?'At the reception desk. Press A to talk to the guest':'At the counter. Press A to serve',work:T().rcp?'At the supply closet':`At the ${T().work}. Press A to make what the first customer wants`,dine:'At the dining area. Press A to talk to customers',music:'At the music box. Press Enter or double tap to choose music',stairs:'At the stairs. Press Up, or swipe up on the top part of the screen to climb, press Down, or swipe down to go down',rdoor:'At the room door. Press Enter or double tap to check on the guest'}[k]);
 function mkBeacons(){beacons.forEach(b=>b&&b.s.stop());if(T().bus){beacons=[];return}beacons=S.fl?[P('blip',.5,1),P('amb',.4,1)]:[P('peeps',.5,1),P(T().beacon,.5,1),P('amb',.3,1)];beaconsUpdate();if(!S.fl)ensure(V.track).then(()=>{if(S.mode=='walk'&&!S.fl&&!beacons[3]&&V.track!='none'){beacons[3]=P(V.track,1,1);beaconsUpdate()}})}
 function climb(d){const s=sp();if(!(s.stairs&&S.x==s.stairs[0]&&S.y==s.stairs[1])){say('Walk to the stairs first, in the top right of the building');return 0}const n=S.fl+(d=='u'?1:-1);if(n<0||n>=nf()){P('wall');say(n<0?'You are on the ground floor':'Top floor');return 0}S.fl=n;P(d=='u'?'chimeU':'chimeD',.8);mkBeacons();say(n?'Floor '+n:'Ground floor');return 1}
 const EVL=[{w:6,seq:['brake','door','door','accel'],t:25,m:3,say:'A passenger is flagging the bus. First the brake'},{w:2,seq:['ac','ac'],t:20,m:2,say:'Passengers say it is too hot. Reset the air conditioner'},{w:2,seq:['engine','engine'],t:20,m:2,say:'Engine warning light. Restart the engine'},{w:2,u:1,seq:['lights'],t:15,m:2,say:'It is getting dark. Turn on the headlights'},{w:2,u:2,seq:['wipers'],t:15,m:2,say:'It is raining. Turn on the wipers'},{w:2,u:3,seq:['ticket'],t:15,m:2,say:'A passenger wants a ticket. Use the ticket machine'},{w:2,u:4,seq:['horn'],t:12,m:2,say:'A car is blocking the road. Use the horn'}];
@@ -184,7 +395,7 @@ function roomCheck(){const o=S.occ.find(o=>o.req&&o.f==S.fl);if(!o){say('No gues
 function beaconsUpdate(){if(T().bus){const e=S.ev;if(e&&beacons[0]){const p=sp()[e.seq[0]],dx=p[0]-S.x;beacons[0].p.pan.value=Math.max(-1,Math.min(1,dx/3));beacons[0].g.gain.value=.9/(1+Math.abs(dx)*.5)}return}const s=sp(),pts=S.fl?[s.rdoor,s.stairs]:[s.counter,s.work,s.dine];const g=(b,pt,m)=>{if(!b)return;const dx=pt[0]-S.x,dy=pt[1]-S.y,d=Math.hypot(dx,dy);b.p.pan.value=Math.max(-1,Math.min(1,dx/3));b.g.gain.value=m?Math.max(.25,.9/(1+d*.6)):.9/(1+d*.6)};pts.forEach((p,i)=>g(beacons[i],p));if(!S.fl)g(beacons[3],s.music,1)}
 function enter(){musicOff();S.x=0;S.y=0;S.mode='walk';P('door');document.getElementById('pad').style.display='grid';document.getElementById('menu').innerHTML='';
 S.fl=0;mkBeacons();if(T().bus){say(`You are in the bus. The cabin is ${busW()} steps wide. From the far left: ${busNames().map(k=>LBL[k]).join(', ')}. Turn on the engine and the air conditioner, then press start shift. A shift lasts one minute. When something needs doing, listen for the sound that shows which button you need.`);return}const t=TI[S.tier];
-say(`You are at the door of ${S.br[S.cur].name}. Room is ${t.w} by ${t.h} steps. Listen: the crowd sound is the counter, far right at the front. The ${T().work} is far left at the back. The soft room tone is the dining area, on the right side in the middle, where customers sit and talk. The music box is on the left side, halfway back. Act on it to choose music.${nf()>1?' The stairs are in the top right corner. Stand there and swipe up on the top part of the screen to climb.':''} Each is louder and centered when you face it. Arrow keys walk, A or Space acts, I for info, Escape leaves.`)}
+say(`You are at the door of ${S.br[S.cur].name}. Room is ${t.w} by ${t.h} steps. Listen: the crowd sound is the counter, far right at the front. The ${T().work} is far left at the back. The soft room tone is the dining area, on the right side in the middle, where customers sit and talk. The music box is on the left side, halfway back. Act on it to choose music.${nf()>1?' The stairs are in the top right corner. Stand there and press Up, or swipe up on the top part of the screen to climb.':''} Each is louder and centered when you face it. Arrow keys walk, A or Space acts, I for info, Escape leaves.`)}
 function leave(){beacons.forEach(b=>b&&b.s.stop());beacons=[];S.fl=0;S.mode='menu';P('door');const was=!!S.bs;if(was)endShift(1);else say('You left');setTimeout(main,was?5000:1000)}
 function step(d){const t=T().bus?{w:busW(),h:1}:TI[S.tier];let nx=S.x,ny=S.y;if(d=='n')ny++;if(d=='s')ny--;if(d=='e')nx++;if(d=='w')nx--;
 if(nx<0||ny<0||nx>=t.w||ny>=t.h){P('wall');say('Wall');return}
@@ -192,13 +403,13 @@ S.x=nx;S.y=ny;stp();beaconsUpdate();const s=sp();
 for(const k in s)if(s[k][0]==nx&&s[k][1]==ny){say(MSG(k));P('chime',.7);return}
 }
 function serve(c,h){S.ready[c.k]--;if(S.rush)S.rs++;S.q.splice(S.q.indexOf(c),1);const p=addMoney(price(c.k));stat('served');if(!h){P('get');say(`Plus ${p} coins`)}else if(S.mode=='walk')P('get',.4);win()}
-function act(){if(T().bus){busAct();return}const s=sp(),at=k=>s[k]&&S.x==s[k][0]&&S.y==s[k][1],c=S.q[0];if(S.fl){if(at('rdoor'))roomCheck();else if(at('stairs'))say('Stairs. Swipe up on the top part of the screen to climb, down to go down');else say('Nothing here');return}
+function act(){if(T().bus){busAct();return}const s=sp(),at=k=>s[k]&&S.x==s[k][0]&&S.y==s[k][1],c=S.q[0];if(S.fl){if(at('rdoor'))roomCheck();else if(at('stairs'))say('Stairs. Press Up, or swipe up on the top part of the screen to climb, down to go down');else say('Nothing here');return}
 if(at('counter')){if(!c){say('No customers waiting');return}if(T().rcp){if(!c.a){c.a=1;say(`Guest wants ${rn(c.k)}. Press A again to give the key`,c.v)}else if(!checkin(c))say(`No ${c.k} room is free right now`,c.v)}else if(S.ready[c.k]>0)serve(c);else say(`Customer wants ${c.k}. None ready. Make one at the ${T().work}`,c.v)}
 else if(at('work')){if(T().rcp){say('Supply closet. You have '+list(S.inv));return}if(!c){say('No orders. Customers will come');return}if(craft(c.k)){P('crush');setTimeout(()=>{P('done');say(`${c.k} ready. Take it to the counter`)},900)}}
 else if(at('dine')){if(!S.q.length){say('Nobody here to talk to right now');return}const neg=[];if(S.q.length>2)neg.push('I waited far too long');if(!tot(S.ready))neg.push('You never have anything ready');if(S.tier==0)neg.push('This place feels cramped');if(S.q.some(c=>c.pat<20))neg.push('Hurry up, my friend is about to leave');
 const bad=neg.length&&Math.random()<.6,m=bad?R(neg):R((T().pr||['The food here is great']).concat(['I love this place','Friendly service, I will be back','Fair prices']));S.rep=Math.max(10,Math.min(100,S.rep+(bad?-2:3)));say(`A customer says: ${m}. Reputation ${S.rep}`,.7+Math.random()*.9)}
 else if(at('music'))musicMenu(1);
-else if(at('stairs'))say('Stairs. Swipe up on the top part of the screen to climb');
+else if(at('stairs'))say('Stairs. Press Up, or swipe up on the top part of the screen to climb');
 else say('Nothing here')}
 function info(){say(`${S.br[S.cur].name}. ${S.money} coins. Reputation ${S.rep}. Waiting: ${S.q.length?S.q.map(c=>c.k).join(', '):'nobody'}. Ready: ${list(S.ready)}`)}
 // ---------- customers ----------

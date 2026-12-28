@@ -1,6 +1,217 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="srModeScript" data-sr-key="j">
+/* Screen reader mode for a single-file game.
+   In this mode nothing is sent to speechSynthesis: every message the game would
+   have spoken is written into one polite live region instead, so the screen
+   reader reads it in its own voice. The choice is remembered for the whole site. */
+(function () {
+  'use strict';
+  var KEY = 'instinct-sr-mode';
+  var TOGGLE = 'v';
+  try {
+    var me = document.currentScript;
+    if (me && me.getAttribute('data-sr-key')) TOGGLE = me.getAttribute('data-sr-key');
+  } catch (e) {}
+  var on = false;
+  try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var live = null, lastText = '', origSpeak = null, origCancel = null, observing = false;
+  var btn = null;
+
+  function ensureLive() {
+    if (live && document.body && document.body.contains(live)) return live;
+    live = document.getElementById('srLive');
+    if (!live) {
+      live = document.createElement('div');
+      live.id = 'srLive';
+      live.className = 'sr-only';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('aria-atomic', 'true');
+      (document.body || document.documentElement).appendChild(live);
+    }
+    return live;
+  }
+
+  function announce(text) {
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    var el = ensureLive();
+    if (text === lastText) {
+      el.textContent = '';
+      setTimeout(function () { el.textContent = text; }, 40);
+    } else {
+      el.textContent = text;
+    }
+    lastText = text;
+  }
+  window.__srAnnounce = announce;
+
+  function regionParts(el) {
+    var out = [], kids = el.children;
+    if (kids && kids.length) {
+      for (var i = 0; i < kids.length; i++) {
+        var t = (kids[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) out.push(t);
+      }
+    }
+    if (!out.length) {
+      var whole = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (whole) out.push(whole);
+    }
+    return out;
+  }
+
+  /* a panel can hold several lines (score, state, prompt); only say the lines that changed,
+     and keep them apart so the screen reader does not run two sentences together */
+  function announceRegion(el) {
+    var parts = regionParts(el);
+    var prev = el.__srParts || [];
+    var changed = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] !== prev[i]) changed.push(parts[i]);
+    }
+    el.__srParts = parts;
+    if (changed.length) announce(changed.join('. '));
+  }
+
+  function silenceOtherRegions() {
+    if (observing) return;
+    observing = true;
+    var nodes = document.querySelectorAll('[aria-live]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.id === 'srLive') continue;
+      if (!el.hasAttribute('data-sr-prev')) {
+        el.setAttribute('data-sr-prev', el.getAttribute('aria-live') || 'off');
+      }
+      el.setAttribute('aria-live', 'off');
+      (function (node) {
+        node.__srParts = [];
+        new MutationObserver(function () { announceRegion(node); })
+          .observe(node, {childList: true, subtree: true, characterData: true});
+      })(el);
+    }
+  }
+
+  function restoreOtherRegions() {
+    var nodes = document.querySelectorAll('[aria-live][data-sr-prev]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].setAttribute('aria-live', nodes[i].getAttribute('data-sr-prev'));
+    }
+  }
+
+  function patchSynth() {
+    var s = window.speechSynthesis;
+    if (!s) return;
+    if (!origSpeak) { origSpeak = s.speak; origCancel = s.cancel; }
+    s.speak = function (u) {
+      announce(u && u.text);
+      /* the game may wait on the utterance callbacks to advance its own state,
+         so fire them the way a real voice would */
+      if (u) {
+        setTimeout(function () {
+          try { if (typeof u.onstart === 'function') u.onstart({type: 'start', charIndex: 0}); } catch (e) {}
+          try { if (typeof u.onend === 'function') u.onend({type: 'end', charIndex: String(u.text || '').length}); } catch (e) {}
+        }, 0);
+      }
+    };
+    s.cancel = function () {};
+  }
+
+  function unpatchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || !origSpeak) return;
+    s.speak = origSpeak;
+    s.cancel = origCancel;
+  }
+
+  function label() {
+    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (' + TOGGLE.toUpperCase() + ')';
+  }
+
+  function makeButton() {
+    if (btn || !document.body) return;
+    btn = document.createElement('button');
+    btn.id = 'srModeBtn';
+    btn.type = 'button';
+    /* never in the tab order and never focused by default: Enter and Space belong to the game */
+    btn.tabIndex = -1;
+    btn.setAttribute('aria-keyshortcuts', TOGGLE.toUpperCase());
+    btn.textContent = label();
+    btn.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483646;font:16px system-ui,sans-serif;' +
+      'padding:8px 12px;border-radius:8px;border:1px solid #4a6ea8;background:#16203a;color:#e9eff7;cursor:pointer';
+    btn.addEventListener('click', function () { toggle(); btn.blur(); });
+    /* if focus ever lands on it (a screen reader's first-element jump does this),
+       Enter and Space must not fire the toggle - they go back to the game */
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.blur();
+        var target = document.querySelector('canvas') || document.body;
+        try {
+          target.dispatchEvent(new KeyboardEvent('keydown', {key: e.key, code: e.code, bubbles: true, cancelable: true}));
+        } catch (err) {}
+      }
+    }, true);
+    document.body.appendChild(btn);
+    try { btn.blur(); } catch (e) {}
+  }
+
+  function apply() {
+    if (on) {
+      patchSynth();
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      silenceOtherRegions();
+    } else {
+      unpatchSynth();
+      restoreOtherRegions();
+    }
+    if (btn) btn.textContent = label();
+    document.documentElement.setAttribute('data-sr-mode', on ? 'on' : 'off');
+  }
+
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    apply();
+    if (on) {
+      announce('Screen reader mode on. The game now speaks through your screen reader and the browser voice is silent.');
+    } else {
+      announce('Screen reader mode off. The game uses the browser voice again.');
+    }
+  }
+
+  function boot() {
+    ensureLive();
+    makeButton();
+    /* some browsers and screen readers land on the first focusable element */
+    setTimeout(function () { try { if (document.activeElement === btn) btn.blur(); } catch (e) {} }, 0);
+    apply();
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === TOGGLE || e.key === TOGGLE.toUpperCase()) { toggle(); }
+    });
+  }
+
+  window.__srToggle = toggle;
+  window.__srIsOn = function () { return on; };
+  window.__srKey = TOGGLE;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+<style id="srModeCss">.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <title>tanvir ai bird hunter</title>
@@ -1593,11 +1804,11 @@ function buildGuide(container){
   var sections=[
     {icon:'🎯',title:'controls',items:[
       '📱 <b>joystick</b> (bottom-left): drag to aim your weapon.',
-      '🔫 <b>fire button</b> (💥 bottom-right): tap to shoot. hold for auto-fire on machine guns.',
-      '🔪 <b>knife button</b>: tap to throw knife toward aim direction.',
-      '💣 <b>bomb button</b>: tap to blast — destroys ALL birds on screen!',
+      '🔫 <b>fire button</b> (💥 bottom-right): press Space or tap to shoot. hold for auto-fire on machine guns.',
+      '🔪 <b>knife button</b>: press Space or tap to throw knife toward aim direction.',
+      '💣 <b>bomb button</b>: press Space or tap to blast — destroys ALL birds on screen!',
       '⌨️ <b>keyboard</b>: SPACE = fire (desktop). mouse click = fire.',
-      '🔙 <b>quit</b>: tap back button in-game. note: -20 pts penalty applies.',
+      '🔙 <b>quit</b>: press Space or tap back button in-game. note: -20 pts penalty applies.',
     ]},
     {icon:'🐦',title:'bird types & scoring',items:[
       '🟢 <b>common bird</b> → +1 point. appears most often.',
@@ -1638,7 +1849,7 @@ function buildGuide(container){
       '💡 tip: do tasks every day — consistent free pts and levels add up fast!',
     ]},
     {icon:'🔫',title:'weapons guide',items:[
-      '🔫 <b>guns</b>: aim with joystick, tap fire. higher tier = faster bullet + more damage.',
+      '🔫 <b>guns</b>: aim with joystick, press Space or tap fire. higher tier = faster bullet + more damage.',
       '   free: g18 pistol · m1014 shotgun (spread shot!)',
       '   paid: akm (5k) → m416 (8k) → dp-28 lmg (20k) → laser (30k) → minigun (60k)',
       '🔪 <b>knives</b>: thrown in aim direction. free: combat knife.',
@@ -1651,8 +1862,8 @@ function buildGuide(container){
       '🎁 <b>starter pack (70,000 pts)</b>: 3 exclusive weapons — buy and equip one.',
       '🎖️ <b>elite pack (85,000 pts)</b>: 6 exclusive weapons — buy and equip one.',
       '👑 <b>legendary pack (100,000 pts)</b>: 9 exclusive weapons — buy and equip one.',
-      '▶ tap preview button to hear each weapon sound before equipping.',
-      '✅ after buying, tap equip on your chosen weapon.',
+      '▶ press Space or tap preview button to hear each weapon sound before equipping.',
+      '✅ after buying, press Space or tap equip on your chosen weapon.',
     ]},
     {icon:'🌍',title:'game boards',items:[
       '🌍 game boards change the in-game sky and ground background.',
@@ -1977,7 +2188,7 @@ function buildSpin(container){
     '🎰 free spin — win 1–50 pts<br><span style="font-size:9px;opacity:.75;">'+(canFree?'✅ ready':'ready in '+fmtCd(freeRem))+'</span></button>'+
     '<div style="text-align:center;font-size:10px;color:var(--txt2);padding:4px 0;">— paid tier (any ONE per 30 min) — '+(canPaid?'<span style="color:var(--a4)">ready!</span>':'<span style="color:var(--a2)">wait: <span id="paidCdTxt">'+fmtCd(paidRem)+'</span></span>')+'</div>'+
     tierRows+
-    '<div style="font-size:10px;color:var(--txt2);text-align:center;">selected: <span id="spinTierLabel" style="color:var(--a3);font-weight:700;">none — tap a tier above</span></div>'+
+    '<div style="font-size:10px;color:var(--txt2);text-align:center;">selected: <span id="spinTierLabel" style="color:var(--a3);font-weight:700;">none — press Space or tap a tier above</span></div>'+
     '<div class="spin-whl"><canvas id="spinCvs" width="220" height="220"></canvas><div class="spin-needle" aria-hidden="true">▼</div></div>'+
     '<div id="spinRollerInner" style="font-family:var(--fm);font-size:28px;height:44px;overflow:hidden;text-align:center;border:1px solid var(--border);background:var(--card);border-radius:8px;width:120px;margin:0 auto;"><div class="spin-digit">—</div></div>'+
     '<div id="spinResFinal" class="spin-res" role="status" aria-live="polite">select a tier and spin!</div>'+
@@ -2001,7 +2212,7 @@ function buildSpin(container){
   var spinBtn=document.getElementById('btnSpinNow');
   if(spinBtn) spinBtn.addEventListener('click',function(){
     resumeAC();
-    if(_curSpinTier==='free'){ toast('tap a paid tier above, or use free spin!'); return; }
+    if(_curSpinTier==='free'){ toast('press Space or tap a paid tier above, or use free spin!'); return; }
     doSpinTier(_curSpinTier);
   });
   var iv=setInterval(function(){
