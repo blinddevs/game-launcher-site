@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script id="srModeScript" data-sr-key="v">
+<script id="srModeScript" data-sr-key="j">
 /* Screen reader mode for a single-file game.
    In this mode nothing is sent to speechSynthesis: every message the game would
    have spoken is written into one polite live region instead, so the screen
@@ -227,7 +227,7 @@
 <body>
 <div id="flood" aria-hidden="true"></div>
 <div id="touch" role="button" tabindex="0" hidden>
-  <p id="touchMain">Flooded Station. Turn off your screen reader, then tap anywhere.</p>
+  <p id="touchMain">Flooded Station. Press Tab then Enter to pick a level, or tap anywhere.</p>
   <p id="touchSub" class="muted">Use headphones. Turn the sound up.</p>
 </div>
 <main>
@@ -262,7 +262,7 @@
       <li>S: status. P: pause. Escape: back to the menu.</li>
     </ul>
     <h2>On a phone</h2>
-    <p>Turn off your screen reader and tap. The game talks and takes gestures anywhere on the screen: swipe to walk, tap for the rope, two fingers to shout, hold for status, three fingers to pause.</p>
+    <p>Press Tab then Enter to pick a level, or tap. On a keyboard: arrow keys walk, Space throws the rope, Enter shouts, S reads your status, P pauses, Escape goes back. On a touchscreen: swipe to walk, tap for the rope, two fingers to shout, hold for status, three fingers to pause.</p>
     <h2>Reading a bell</h2>
     <ul>
       <li>Left or right ear: the passenger is west or east of you.</li>
@@ -702,11 +702,11 @@
   // ---------- phone: no buttons, the whole screen listens ----------
   const HELP = [
     'You are in a flooded station, a grid of five by five platforms. You always face north.',
-    'Swipe up, down, left or right to walk one platform.',
-    'Tap once to throw the rope where you stand.',
-    'Tap with two fingers to shout. The nearest passenger rings again.',
+    'Arrow keys, or a swipe, to walk one platform.',
+    'Press Space, or tap once, to throw the rope where you stand.',
+    'Press Enter, or tap with two fingers, to shout. The nearest passenger rings again.',
     'Hold one finger to hear your status.',
-    'Tap with three fingers to pause.',
+    'Press P, or tap with three fingers, to pause.',
     'A bell in your left ear is west. In your right ear, east. Clear is north. Muffled is south.',
     'The higher the bell, the closer it is. If it rings twice and the phone buzzes twice, throw the rope.',
     'Rescue all five, then follow the echoing drip to the exit.',
@@ -728,14 +728,14 @@
     end: () => [['Play again', () => start(level)], ['Menu', () => { $('flood').style.height = 0; openMenu('main'); }]]
   };
   const INTRO = {
-    main: 'Flooded Station. Swipe up or down to move, double tap to choose. ', sounds: 'Sounds. Double tap to hear one. ',
-    help: 'How to play. Swipe down for the next line. ', pause: 'Paused. ', end: ''
+    main: 'Flooded Station. Arrow keys or swipes to move, Enter or a double tap to choose. ', sounds: 'Sounds. Press Enter, or double tap, to hear one. ',
+    help: 'How to play. Press Down arrow, or swipe down, for the next line. ', pause: 'Paused. ', end: ''
   };
   let menu = null, items = [], pos = 0, ready = false, lastTap = 0;
   function tell(text) { $('touchMain').textContent = text; $('live').textContent = text; speak(text); }
   function openMenu(name, intro) {
     menu = name; items = MENUS[name](); pos = 0; lastTap = 0;
-    $('touchSub').textContent = 'Swipe up or down, double tap to choose';
+    $('touchSub').textContent = 'Arrow keys or swipes to move, Enter or double tap to choose';
     tell((intro ? intro + ' ' : INTRO[name]) + items[0][0] + '.');
   }
   function refresh() { items = MENUS[menu](); tell(items[pos][0] + '.'); }
