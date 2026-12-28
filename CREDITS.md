@@ -1,136 +1,136 @@
 # Credits and licences
 
-- **4x4 Galaxy_screen reader friendly** (4x4-galaxy) - his collection
-- **AAKASH SINGLE SIM** (aakash-single-sim-v2) - his collection
-- **Admin Message Sender** (admin-message-sender) - his collection
-- **Media Transcriber** (ai-media-transpriver) - his collection
-- **Free AI Music Generator** (ai-music-generator) - his collection
-- **Scratch Formant Synthesizer** (ai-studio-code-5) - his collection
-- **Eloquence Style Synth** (ai-studio-code-6) - his collection
-- **Multilingual Text-to-Speech** (ai-text-to-speach) - his collection
+- **4x4 Galaxy_screen reader friendly** (4x4-galaxy) - collected elsewhere
+- **AAKASH SINGLE SIM** (aakash-single-sim-v2) - collected elsewhere
+- **Admin Message Sender** (admin-message-sender) - collected elsewhere
+- **Media Transcriber** (ai-media-transpriver) - collected elsewhere
+- **Free AI Music Generator** (ai-music-generator) - collected elsewhere
+- **Scratch Formant Synthesizer** (ai-studio-code-5) - collected elsewhere
+- **Eloquence Style Synth** (ai-studio-code-6) - collected elsewhere
+- **Multilingual Text-to-Speech** (ai-text-to-speach) - collected elsewhere
 - **Alembic** (alembic) - Lanie Molinar (MIT)
-- **Accessible Crossing** (animal-crossing-clone) - his collection
-- **Apex Acoustics — Car Driving & Engine Simulator** (apex-acoustics-driving-engine-simulator-final-for-now) - his collection
+- **Accessible Crossing** (animal-crossing-clone) - collected elsewhere
+- **Apex Acoustics — Car Driving & Engine Simulator** (apex-acoustics-driving-engine-simulator-final-for-now) - collected elsewhere
 - **Arcane Audio Archer** (arcane-audio-archer) - Marco Salsiccia (MIT)
-- **Aero-Sonic 8 Master Build - Composite Edition** (arrow-sonic) - his collection
+- **Aero-Sonic 8 Master Build - Composite Edition** (arrow-sonic) - collected elsewhere
 - **Audio Game Starter** (audio-game-starter) - built here (MIT)
 - **Audio Invaders** (audio-invaders) - Chancey Fleet, Marco Salsiccia and contributors (MIT)
-- **Audio Runner — Blind-Accessible Swipe Game** (audio-platformer) - his collection
-- **Audio to Video Converter · blind tech nexus Tools** (audio-to-video-converter) - his collection
-- **Tài liệu hướng dẫn cho Ball Bouncer** (ball-bouncer) - his collection
-- **Bat Out Of Hell** (bat-out-of-hell-android) - his collection
-- **Battery report** (battery-report) - his collection
+- **Audio Runner — Blind-Accessible Swipe Game** (audio-platformer) - collected elsewhere
+- **Audio to Video Converter · blind tech nexus Tools** (audio-to-video-converter) - collected elsewhere
+- **Tài liệu hướng dẫn cho Ball Bouncer** (ball-bouncer) - collected elsewhere
+- **Bat Out Of Hell** (bat-out-of-hell-android) - collected elsewhere
+- **Battery report** (battery-report) - collected elsewhere
 - **Beat Accent** (beat-accent) - built here (MIT)
 - **Beat Keeper** (beat-keeper) - built here (MIT)
-- **Beat Tap — Prototype** (beat-tap-source) - his collection
-- **Bee Swarm Simulator - Accessible Edition** (bee-swarm-simulator-accessible) - his collection
+- **Beat Tap — Prototype** (beat-tap-source) - collected elsewhere
+- **Bee Swarm Simulator - Accessible Edition** (bee-swarm-simulator-accessible) - collected elsewhere
 - **Beep Count** (beep-count) - built here (MIT)
 - **Blackjack by Ear** (blackjack-by-ear) - built here (MIT)
-- **Shadow Strike** (blind-shoot) - his collection
-- **Blockcraft** (blockcraft-5) - his collection
-- **bouncing-ball-recorder.html** (bouncing-ball-recorder) - his collection
-- **Brian from Drive** (brian-from-drive) - his collection
-- **Business Simulator for the Blind** (business-simulator-for-the-blind-1) - his collection
+- **Shadow Strike** (blind-shoot) - collected elsewhere
+- **Blockcraft** (blockcraft-5) - collected elsewhere
+- **bouncing-ball-recorder.html** (bouncing-ball-recorder) - collected elsewhere
+- **Brian from Drive** (brian-from-drive) - collected elsewhere
+- **Business Simulator for the Blind** (business-simulator-for-the-blind-1) - collected elsewhere
 - **Chord Detective** (chord-detective) - built here (MIT)
 - **Chord Mood** (chord-mood) - built here (MIT)
 - **Chord Move** (chord-move) - built here (MIT)
 - **Chord Size** (chord-size) - built here (MIT)
 - **Chord Top** (chord-top) - built here (MIT)
-- **Chrono** (chrono-clock-world-clock-timers) - his collection
-- **City Life Simulator** (city-life-simulator) - his collection
+- **Chrono** (chrono-clock-world-clock-timers) - collected elsewhere
+- **City Life Simulator** (city-life-simulator) - collected elsewhere
 - **Coin Sort** (coin-sort) - built here (MIT)
-- **Cookie Tycoon — Accessible Clicker** (cookie-tycoon-accessible-clicker) - his collection
-- **Dominion of Darkness** (dominion-of-darkness) - his collection
+- **Cookie Tycoon — Accessible Clicker** (cookie-tycoon-accessible-clicker) - collected elsewhere
+- **Dominion of Darkness** (dominion-of-darkness) - collected elsewhere
 - **Duration Sort** (duration-sort) - built here (MIT)
 - **Echo Count** (echo-count) - built here (MIT)
 - **Echo Grid** (echo-grid) - built here (MIT)
 - **Echo Maze** (echo-maze) - built here (MIT)
 - **Echo Maze (sonar)** (echo-maze-sonar) - kurimob-cmd (MIT)
-- **Enhanced Image to PDF Converter** (enhanced-image-to-pdf-converter) - his collection
+- **Enhanced Image to PDF Converter** (enhanced-image-to-pdf-converter) - collected elsewhere
 - **First Note** (first-note) - built here (MIT)
 - **Flask & Flame** (flask-and-flame) - Lanie Molinar (MIT)
-- **Flooded Station** (flooded-station-v3) - his collection
+- **Flooded Station** (flooded-station-v3) - collected elsewhere
 - **Frame PDF Studio** (frame-pdf-studio) - ripplelearning (MIT)
-- **WaveRadio · Global Radio Streaming** (global-radio-player) - his collection
+- **WaveRadio · Global Radio Streaming** (global-radio-player) - collected elsewhere
 - **Hollow Song** (hollow-song) - Brian Ndungu (MIT)
 - **In Chord** (in-chord) - built here (MIT)
 - **Interval Trainer** (interval-trainer) - built here (MIT)
 - **Lane Dodge** (lane-dodge) - built here (MIT)
 - **Lantern** (lantern) - built here (MIT)
 - **Left Right Count** (left-right-count) - built here (MIT)
-- **Tone Tempo** (ll) - his collection
+- **Tone Tempo** (ll) - collected elsewhere
 - **Loudness Ladder** (loudness-ladder) - built here (MIT)
-- **موجة | القنوات والإذاعات** (mawja-radio) - his collection
-- **Media Recorder** (mediarecorder) - his collection
+- **موجة | القنوات والإذاعات** (mawja-radio) - collected elsewhere
+- **Media Recorder** (mediarecorder) - collected elsewhere
 - **Melody Check** (melody-check) - built here (MIT)
 - **Melody Mirror** (melody-mirror) - built here (MIT)
 - **Mental Maths by Ear** (mental-maths) - built here (MIT)
 - **Missing Beat** (missing-beat) - built here (MIT)
 - **Morse Ear** (morse-ear) - built here (MIT)
-- **Multi AI Pro — Many Models, One Chat** (multi-ai-pro) - his collection
-- **PulseWire — Advanced News Reader** (news-reader) - his collection
+- **Multi AI Pro — Many Models, One Chat** (multi-ai-pro) - collected elsewhere
+- **PulseWire — Advanced News Reader** (news-reader) - collected elsewhere
 - **Note Run Count** (note-run-count) - built here (MIT)
-- **NVDA YouTube Downloader** (nvda-youtube-downloader) - his collection
+- **NVDA YouTube Downloader** (nvda-youtube-downloader) - collected elsewhere
 - **Octave Match** (octave-match) - built here (MIT)
 - **Pan Drift** (pan-drift) - built here (MIT)
 - **Pan Point** (pan-point) - built here (MIT)
 - **Pan Tag** (pan-tag) - built here (MIT)
-- **Paper Forge** (paper-forge-4) - his collection
+- **Paper Forge** (paper-forge-4) - collected elsewhere
 - **Pattern Same** (pattern-same) - built here (MIT)
-- **Patili Dostlarımız İyilik Oyunu** (paw-friends) - his collection
-- **PDF to Text Converter** (pdf-to-text-converter) - his collection
+- **Patili Dostlarımız İyilik Oyunu** (paw-friends) - collected elsewhere
+- **PDF to Text Converter** (pdf-to-text-converter) - collected elsewhere
 - **Pitch Bend** (pitch-bend) - built here (MIT)
 - **Pitch Ladder** (pitch-ladder) - built here (MIT)
 - **Pitch Pair Order** (pitch-pair-order) - built here (MIT)
 - **Pitch Steps** (pitch-steps) - built here (MIT)
-- **Pokemon Battle RPG** (pokebattle) - his collection
+- **Pokemon Battle RPG** (pokebattle) - collected elsewhere
 - **Pong by Ear** (pong-by-ear) - built here (MIT)
 - **Pulse Match** (pulse-match) - built here (MIT)
-- **PyConsole — Python in Browser** (pyconsole) - his collection
+- **PyConsole — Python in Browser** (pyconsole) - collected elsewhere
 - **Quietest of Three** (quietest-of-three) - built here (MIT)
-- **للمساعدة اضغط على الرقم 5 في لوحة المفاتيح الكبيرة. لا تنسوني من دعوات** (quran-reader-for-the-blind) - his collection
-- **Random game** (random-game-1) - his collection
-- **Resonance Interactive - SAM-Style Formant Speech** (resonance-interactive-sam-style-formant-speech) - his collection
-- **Resonance Rhythm Quest** (resonance-rhythm-quest) - his collection
-- **Ultra World Crafting Recipes** (ressipies) - his collection
+- **للمساعدة اضغط على الرقم 5 في لوحة المفاتيح الكبيرة. لا تنسوني من دعوات** (quran-reader-for-the-blind) - collected elsewhere
+- **Random game** (random-game-1) - collected elsewhere
+- **Resonance Interactive - SAM-Style Formant Speech** (resonance-interactive-sam-style-formant-speech) - collected elsewhere
+- **Resonance Rhythm Quest** (resonance-rhythm-quest) - collected elsewhere
+- **Ultra World Crafting Recipes** (ressipies) - collected elsewhere
 - **Rest Length** (rest-length) - built here (MIT)
 - **Rhythm Echo** (rhythm-echo) - built here (MIT)
-- **Resonance Interactive - Cliff's Overlapping Sequence Edition** (rhythm-game-thing) - his collection
-- **Rock Paper Scissors Game** (rock-paper-scissors-game) - his collection
-- **Scrolling Battle Rewrite Plus Modified** (scrolling-battle-rewrite-plus-modified-3) - his collection
-- **Accessible Audio Game: Ship Shooter** (ship-shooter) - his collection
+- **Resonance Interactive - Cliff's Overlapping Sequence Edition** (rhythm-game-thing) - collected elsewhere
+- **Rock Paper Scissors Game** (rock-paper-scissors-game) - collected elsewhere
+- **Scrolling Battle Rewrite Plus Modified** (scrolling-battle-rewrite-plus-modified-3) - collected elsewhere
+- **Accessible Audio Game: Ship Shooter** (ship-shooter) - collected elsewhere
 - **Simon by Ear** (simon-by-ear) - built here (MIT)
-- **Metronome** (simple-metronome) - his collection
-- **Slime Girl Caverns** (slime-girl-caverns) - his collection
-- **Counter to Mall** (snack-bar-5) - his collection
+- **Metronome** (simple-metronome) - collected elsewhere
+- **Slime Girl Caverns** (slime-girl-caverns) - collected elsewhere
+- **Counter to Mall** (snack-bar-5) - collected elsewhere
 - **Sound Check** (sound-check) - built here (MIT)
 - **Sound Pairs** (sound-pairs) - built here (MIT)
-- **sound_pool** (sound-pool) - his collection
+- **sound_pool** (sound-pool) - collected elsewhere
 - **Spatial Count** (spatial-count) - built here (MIT)
 - **Step Up Down** (step-up-down) - built here (MIT)
 - **Stereo Width** (stereo-width) - built here (MIT)
-- **ETI Eloquence swara** (swara) - his collection
+- **ETI Eloquence swara** (swara) - collected elsewhere
 - **Table Dice** (table-dice) - built here (MIT)
 - **Talking Timer** (talking-timer) - built here (MIT)
-- **tanvir ai bird hunter** (tanvir-ai-bird-hunter) - his collection
-- **tanvir ai bottle shoot** (tanvir-ai-bottle-shoot) - his collection
-- **tanvir ai bubble rush** (tanvir-ai-bubble-rush) - his collection
-- **tanvir ai fruit strike** (tanvir-ai-fruit-strike) - his collection
+- **tanvir ai bird hunter** (tanvir-ai-bird-hunter) - collected elsewhere
+- **tanvir ai bottle shoot** (tanvir-ai-bottle-shoot) - collected elsewhere
+- **tanvir ai bubble rush** (tanvir-ai-bubble-rush) - collected elsewhere
+- **tanvir ai fruit strike** (tanvir-ai-fruit-strike) - collected elsewhere
 - **Tempo Drift** (tempo-drift) - built here (MIT)
-- **The Tree That Touched The Moon** (the-tree-that-touched-the-moon) - his collection
+- **The Tree That Touched The Moon** (the-tree-that-touched-the-moon) - collected elsewhere
 - **Tic Tac Toe by Ear** (tic-tac-toe-by-ear) - built here (MIT)
 - **Timbre Sort** (timbre-sort) - built here (MIT)
-- **Visitor Date and Time** (time) - his collection
-- **Tinkerhaven Audio** (tinkerhaven-sounds-25) - his collection
-- **Tinkerhaven Audio** (tinkerhaven-synth) - his collection
+- **Visitor Date and Time** (time) - collected elsewhere
+- **Tinkerhaven Audio** (tinkerhaven-sounds-25) - collected elsewhere
+- **Tinkerhaven Audio** (tinkerhaven-synth) - collected elsewhere
 - **Tone Trail** (tone-trail) - built here (MIT)
-- **Touch Of Magic v1.4.2** (touch-of-magic) - his collection
+- **Touch Of Magic v1.4.2** (touch-of-magic) - collected elsewhere
 - **Tune Check** (tune-check) - built here (MIT)
-- **Two Floors** (two-floors-4) - his collection
-- **Undead Survival** (undead-survival-2) - his collection
+- **Two Floors** (two-floors-4) - collected elsewhere
+- **Undead Survival** (undead-survival-2) - collected elsewhere
 - **Vowel Sort** (vowel-sort) - built here (MIT)
 - **Word Guess** (word-guess) - built here (MIT)
-- **KTM AI YouTube Transcriber** (youtube-video-transcriver) - his collection
+- **KTM AI YouTube Transcriber** (youtube-video-transcriver) - collected elsewhere
 
 The 67 files that came from Arvin's own collection carry no author or licence line in the file itself.
 They are kept here for his own use. Anything with a stated licence keeps that licence, and the licence text sits in its folder.
