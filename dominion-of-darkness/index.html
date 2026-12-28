@@ -56676,5 +56676,103 @@ return l<=r}),"do <= to")),">=":comparisonOp(onlyPrimitives("number",doNotCoerce
 return ChangerCommand.create("if",[expr])},function(d,expr){return d.enabled=d.enabled&&expr},IfTypeSignature)("unless",function(_,expr){return ChangerCommand.create("unless",[!expr])},function(d,expr){return d.enabled=d.enabled&&expr},IfTypeSignature)("elseif",function(section,expr){if(!("lastHookShown"in section.stack[0])){return TwineError.create("macrocall","There's no (if:) or something else before this to do (else-if:) with.")}return ChangerCommand.create("elseif",[section.stack[0].lastHookShown===false&&!!expr])},function(d,expr){return d.enabled=d.enabled&&expr},IfTypeSignature)("else",function(section){if(!("lastHookShown"in section.stack[0])){return TwineError.create("macrocall","There's nothing before this to do (else:) with.")}return ChangerCommand.create("else",[section.stack[0].lastHookShown===false])},function(d,expr){return d.enabled=d.enabled&&expr},null)(["hook"],function(_,name){return ChangerCommand.create("hook",[name])},function(d,name){return d.attr.push({name:name})},[String])(["transition","t8n"],function(_,name){var validT8ns=["dissolve","shudder","pulse"];name=insensitiveName(name);if(validT8ns.indexOf(name)===-1){return TwineError.create("macrocall","'"+name+'" is not a valid (transition:)',"Only the following names are recognised (capitalisation and hyphens ignored): "+validT8ns.join(", "))}return ChangerCommand.create("transition",[name])},function(d,name){d.transition=name;return d},[String])("font",function(_,family){return ChangerCommand.create("font",[family])},function(d,family){d.styles.push({"font-family":family});return d},[String])("align",function(_,arrow){var style=undefined,centerIndex=arrow.indexOf("><");if(!/^(==+>|<=+|=+><=+|<==+>)$/.test(arrow)){return TwineError.create("macrocall","The (align:) macro requires an alignment arrow "+'("==>", "<==", "==><=" etc.) be provided, not "'+arrow+'"')}if(~centerIndex){var alignPercent=Math.round(centerIndex/(arrow.length-2)*50);style=Object.assign({"text-align":"center","max-width":"50%"},alignPercent===25?{"margin-left":"auto","margin-right":"auto"}:{"margin-left":alignPercent+"%"})}else if(arrow[0]==="<"&&arrow.slice(-1)===">"){style={"text-align":"justify","max-width":"50%"}}else if(arrow.includes(">")){style={"text-align":"right"}}else{style={"text-align":"left"}}style.display="block";return ChangerCommand.create("align",[style])},function(d,style){d.styles.push(style)},[String])(["text-colour","text-color","color","colour"],function(_,CSScolour){if(CSScolour&&CSScolour.colour){CSScolour=CSScolour.toHexString(CSScolour)}return ChangerCommand.create("text-colour",[CSScolour])},function(d,CSScolour){d.styles.push({color:CSScolour});return d},[either(String,Colour)])("text-rotate",function(_,rotation){return ChangerCommand.create("rotate",[rotation])},function(d,rotation){d.styles.push({display:"inline-block",transform:function transform(){var currentTransform=$(this).css("transform")||"";if(currentTransform==="none"){currentTransform=""}return currentTransform+" rotate("+rotation+"deg)"}});return d},[Number])("background",function(_,value){if(value&&value.colour){value=value.toHexString(value)}return ChangerCommand.create("background",[value])},function(d,value){var property=undefined;if(Colour.isHexString(value)){property={"background-color":value}}else{property={"background-size":"cover","background-image":"url("+value+")"}}d.styles.push(property,{display:function display(){return childrenProbablyInline($(this))?"initial":"block"}});return d},[either(String,Colour)]).apply(undefined,_toConsumableArray(function(){var colourTransparent={color:"transparent"},styleTagNames=Object.assign(Object.create(null),{bold:{"font-weight":"bold"},italic:{"font-style":"italic"},underline:{"text-decoration":"underline"},strike:{"text-decoration":"line-through"},superscript:{"vertical-align":"super","font-size":".83em"},subscript:{"vertical-align":"sub","font-size":".83em"},blink:{animation:"fade-in-out 1s steps(1,end) infinite alternate"},shudder:{animation:"shudder linear 0.1s 0s infinite",display:"inline-block"},mark:{"background-color":"hsla(60, 100%, 50%, 0.6)"},condense:{"letter-spacing":"-0.08em"},expand:{"letter-spacing":"0.1em"},outline:[{"text-shadow":function textShadow(){var colour=$(this).css("color");return"-1px -1px 0 "+colour+", 1px -1px 0 "+colour+",-1px  1px 0 "+colour+", 1px  1px 0 "+colour}},{color:function color(){return $(this).css("background-color")}}],shadow:{"text-shadow":function textShadow(){return"0.08em 0.08em 0.08em "+$(this).css("color")}},emboss:{"text-shadow":function textShadow(){return"0.08em 0.08em 0em "+$(this).css("color")}},smear:[{"text-shadow":function textShadow(){var colour=$(this).css("color");return"0em   0em 0.02em "+colour+","+"-0.2em 0em  0.5em "+colour+","+" 0.2em 0em  0.5em "+colour}},colourTransparent],blur:[{"text-shadow":function textShadow(){return"0em 0em 0.08em "+$(this).css("color")}},colourTransparent],blurrier:[{"text-shadow":function textShadow(){return"0em 0em 0.2em "+$(this).css("color")},"user-select":"none"},colourTransparent],mirror:{display:"inline-block",transform:"scaleX(-1)"},upsidedown:{display:"inline-block",transform:"scaleY(-1)"},fadeinout:{animation:"fade-in-out 2s ease-in-out infinite alternate"},rumble:{animation:"rumble linear 0.1s 0s infinite",display:"inline-block"}});return["text-style",function(_,styleName){styleName=insensitiveName(styleName);if(!(styleName in styleTagNames)){return TwineError.create("macrocall","'"+styleName+'" is not a valid (textstyle:)',"Only the following names are recognised (capitalisation and hyphens ignored): "+Object.keys(styleTagNames).join(", "))}return ChangerCommand.create("text-style",[styleName])},function(d,styleName){assert(styleName in styleTagNames);d.styles=d.styles.concat(styleTagNames[styleName]);return d}]}()).concat([[String]]))("css",function(_,text){if(!text.trim().endsWith(";")){text+=";"}return ChangerCommand.create("css",[text])},function(d,text){d.attr.push({style:function style(){return($(this).attr("style")||"")+text}});return d},[String])});define("internaltypes/enchantment",["jquery","utils","internaltypes/changedescriptor"],function($,Utils,ChangeDescriptor){"use strict";var Enchantment={create:function create(descriptor){Utils.assertOnlyHas(descriptor,["scope","attr","data","changer"]);return Object.assign(Object.create(this),{enchantments:$()},descriptor)},enchantScope:function enchantScope(){var _this5=this;var attr=this.attr;var data=this.data;var changer=this.changer;var scope=this.scope;if(scope instanceof $){scope=Array.prototype.map.call(scope,function(e){return $(e)})}this.enchantments=$();scope.forEach(function(e){var wrapping=e.wrapAll("<tw-enchantment>").parent();if(attr){wrapping.attr(attr)}if(data){wrapping.data(data)}if(changer){var cd=ChangeDescriptor.create({target:wrapping});changer.run(cd);cd.update()}if(e.is("tw-story")){wrapping.css({width:"100%",height:"100%"})}_this5.enchantments=_this5.enchantments.add(wrapping)})},disenchant:function disenchant(){this.enchantments.each(function(){$(this).contents().unwrap()})}};return Object.freeze(Enchantment)});define("macrolib/enchantments",["jquery","utils","macros","datatypes/hookset","datatypes/changercommand","internaltypes/enchantment"],function($,Utils,Macros,HookSet,ChangerCommand,Enchantment){"use strict";var either=Macros.TypeSignature.either;var revisionTypes=["replace","append","prepend"];revisionTypes.forEach(function(e){Macros.addChanger(e,function(_,scope){return ChangerCommand.create(e,[scope])},function(desc,scope){var collapsing=$(desc.target.context).parents().filter("tw-collapsed").length>0;if(!collapsing){desc.attr=[].concat(_toConsumableArray(desc.attr),[{collapsing:false}])}desc.target=scope;desc.append=e;return desc},either(HookSet,String))});function newEnchantmentMacroFns(enchantDesc,name){Utils.assert(enchantDesc);$(function(){Utils.storyElement.on(enchantDesc.event+".enchantment","."+enchantDesc.classList.replace(/ /g,"."),function generalEnchantmentEvent(){var enchantment=$(this),event=enchantment.data("enchantmentEvent");if(event){event(enchantment)}})});return[function(_,selector){if(selector.selector){selector=selector.selector}return ChangerCommand.create(name,[selector])},function makeEnchanter(desc,selector){desc.enabled=false;if(enchantDesc.rerender){desc.target=selector;desc.append=enchantDesc.rerender}var enchantData=Enchantment.create({attr:Object.assign({"class":enchantDesc.classList},enchantDesc.classList.includes("link")?{tabIndex:"0"}:{}),data:{enchantmentEvent:function enchantmentEvent(){if(enchantDesc.once){var index=desc.section.enchantments.indexOf(enchantData);desc.section.enchantments.splice(index,1);enchantData.disenchant()}desc.section.renderInto(desc.source,null,Object.assign({},desc,{enabled:true}))}},scope:desc.section.selectHook(selector)});desc.section.enchantments.push(enchantData);enchantData.enchantScope();return desc},either(HookSet,String)]}var interactionTypes=[{name:"click",enchantDesc:{event:"click",once:true,rerender:"",classList:"link enchantment-link"}},{name:"mouseover",enchantDesc:{event:"mouseenter",once:true,rerender:"",classList:"enchantment-mouseover"}},{name:"mouseout",enchantDesc:{event:"mouseleave",once:true,rerender:"",classList:"enchantment-mouseout"}}];interactionTypes.forEach(function(e){return Macros.addChanger.apply(Macros,[e.name].concat(_toConsumableArray(newEnchantmentMacroFns(e.enchantDesc,e.name))))});revisionTypes.forEach(function(revisionType){interactionTypes.forEach(function(interactionType){var enchantDesc=Object.assign({},interactionType.enchantDesc,{rerender:revisionType}),name=interactionType.name+"-"+revisionType;Macros.addChanger.apply(Macros,[name].concat(_toConsumableArray(newEnchantmentMacroFns(enchantDesc,name))))})})});define("macrolib/links",["jquery","macros","utils","utils/selectors","state","passages","engine","datatypes/changercommand"],function($,Macros,Utils,Selectors,State,Passages,Engine,ChangerCommand){"use strict";var optional=Macros.TypeSignature.optional;$(function(){return $(Utils.storyElement).on("click.passage-link",Selectors.internalLink,function clickLinkEvent(){var link=$(this),event=link.parent().data("clickEvent");if(event){event(link);return}var next=link.attr("passage-name");if(next){Engine.goToPassage(next,false)}})});[["link","link-replace"],["link-reveal"],["link-repeat"]].forEach(function(arr){return Macros.addChanger(arr,function(_,expr){return ChangerCommand.create(arr[0],[expr])},function(desc,text){var innerSource=desc.source;desc.source="<tw-link tabindex=0>"+text+"</tw-link>";desc.append=arr[0]==="link"?"replace":"append";desc.data={clickEvent:function clickEvent(link){desc.source=innerSource;desc.section.renderInto(innerSource+"",null,desc);if(arr[0]==="link-reveal"){link.contents().unwrap()}}}},[String])});Macros.add(["link-goto"],function(section,text,passage){return{TwineScript_TypeName:"a (link-goto: "+Utils.toJSLiteral(text)+", "+Utils.toJSLiteral(passage)+") command",TwineScript_ObjectName:"a (link-goto:) command",TwineScript_Print:function TwineScript_Print(){var passageName=section.evaluateTwineMarkup(Utils.unescape(passage||text));if(passageName instanceof $){return passageName}if(!Passages.has(passageName)){return'<tw-broken-link passage-name="'+Utils.escape(passageName)+'">'+(text||passage)+"</tw-broken-link>"}var visited=State.passageNameVisited(passageName);return"<tw-link tabindex=0 "+(visited>0?'class="visited" ':"")+'passage-name="'+Utils.escape(passageName)+'">'+(text||passage)+"</tw-link>"}}},[String,optional(String)])});define("macrolib",["utils","macrolib/values","macrolib/commands","macrolib/datastructures","macrolib/stylechangers","macrolib/enchantments","macrolib/links"],function(_ref31){"use strict";var log=_ref31.log;log("Loaded the built-in macros.")});define("repl",["utils","markup","twinescript/compiler","twinescript/environ"],function(Utils,TwineMarkup,Compiler,Environ){"use strict";window.REPL=function(a){var r=Compiler(TwineMarkup.lex("(print:"+a+")"));console.log(r);return Environ({}).eval(r)};window.LEX=function(a){var r=TwineMarkup.lex(a);return r.length===1?r[0]:r}});require.config({paths:{jquery:"../node_modules/jquery/dist/jquery",almond:"../node_modules/almond/almond","es6-shim":"../node_modules/es6-shim/es6-shim",requestAnimationFrame:"../node_modules/requestanimationframe/app/requestAnimationFrame",jqueryplugins:"utils/jqueryplugins",markup:"./markup/markup",lexer:"./markup/lexer",patterns:"./markup/patterns"},deps:["jquery","es6-shim","jqueryplugins"]});require(["jquery","renderer","state","engine","passages","utils/selectors","macrolib","repl"],function($,Renderer,State,Engine,Passages,Selectors){"use strict";function _eval(text){return eval(text+"")}function testPlayCleanup(){["_","Backbone","Store","Mn","Marionette","saveAs","FastClick","JSZip","SVG","requestAnimFrame","UUID","XDate","CodeMirror","ui","nwui","AppPref","Passage","StoryFormat","Story","AppPrefCollection","PassageCollection","StoryCollection","StoryFormatCollection","WelcomeView","StoryItemView","StoryListView","PassageItemView","StoryEditView","TwineRouter","TransRegion","TwineApp","app","storyFormat"].forEach(function(name){try{delete window[name]}catch(e){window[name]=undefined}})}var _installHandlers=function installHandlers(){var html=$(document.documentElement),debugHTML="<tw-debugger><button class='show-invisibles'>&#9903; Debug View</button></tw-debugger>";html.on("keydown",function(event){if(event.which===13&&event.target.getAttribute("tabindex")==="0"){$(event.target).trigger("click")}});if(Engine.options.debug){$(document.body).append(debugHTML);$(".show-invisibles").click(function(){html.toggleClass("debug-mode").is(".debug-mode")})}_installHandlers=null};(function(oldOnError){window.onerror=function(message,_,__,___,error){var stack=error&&error.stack&&"\n"+error.stack.replace(/\([^\)]+\)/g,"")+"\n"||"("+message+")\n";alert("Sorry to interrupt, but this page's code has got itself in a mess. "+stack+"(This is probably due to a bug in the Twine game engine.)");window.onerror=oldOnError;if(typeof oldOnError==="function"){oldOnError.apply(undefined,arguments)}}})(window.onerror);$(function(){var header=$(Selectors.storyData);if(header.length===0){return}if("TwineApp"in window){testPlayCleanup()}var options=header.attr("options");if(options){options.split(/\s/).forEach(function(b){Renderer.options[b]=Engine.options[b]=true})}var startPassage=header.attr("startnode");Renderer.options.ifid=Engine.options.ifid=header.attr("ifid");if(!startPassage){startPassage=[].reduce.call($(Selectors.passageData),function(id,el){var pid=el.getAttribute("pid");return pid<id?pid:id},Infinity)}startPassage=$(Selectors.passageData+"[pid="+startPassage+"]").attr("name");_installHandlers();$(Selectors.script).each(function(i){try{_eval($(this).html())}catch(e){alert("There is a problem with this story's script (#"+(i+1)+"):\n\n"+e.message)}});$(Selectors.stylesheet).each(function(i){$(document.head).append('<style data-title="Story stylesheet '+(i+1)+'">'+$(this).html())});if(window.location.hash&&!window.location.hash.includes("stories")){if(State.load(window.location.hash)){Engine.showPassage(State.passage);return}}Engine.goToPassage(startPassage)})});define("harlowe",function(){});require(["harlowe"])})();</script>
 
 
+<script id="twineKeyboard">
+/* Keyboard and screen reader play for a Twine (Harlowe) story.
+   Twine links are custom elements that are not in the tab order, and a new
+   passage appears without moving focus, so a screen reader user hears nothing
+   and cannot press anything. This makes the links focusable and puts focus on
+   the new passage so it is read out. */
+(function () {
+  'use strict';
+  if (window.__twineKeyboard) return;
+  window.__twineKeyboard = true;
+
+  function passage() { return document.querySelector('tw-passage') || document.querySelector('.passage'); }
+
+  function live() {
+    var el = document.getElementById('srLive');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'srLive';
+      el.className = 'sr-only';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      el.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function say(t) {
+    try { var el = live(); el.textContent = ''; setTimeout(function () { el.textContent = t; }, 20); } catch (e) {}
+  }
+
+  function fixLinks() {
+    var links = document.querySelectorAll('tw-link, tw-passage a, tw-expression a');
+    for (var i = 0; i < links.length; i++) {
+      var l = links[i];
+      if (l.getAttribute('tabindex') === null) l.setAttribute('tabindex', '0');
+      if (!l.getAttribute('role')) l.setAttribute('role', 'link');
+      if (l.__twineKeyed) continue;
+      l.__twineKeyed = true;
+      l.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.click();
+        }
+      }, true);
+    }
+    return links.length;
+  }
+
+  function focusPassage(announce) {
+    var p = passage();
+    if (!p) return;
+    if (!p.hasAttribute('tabindex')) p.setAttribute('tabindex', '-1');
+    try { p.focus(); } catch (e) {}
+    if (announce) {
+      var t = (p.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+      if (t) say('New passage. ' + t);
+    }
+  }
+
+  function watch() {
+    var story = document.querySelector('tw-story') || document.body;
+    var last = '';
+    new MutationObserver(function () {
+      fixLinks();
+      var p = passage();
+      var t = p ? (p.innerText || '') : '';
+      if (t && t !== last) { last = t; focusPassage(true); }
+    }).observe(story, {childList: true, subtree: true, characterData: true});
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.key === 'n' || e.key === 'N') {
+      var first = document.querySelector('tw-link, tw-passage a');
+      if (first) { first.focus(); say('First choice.'); }
+    }
+    if (e.key === 'r' || e.key === 'R') { focusPassage(true); }
+  });
+
+  function boot() {
+    fixLinks();
+    watch();
+    var p = passage();
+    if (p) {
+      if (!p.hasAttribute('tabindex')) p.setAttribute('tabindex', '-1');
+      say('Story ready. Tab to a choice and press Enter. N jumps to the first choice, R reads the passage again.');
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
 </body>
 </html>
