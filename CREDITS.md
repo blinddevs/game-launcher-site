@@ -57,17 +57,21 @@
 - **Loudness Ladder** (loudness-ladder) - built here (MIT)
 - **موجة | القنوات والإذاعات** (mawja-radio) - his collection
 - **Media Recorder** (mediarecorder) - his collection
+- **Melody Check** (melody-check) - built here (MIT)
 - **Melody Mirror** (melody-mirror) - built here (MIT)
 - **Mental Maths by Ear** (mental-maths) - built here (MIT)
+- **Missing Beat** (missing-beat) - built here (MIT)
 - **Morse Ear** (morse-ear) - built here (MIT)
 - **Multi AI Pro — Many Models, One Chat** (multi-ai-pro) - his collection
 - **PulseWire — Advanced News Reader** (news-reader) - his collection
 - **Note Run Count** (note-run-count) - built here (MIT)
 - **NVDA YouTube Downloader** (nvda-youtube-downloader) - his collection
 - **Octave Match** (octave-match) - built here (MIT)
+- **Pan Drift** (pan-drift) - built here (MIT)
 - **Pan Point** (pan-point) - built here (MIT)
 - **Pan Tag** (pan-tag) - built here (MIT)
 - **Paper Forge** (paper-forge-4) - his collection
+- **Pattern Same** (pattern-same) - built here (MIT)
 - **Patili Dostlarımız İyilik Oyunu** (paw-friends) - his collection
 - **PDF to Text Converter** (pdf-to-text-converter) - his collection
 - **Pitch Ladder** (pitch-ladder) - built here (MIT)
@@ -76,6 +80,7 @@
 - **Pong by Ear** (pong-by-ear) - built here (MIT)
 - **Pulse Match** (pulse-match) - built here (MIT)
 - **PyConsole — Python in Browser** (pyconsole) - his collection
+- **Quietest of Three** (quietest-of-three) - built here (MIT)
 - **للمساعدة اضغط على الرقم 5 في لوحة المفاتيح الكبيرة. لا تنسوني من دعوات** (quran-reader-for-the-blind) - his collection
 - **Random game** (random-game-1) - his collection
 - **Resonance Interactive - SAM-Style Formant Speech** (resonance-interactive-sam-style-formant-speech) - his collection
@@ -259,3 +264,38 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (three sine tones for the chord, one for the single note); no recorded audio
+
+## Pattern Same
+
+- Folder: `pattern-same`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (square-wave clicks with the first beat accented); no recorded audio
+
+## Missing Beat
+
+- Folder: `missing-beat`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (square-wave clicks with the first beat accented); no recorded audio
+
+## Melody Check
+
+- Folder: `melody-check`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (triangle tones on a C major scale); no recorded audio
+
+## Pan Drift
+
+- Folder: `pan-drift`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a 520 Hz sine tone swept through a stereo panner); no recorded audio
+
+## Quietest of Three
+
+- Folder: `quietest-of-three`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a 440 Hz sine tone at three gains); no recorded audio
