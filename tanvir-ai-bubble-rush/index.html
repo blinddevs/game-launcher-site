@@ -2132,6 +2132,7 @@ function checkLvlUp(){
 function showLvlFlash(lvl){const el=$('lvl-txt');el.textContent=`level ${lvl}!`;el.className='lvl-txt';void el.offsetWidth;el.className='lvl-txt show';setTimeout(()=>el.className='lvl-txt',1600);}
 
 /* ── TOUCH/CLICK ── */
+window.__brGet=function(){return {bubbles:(typeof G!=='undefined'&&G&&G.bubbles)?G.bubbles:[],phase:(typeof G!=='undefined'&&G)?G.phase:'?',score:(typeof G!=='undefined'&&G)?G.score:'?',tap:handleTap};};
 function handleTap(cx,cy){
   if(G.phase!=='playing')return;
   const rect=gameCvs.getBoundingClientRect();
@@ -2863,6 +2864,128 @@ function init(){
 }
 init();
 })();
+</script>
+<script id="tapKeyboard">
+/* Keyboard play for a tap-to-pop game: arrows move a cursor over the board, Space
+   taps there. Uses the page's own bubble list when it exposes one, so L can say
+   where the nearest bubble is. Also turns Enter or Space on a focused button into
+   the pointerdown these pages listen for. */
+(function () {
+  'use strict';
+  if (window.__tapKeyboard) return;
+  window.__tapKeyboard = true;
+
+  var cx = 0, cy = 0;
+
+  function live() {
+    var el = document.getElementById('srLive');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'srLive';
+      el.className = 'sr-only';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      el.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function say(t) {
+    try { var el = live(); el.textContent = ''; setTimeout(function () { el.textContent = t; }, 20); } catch (e) {}
+  }
+
+  function board() {
+    return document.getElementById('gameCvs') || document.querySelector('canvas');
+  }
+
+  function init() {
+    var c = board();
+    if (!c) return;
+    if (!cx && !cy) { cx = (c.clientWidth || window.innerWidth) / 2; cy = (c.clientHeight || window.innerHeight) / 2; }
+  }
+
+  function bubbles() {
+    try { var g = window.__brGet && window.__brGet(); return (g && g.bubbles) ? g.bubbles : []; } catch (e) { return []; }
+  }
+
+  function nearest() {
+    var list = bubbles().filter(function (b) { return b && !b.popped; });
+    if (!list.length) return null;
+    var best = null, bd = 1e9;
+    list.forEach(function (b) {
+      var d = Math.hypot((b.x || 0) - cx, (b.y || 0) - cy);
+      if (d < bd) { bd = d; best = b; }
+    });
+    return best;
+  }
+
+  function tap(x, y) {
+    var c = board();
+    if (!c) return;
+    var r = c.getBoundingClientRect();
+    var px = r.left + x, py = r.top + y;
+    try {
+      c.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true, pointerId: 1,
+        pointerType: 'touch', isPrimary: true, clientX: px, clientY: py, buttons: 1}));
+    } catch (e) {
+      var ev = document.createEvent('Event');
+      ev.initEvent('pointerdown', true, true);
+      ev.clientX = px; ev.clientY = py;
+      c.dispatchEvent(ev);
+    }
+  }
+
+  function locate() {
+    var b = nearest();
+    if (!b) { say('No bubbles up.'); return; }
+    cx = b.x; cy = b.y;
+    say('Nearest bubble found and the cursor is on it. Press Space to pop.');
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    init();
+
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      var el = document.activeElement;
+      if (el && el.tagName === 'BUTTON' && el.id !== 'srModeBtn') {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          el.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true, pointerType: 'mouse'}));
+        } catch (err) {
+          var ev = document.createEvent('Event');
+          ev.initEvent('pointerdown', true, true);
+          el.dispatchEvent(ev);
+        }
+        return;
+      }
+    }
+
+    var step = e.shiftKey ? 140 : 60;
+    var c = board();
+    var w = c ? (c.clientWidth || window.innerWidth) : window.innerWidth;
+    var h = c ? (c.clientHeight || window.innerHeight) : window.innerHeight;
+    switch (e.key) {
+      case 'ArrowLeft': cx = Math.max(0, cx - step); e.preventDefault(); break;
+      case 'ArrowRight': cx = Math.min(w, cx + step); e.preventDefault(); break;
+      case 'ArrowUp': cy = Math.max(0, cy - step); e.preventDefault(); break;
+      case 'ArrowDown': cy = Math.min(h, cy + step); e.preventDefault(); break;
+      case ' ': e.preventDefault(); tap(cx, cy); say('Tapped.'); break;
+      case 'l': case 'L': locate(); break;
+      default: return;
+    }
+  }, true);
+
+  document.addEventListener('keydown', function once() {
+    document.removeEventListener('keydown', once);
+    say('Keyboard ready. Arrow keys move the cursor, Space taps where it is, L jumps to the nearest bubble.');
+  }, { once: true });
+})();
+
 </script>
 </body>
 </html>

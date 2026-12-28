@@ -2326,5 +2326,128 @@ window.addEventListener('resize',()=>{resz();bldStars();});
 init();
 })();
 </script>
+<script id="throwKeyboard">
+/* Keyboard play for a swipe-to-throw game, without needing any of the game's
+   internals: a throw is the same pointer swipe the game already understands, and
+   a focused button is pressed with a pointerdown because these pages wire their
+   buttons to pointerdown rather than click. */
+(function () {
+  'use strict';
+  if (window.__throwKeyboard) return;
+  window.__throwKeyboard = true;
+
+  var deg = 0;          // 0 = straight up, negative = left
+  var STEP = 7.5;
+
+  function live() {
+    var el = document.getElementById('srLive');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'srLive';
+      el.className = 'sr-only';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      el.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function say(t) {
+    try {
+      var el = live();
+      el.textContent = '';
+      setTimeout(function () { el.textContent = t; }, 20);
+    } catch (e) {}
+  }
+
+  function aimText() {
+    var a = Math.abs(Math.round(deg));
+    if (!a) return 'Aim: straight up.';
+    return 'Aim: ' + a + ' degrees ' + (deg < 0 ? 'left' : 'right') + '.';
+  }
+
+  function point(type, x, y) {
+    var ev;
+    try {
+      ev = new PointerEvent(type, {bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch',
+        isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1});
+    } catch (e) {
+      ev = document.createEvent('Event');
+      ev.initEvent(type, true, true);
+      ev.clientX = x; ev.clientY = y;
+    }
+    document.dispatchEvent(ev);
+  }
+
+  function touch(type, x, y, target) {
+    try {
+      var t = new Touch({identifier: 1, target: target, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y});
+      var list = type === 'touchend' ? [] : [t];
+      var ev = new TouchEvent(type, {bubbles: true, cancelable: true,
+        touches: list, targetTouches: list, changedTouches: [t]});
+      document.dispatchEvent(ev);
+    } catch (e) {}
+  }
+
+  function throwStone() {
+    var w = window.innerWidth || 800, h = window.innerHeight || 600;
+    var ox = w / 2, oy = h * 0.8;
+    var rad = deg * Math.PI / 180;
+    var len = 90;
+    var tx = ox + Math.sin(rad) * len;
+    var ty = oy - Math.cos(rad) * len;
+    point('pointerdown', ox, oy);
+    point('pointermove', (ox + tx) / 2, (oy + ty) / 2);
+    point('pointermove', tx, ty);
+    point('pointerup', tx, ty);
+    /* the swipe handlers on these pages listen for touch events */
+    touch('touchstart', ox, oy, document.body);
+    touch('touchmove', (ox + tx) / 2, (oy + ty) / 2, document.body);
+    touch('touchmove', tx, ty, document.body);
+    touch('touchend', tx, ty, document.body);
+    say('Thrown. ' + aimText());
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+
+    /* Enter and Space on a focused button: these pages listen for pointerdown */
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      var el = document.activeElement;
+      if (el && el.tagName === 'BUTTON' && el.id !== 'srModeBtn') {
+        e.preventDefault();
+        e.stopPropagation();
+        point('pointerdown', 1, 1);
+        try {
+          el.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true, pointerType: 'mouse'}));
+        } catch (err) {
+          var ev = document.createEvent('Event');
+          ev.initEvent('pointerdown', true, true);
+          el.dispatchEvent(ev);
+        }
+        return;
+      }
+    }
+
+    switch (e.key) {
+      case 'ArrowLeft': deg = Math.max(-75, deg - (e.shiftKey ? 15 : STEP)); e.preventDefault(); say(aimText()); break;
+      case 'ArrowRight': deg = Math.min(75, deg + (e.shiftKey ? 15 : STEP)); e.preventDefault(); say(aimText()); break;
+      case 'ArrowUp': deg = 0; e.preventDefault(); say(aimText()); break;
+      case ' ': e.preventDefault(); throwStone(); break;
+      case 'l': case 'L': say(aimText()); break;
+      default: return;
+    }
+  }, true);
+
+  document.addEventListener('keydown', function once() {
+    document.removeEventListener('keydown', once);
+    say('Keyboard ready. Left and Right arrows aim, Space throws, L says your aim, Up points straight up.');
+  }, { once: true });
+})();
+
+</script>
 </body>
 </html>
