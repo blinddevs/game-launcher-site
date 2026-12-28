@@ -1,6 +1,198 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="srModeScript" data-sr-key="v">
+/* Screen reader mode for a single-file game.
+   In this mode nothing is sent to speechSynthesis: every message the game would
+   have spoken is written into one polite live region instead, so the screen
+   reader reads it in its own voice. The choice is remembered for the whole site. */
+(function () {
+  'use strict';
+  var KEY = 'instinct-sr-mode';
+  var TOGGLE = 'v';
+  try {
+    var me = document.currentScript;
+    if (me && me.getAttribute('data-sr-key')) TOGGLE = me.getAttribute('data-sr-key');
+  } catch (e) {}
+  var on = false;
+  try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var live = null, lastText = '', origSpeak = null, origCancel = null, observing = false;
+  var btn = null;
+
+  function ensureLive() {
+    if (live && document.body && document.body.contains(live)) return live;
+    live = document.getElementById('srLive');
+    if (!live) {
+      live = document.createElement('div');
+      live.id = 'srLive';
+      live.className = 'sr-only';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('aria-atomic', 'true');
+      (document.body || document.documentElement).appendChild(live);
+    }
+    return live;
+  }
+
+  function announce(text) {
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    var el = ensureLive();
+    if (text === lastText) {
+      el.textContent = '';
+      setTimeout(function () { el.textContent = text; }, 40);
+    } else {
+      el.textContent = text;
+    }
+    lastText = text;
+  }
+  window.__srAnnounce = announce;
+
+  function regionParts(el) {
+    var out = [], kids = el.children;
+    if (kids && kids.length) {
+      for (var i = 0; i < kids.length; i++) {
+        var t = (kids[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) out.push(t);
+      }
+    }
+    if (!out.length) {
+      var whole = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (whole) out.push(whole);
+    }
+    return out;
+  }
+
+  /* a panel can hold several lines (score, state, prompt); only say the lines that changed,
+     and keep them apart so the screen reader does not run two sentences together */
+  function announceRegion(el) {
+    var parts = regionParts(el);
+    var prev = el.__srParts || [];
+    var changed = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] !== prev[i]) changed.push(parts[i]);
+    }
+    el.__srParts = parts;
+    if (changed.length) announce(changed.join('. '));
+  }
+
+  function silenceOtherRegions() {
+    if (observing) return;
+    observing = true;
+    var nodes = document.querySelectorAll('[aria-live]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.id === 'srLive') continue;
+      if (!el.hasAttribute('data-sr-prev')) {
+        el.setAttribute('data-sr-prev', el.getAttribute('aria-live') || 'off');
+      }
+      el.setAttribute('aria-live', 'off');
+      (function (node) {
+        node.__srParts = [];
+        new MutationObserver(function () { announceRegion(node); })
+          .observe(node, {childList: true, subtree: true, characterData: true});
+      })(el);
+    }
+  }
+
+  function restoreOtherRegions() {
+    var nodes = document.querySelectorAll('[aria-live][data-sr-prev]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].setAttribute('aria-live', nodes[i].getAttribute('data-sr-prev'));
+    }
+  }
+
+  function patchSynth() {
+    var s = window.speechSynthesis;
+    if (!s) return;
+    if (!origSpeak) { origSpeak = s.speak; origCancel = s.cancel; }
+    s.speak = function (u) {
+      announce(u && u.text);
+      /* the game may wait on the utterance callbacks to advance its own state,
+         so fire them the way a real voice would */
+      if (u) {
+        setTimeout(function () {
+          try { if (typeof u.onstart === 'function') u.onstart({type: 'start', charIndex: 0}); } catch (e) {}
+          try { if (typeof u.onend === 'function') u.onend({type: 'end', charIndex: String(u.text || '').length}); } catch (e) {}
+        }, 0);
+      }
+    };
+    s.cancel = function () {};
+  }
+
+  function unpatchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || !origSpeak) return;
+    s.speak = origSpeak;
+    s.cancel = origCancel;
+  }
+
+  function label() {
+    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (V)';
+  }
+
+  function makeButton() {
+    if (btn || !document.body) return;
+    btn = document.createElement('button');
+    btn.id = 'srModeBtn';
+    btn.type = 'button';
+    btn.textContent = label();
+    btn.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483646;font:16px system-ui,sans-serif;' +
+      'padding:8px 12px;border-radius:8px;border:1px solid #4a6ea8;background:#16203a;color:#e9eff7;cursor:pointer';
+    btn.addEventListener('click', function () { toggle(); });
+    document.body.appendChild(btn);
+  }
+
+  function apply() {
+    if (on) {
+      patchSynth();
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      silenceOtherRegions();
+    } else {
+      unpatchSynth();
+      restoreOtherRegions();
+    }
+    if (btn) btn.textContent = label();
+    document.documentElement.setAttribute('data-sr-mode', on ? 'on' : 'off');
+  }
+
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    apply();
+    if (on) {
+      announce('Screen reader mode on. The game now speaks through your screen reader and the browser voice is silent.');
+    } else {
+      announce('Screen reader mode off. The game uses the browser voice again.');
+    }
+  }
+
+  function boot() {
+    ensureLive();
+    makeButton();
+    apply();
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === TOGGLE || e.key === TOGGLE.toUpperCase()) { toggle(); }
+    });
+  }
+
+  window.__srToggle = toggle;
+  window.__srIsOn = function () { return on; };
+  window.__srKey = TOGGLE;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+<style id="srModeCss">.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quick Code - Puzzle</title>

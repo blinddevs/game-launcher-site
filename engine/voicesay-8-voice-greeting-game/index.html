@@ -1,6 +1,198 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="srModeScript" data-sr-key="v">
+/* Screen reader mode for a single-file game.
+   In this mode nothing is sent to speechSynthesis: every message the game would
+   have spoken is written into one polite live region instead, so the screen
+   reader reads it in its own voice. The choice is remembered for the whole site. */
+(function () {
+  'use strict';
+  var KEY = 'instinct-sr-mode';
+  var TOGGLE = 'v';
+  try {
+    var me = document.currentScript;
+    if (me && me.getAttribute('data-sr-key')) TOGGLE = me.getAttribute('data-sr-key');
+  } catch (e) {}
+  var on = false;
+  try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var live = null, lastText = '', origSpeak = null, origCancel = null, observing = false;
+  var btn = null;
+
+  function ensureLive() {
+    if (live && document.body && document.body.contains(live)) return live;
+    live = document.getElementById('srLive');
+    if (!live) {
+      live = document.createElement('div');
+      live.id = 'srLive';
+      live.className = 'sr-only';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('aria-atomic', 'true');
+      (document.body || document.documentElement).appendChild(live);
+    }
+    return live;
+  }
+
+  function announce(text) {
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    var el = ensureLive();
+    if (text === lastText) {
+      el.textContent = '';
+      setTimeout(function () { el.textContent = text; }, 40);
+    } else {
+      el.textContent = text;
+    }
+    lastText = text;
+  }
+  window.__srAnnounce = announce;
+
+  function regionParts(el) {
+    var out = [], kids = el.children;
+    if (kids && kids.length) {
+      for (var i = 0; i < kids.length; i++) {
+        var t = (kids[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) out.push(t);
+      }
+    }
+    if (!out.length) {
+      var whole = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (whole) out.push(whole);
+    }
+    return out;
+  }
+
+  /* a panel can hold several lines (score, state, prompt); only say the lines that changed,
+     and keep them apart so the screen reader does not run two sentences together */
+  function announceRegion(el) {
+    var parts = regionParts(el);
+    var prev = el.__srParts || [];
+    var changed = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] !== prev[i]) changed.push(parts[i]);
+    }
+    el.__srParts = parts;
+    if (changed.length) announce(changed.join('. '));
+  }
+
+  function silenceOtherRegions() {
+    if (observing) return;
+    observing = true;
+    var nodes = document.querySelectorAll('[aria-live]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.id === 'srLive') continue;
+      if (!el.hasAttribute('data-sr-prev')) {
+        el.setAttribute('data-sr-prev', el.getAttribute('aria-live') || 'off');
+      }
+      el.setAttribute('aria-live', 'off');
+      (function (node) {
+        node.__srParts = [];
+        new MutationObserver(function () { announceRegion(node); })
+          .observe(node, {childList: true, subtree: true, characterData: true});
+      })(el);
+    }
+  }
+
+  function restoreOtherRegions() {
+    var nodes = document.querySelectorAll('[aria-live][data-sr-prev]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].setAttribute('aria-live', nodes[i].getAttribute('data-sr-prev'));
+    }
+  }
+
+  function patchSynth() {
+    var s = window.speechSynthesis;
+    if (!s) return;
+    if (!origSpeak) { origSpeak = s.speak; origCancel = s.cancel; }
+    s.speak = function (u) {
+      announce(u && u.text);
+      /* the game may wait on the utterance callbacks to advance its own state,
+         so fire them the way a real voice would */
+      if (u) {
+        setTimeout(function () {
+          try { if (typeof u.onstart === 'function') u.onstart({type: 'start', charIndex: 0}); } catch (e) {}
+          try { if (typeof u.onend === 'function') u.onend({type: 'end', charIndex: String(u.text || '').length}); } catch (e) {}
+        }, 0);
+      }
+    };
+    s.cancel = function () {};
+  }
+
+  function unpatchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || !origSpeak) return;
+    s.speak = origSpeak;
+    s.cancel = origCancel;
+  }
+
+  function label() {
+    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (V)';
+  }
+
+  function makeButton() {
+    if (btn || !document.body) return;
+    btn = document.createElement('button');
+    btn.id = 'srModeBtn';
+    btn.type = 'button';
+    btn.textContent = label();
+    btn.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483646;font:16px system-ui,sans-serif;' +
+      'padding:8px 12px;border-radius:8px;border:1px solid #4a6ea8;background:#16203a;color:#e9eff7;cursor:pointer';
+    btn.addEventListener('click', function () { toggle(); });
+    document.body.appendChild(btn);
+  }
+
+  function apply() {
+    if (on) {
+      patchSynth();
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      silenceOtherRegions();
+    } else {
+      unpatchSynth();
+      restoreOtherRegions();
+    }
+    if (btn) btn.textContent = label();
+    document.documentElement.setAttribute('data-sr-mode', on ? 'on' : 'off');
+  }
+
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    apply();
+    if (on) {
+      announce('Screen reader mode on. The game now speaks through your screen reader and the browser voice is silent.');
+    } else {
+      announce('Screen reader mode off. The game uses the browser voice again.');
+    }
+  }
+
+  function boot() {
+    ensureLive();
+    makeButton();
+    apply();
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === TOGGLE || e.key === TOGGLE.toUpperCase()) { toggle(); }
+    });
+  }
+
+  window.__srToggle = toggle;
+  window.__srIsOn = function () { return on; };
+  window.__srKey = TOGGLE;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+<style id="srModeCss">.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Voice Greeting Game - Voice Control</title>
@@ -670,7 +862,7 @@ UGL_ENGINES.voicesay=(host,cfg)=>{
     fallback.innerHTML='';
     items.forEach(it=>{const b=document.createElement('button');b.className='mbtn';b.textContent=it;b.onclick=()=>check(it.toLowerCase());fallback.appendChild(b);});
   }
-  function next(){ target=uglPick(items); round++; render(); uglMsg(ui,'<span>Say the shown word, or tap a button.</span>'); }
+  function next(){ target=uglPick(items); round++; render(); uglMsg(ui,'<span>Say the shown word, or choose a button with Tab and Enter.</span>'); }
   function check(text){
     const t=(text||'').toLowerCase().trim();
     document.getElementById('vsHeard').textContent=t.slice(0,24)||'—';
@@ -696,7 +888,7 @@ UGL_ENGINES.voicesay=(host,cfg)=>{
   uglCleanup(()=>{if(voice)voice.stop();});
   render();
   ui.hint.textContent=P.hint || 'Allow microphone and say the target word. Buttons work as fallback.';
-  uglMsg(ui,'<span>Say the shown word, or tap a button.</span>');
+  uglMsg(ui,'<span>Say the shown word, or choose a button with Tab and Enter.</span>');
 };
 
 /* ================= 430+ Original Game Catalog ================= */
@@ -1338,17 +1530,17 @@ castle:[
 whack:[
   ['Mole Garden','🐹','Party / Social','Whack popping moles before they duck away.',{icon:'🐹',bad:'💣',n:3,pop:1.1,rate:0.58,time:30}],
   ['Cyber Bug Squash','🐛','Classic Arcade','Zap glitchy bugs in the server garden.',{icon:'🐛',bad:'🧨',n:3,pop:0.85,rate:0.48,time:30,bg:'#0a1224'}],
-  ['Pop-Up Pirates','🏴‍☠️','Party / Social','Tap rising pirate icons without hitting bombs.',{icon:'🏴‍☠️',bad:'💣',n:3,pop:1.0,rate:0.55,time:30}],
+  ['Pop-Up Pirates','🏴‍☠️','Party / Social','Press Space, or tap, to hit rising pirate icons without hitting bombs.',{icon:'🏴‍☠️',bad:'💣',n:3,pop:1.0,rate:0.55,time:30}],
   ['Snowman Smash','⛄','Sports / Arcade','Bonk snowmen as they pop up in winter holes.',{icon:'⛄',bad:'🧊',n:3,pop:1.05,rate:0.56,time:30}],
   ['Alien Pod Patrol','👽','FPS / Shooting','Squash alien scouts popping from underground pods.',{icon:'👽',bad:'☢️',n:3,pop:0.9,rate:0.5,time:30}],
-  ['Spark Safety Drill','⚡','Rescue / Fire Truck','Tap electrical sparks while avoiding live wires.',{icon:'⚡',bad:'💥',n:3,pop:0.95,rate:0.52,time:30}],
+  ['Spark Safety Drill','⚡','Rescue / Fire Truck','Press Space, or tap, to hit electrical sparks while avoiding live wires.',{icon:'⚡',bad:'💥',n:3,pop:0.95,rate:0.52,time:30}],
   ['Bubble Wrap Rush','🫧','Party / Social','Pop every bubble that surfaces in time.',{icon:'🫧',bad:'',n:4,pop:0.8,rate:0.42,time:30,badRate:0}],
   ['Robo Vermin Hunt','🤖','Building / Sandbox','Whack runaway maintenance bots.',{icon:'🤖',bad:'🔋',n:3,pop:0.9,rate:0.5,time:30}],
-  ['Ghost Hunt','👻','Classic Arcade','Tap apparitions as they appear in the graveyard.',{icon:'👻',bad:'🕯️',n:3,pop:1.1,rate:0.58,time:30}],
-  ['Duck Pond Reflex','🦆','Sports / Arcade','Tap popping ducks and steer clear of decoys.',{icon:'🦆',bad:'🐊',n:3,pop:1.0,rate:0.54,time:30}]
+  ['Ghost Hunt','👻','Classic Arcade','Press Space, or tap, to hit apparitions as they appear in the graveyard.',{icon:'👻',bad:'🕯️',n:3,pop:1.1,rate:0.58,time:30}],
+  ['Duck Pond Reflex','🦆','Sports / Arcade','Press Space, or tap, to hit popping ducks and steer clear of decoys.',{icon:'🦆',bad:'🐊',n:3,pop:1.0,rate:0.54,time:30}]
 ],
 piano:[
-  ['Piano Tiles Practice','🎹','Music / Band','Tap falling notes on the four main keys.',{lanes:4,speed:155,beat:0.62,icons:['🎹','🎵','🎶','🎼'],colors:['#6ee7ff','#8b7bff','#57e389','#ffcc66']}],
+  ['Piano Tiles Practice','🎹','Music / Band','Press Space, or tap the falling notes on the four main keys.',{lanes:4,speed:155,beat:0.62,icons:['🎹','🎵','🎶','🎼'],colors:['#6ee7ff','#8b7bff','#57e389','#ffcc66']}],
   ['Rock Guitar Riff','🎸','Music / Band','Hit power chords as they fall down the neck.',{lanes:4,speed:185,beat:0.55,icons:['🎸','🔥','🎵','⚡'],colors:['#ff6b8a','#ff9f68','#ffcc66','#6ee7ff']}],
   ['Drum Machine Beat','🥁','Music / Band','Keep a steady four-lane drum pattern.',{lanes:4,speed:165,beat:0.5,icons:['🥁','💥','🥁','✨'],colors:['#ffcc66','#ff6b8a','#8b7bff','#57e389']}],
   ['Jazz Keys Session','🎷','Music / Band','Play smooth four-key jazz runs.',{lanes:4,speed:140,beat:0.7,icons:['🎷','🎹','🎵','🎶'],colors:['#c792ea','#6ee7ff','#ffcc66','#57e389']}],
@@ -1728,7 +1920,7 @@ breakout:[
   ['Fireworks Brick Burst','🎆','Classic Arcade','Pop colorful bricks in a festival burst.',{cols:10,rows:6,colors:['#ff6b8a','#ffcc66','#6ee7ff','#57e389','#8b7bff'],felt:'#160f24'}]
 ],
 flappy:[
-  ['Flappy Bird Dash','🐦','Classic Arcade','Tap to flap through the pipe gaps.',{icon:'🐦',gap:130,speed:170,rate:1.6,sky:'#10253f',pipe:'#3a9d5f'}],
+  ['Flappy Bird Dash','🐦','Classic Arcade','Press Space, or tap, to flap through the pipe gaps.',{icon:'🐦',gap:130,speed:170,rate:1.6,sky:'#10253f',pipe:'#3a9d5f'}],
   ['Rocket Flap','🚀','Flight Simulator','Thread a rocket through moving gates.',{icon:'🚀',gap:140,speed:180,rate:1.5,sky:'#070b1a',pipe:'#6e5cff'}],
   ['Bat Cave Flight','🦇','Classic Arcade','Flap through a dark cave corridor.',{icon:'🦇',gap:125,speed:175,rate:1.5,sky:'#120e1e',pipe:'#5a4a6a'}],
   ['Drone Tunnel Run','🛸','Flight Simulator','Guide a drone through narrow barriers.',{icon:'🛸',gap:135,speed:185,rate:1.45,sky:'#091422',pipe:'#4b7aa8'}],
@@ -1867,87 +2059,10 @@ const QUIZ_BANKS = [
   ]
 ];
 
-(function(){
-  const originalRenderBuiltin = renderBuiltin;
-  const originalLaunchGame = launchGame;
-  launchGame = function(id){
-    const g = GAMES.find(x=>x.id===id);
-    if(g && typeof g.builtin==='string' && g.builtin.indexOf('ugl:')===0){ window.__uglGameCfg = g.cfg || {}; window.__uglGameRec = g; }
-    return originalLaunchGame(id);
-  };
-  renderBuiltin = function(name, host){
-    if(typeof name==='string' && name.indexOf('ugl:')===0){
-      const key = name.slice(4);
-      const fn = UGL_ENGINES[key];
-      if(fn){
-        const rec = window.__uglGameRec || {};
-        const cfg = Object.assign({}, window.__uglGameCfg || {});
-        if(cfg.icon === undefined) cfg.icon = rec.icon;
-        if(cfg.name === undefined) cfg.name = rec.name;
-        if(cfg.desc === undefined) cfg.desc = rec.desc;
-        window.__uglCurEngine = key; window.__uglCurCfg = cfg; return fn(host, cfg);
-      }
-    }
-    return originalRenderBuiltin(name, host);
-  };
 
-  const seenNames = new Set(GAMES.map(g=>g.name));
-  const seenIds = new Set(GAMES.map(g=>g.id));
-  let added = 0;
-  for(const key of Object.keys(ENGINE_VARIANTS)){
-    ENGINE_VARIANTS[key].forEach((v,i)=>{
-      const [name, icon, cat, desc, params] = v;
-      const id = 'ugl-'+key+'-'+(i+1);
-      if(seenNames.has(name) || seenIds.has(id)) return;
-      seenNames.add(name); seenIds.add(id);
-      const cfg = Object.assign({}, params||{});
-      if(key==='quiz') cfg.bank = QUIZ_BANKS[i] || QUIZ_BANKS[0];
-      GAMES.push({
-        id, name, cat, icon, desc,
-        builtin: 'ugl:'+key,
-        cfg,
-        hot: i===0 && ['shooter','drivestop','boat','landing','rhythm','role','bomb','merge','rescue'].includes(key),
-        tags: ['Original','Offline', cat]
-      });
-      added++;
-    });
-  }
-  window.__uglAdded = added;
-  CATEGORIES = ["All Games", ...Array.from(new Set(GAMES.map(g=>g.cat)))];
-})();
 
-/* ================= Online / Web Games ================= */
-(function(){
-  const ONLINE_GAMES = [
-    {id:'web-2048', name:'2048 (Web)', cat:'Online / Web', icon:'🔢', desc:'The classic 2048 number puzzle, loaded from the web.', url:'https://play2048.co/', embed:true, hot:true, tags:['Online','Puzzle','Web']},
-    {id:'web-hextris', name:'Hextris (Web)', cat:'Online / Web', icon:'⬡', desc:'Fast-paced hexagonal block puzzle, loaded from the web.', url:'https://hextris.io/', embed:true, hot:true, tags:['Online','Arcade','Web']},
-    {id:'web-flappy2048', name:'Flappy 2048 (Web)', cat:'Online / Web', icon:'🐤', desc:'A silly mashup of Flappy Bird and 2048.', url:'https://hczhcz.github.io/Flappy-2048/', embed:true, tags:['Online','Arcade','Web']},
-    {id:'web-tetris', name:'Tetris (Web)', cat:'Online / Web', icon:'🧱', desc:'Classic block-stacking in your browser.', url:'https://chvin.github.io/react-tetris/', embed:true, tags:['Online','Classic','Web']},
-    {id:'web-pacman', name:'Pac-Man (Web)', cat:'Online / Web', icon:'👻', desc:'A browser version of the arcade maze classic.', url:'https://freepacman.org/', embed:true, tags:['Online','Arcade','Web']},
-    {id:'web-snake', name:'Snake (Web)', cat:'Online / Web', icon:'🐍', desc:'Play Snake in a web version.', url:'https://playsnake.org/', embed:true, tags:['Online','Arcade','Web']},
-    {id:'web-chess', name:'Chess (Web)', cat:'Online / Web', icon:'♟️', desc:'Play chess online in your browser.', url:'https://play.chessbase.com/', embed:false, tags:['Online','Chess','Web']},
-    {id:'web-sudoku', name:'Sudoku (Web)', cat:'Online / Web', icon:'9️⃣', desc:'Solve Sudoku puzzles online.', url:'https://sudoku.com/', embed:false, tags:['Online','Puzzle','Web']},
-    {id:'web-minesweeper', name:'Minesweeper (Web)', cat:'Online / Web', icon:'💣', desc:'Classic minesweeper in a web version.', url:'https://minesweeper.online/', embed:false, tags:['Online','Puzzle','Web']},
-    {id:'web-solitaire', name:'Solitaire (Web)', cat:'Online / Web', icon:'🃏', desc:'Play solitaire online.', url:'https://www.solitr.com/', embed:false, tags:['Online','Cards','Web']},
-    {id:'web-agar', name:'Agar.io (Web)', cat:'Online / Web', icon:'⚪', desc:'Multiplayer cell-eating web game.', url:'https://agar.io/', embed:false, tags:['Online','Multiplayer','Web']},
-    {id:'web-krunker', name:'Krunker (Web)', cat:'Online / Web', icon:'🔫', desc:'Fast online FPS in the browser.', url:'https://krunker.io/', embed:false, hot:true, tags:['Online','FPS','Web']},
-    {id:'web-slither', name:'Slither.io (Web)', cat:'Online / Web', icon:'🐍', desc:'Multiplayer snake-style web game.', url:'https://slither.io/', embed:false, tags:['Online','Multiplayer','Web']},
-    {id:'web-linerider', name:'Line Rider (Web)', cat:'Online / Web', icon:'✏️', desc:'Draw tracks and ride them in the browser.', url:'https://www.linerider.com/', embed:true, tags:['Online','Creative','Web']},
-    {id:'web-dino', name:'Dino Game (Web)', cat:'Online / Web', icon:'🦖', desc:'The classic offline dino runner, web version.', url:'https://chromedino.com/', embed:true, tags:['Online','Arcade','Web']}
-  ];
-  const seen = new Set(GAMES.map(g=>g.id));
-  ONLINE_GAMES.forEach(g=>{ if(!seen.has(g.id)){ GAMES.push(g); seen.add(g.id); } });
-  window.__uglOnlineCount = ONLINE_GAMES.filter(g=>seen.has(g.id)).length;
-  // refresh categories/stats after late registration
-  if (typeof CATEGORIES !== 'undefined') {
-    CATEGORIES = ["All Games", ...Array.from(new Set(GAMES.map(g=>g.cat)))];
-  }
-  if (typeof renderCats === 'function') try { renderCats(); } catch(e) {}
-  if (typeof renderGames === 'function') try { renderGames(); } catch(e) {}
-})();
 
-/* bootstrap */
-render();
+
 
   
   var __actx = null;

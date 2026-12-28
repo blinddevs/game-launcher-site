@@ -4,8 +4,8 @@
 <style>body{background:#0d1219;color:#e9eff7;font:18px/1.5 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:18px}a{color:#8cc8ff}li{margin:.35em 0}.muted{color:#9db0c4}</style></head><body>
 <h1>Web games and tools</h1>
 <p class="muted">63 games. Every link opens a single file that runs by itself, no internet needed unless its folder README says so.</p>
-<p style="margin:18px 0;padding:14px 16px;border:1px solid #2a3a5f;border-radius:10px;background:#121a2f"><a style="font-size:1.15em;font-weight:700" href="game-launcher-merged.html">All 926 games in one file</a><br><span class="muted">One download that holds the 63 web games above plus 848 more games and 15 online ones from his own launcher. Nothing else to fetch; it runs from the file.</span></p>
 <p style="margin:18px 0;padding:14px 16px;border:1px solid #2a3a5f;border-radius:10px;background:#121a2f"><a style="font-size:1.15em;font-weight:700" href="engine/">848 more games from his launcher</a><br><span class="muted">The engines from his own launcher, each as a page of its own. These are canvas games with a spoken readout rather than a page of text, so they are listed separately from the web games below.</span></p>
+<p style="margin:18px 0;padding:14px 16px;border:1px solid #2a3a5f;border-radius:10px;background:#121a2f"><a style="font-size:1.15em;font-weight:700" href="game-launcher-merged.html">All 926 games in one file</a><br><span class="muted">One download that holds the 63 web games above plus 848 more games and 15 online ones from his own launcher. Nothing else to fetch; it runs from the file.</span></p>
 <ul>
 <li><a href="4x4-galaxy/index.html">4x4 Galaxy_screen reader friendly</a> - his collection</li>
 <li><a href="aakash-single-sim-v2/index.html">AAKASH SINGLE SIM</a> - his collection</li>
@@ -72,4 +72,47 @@
 <li><a href="word-guess/index.html">Word Guess</a> - built here (MIT)</li>
 </ul>
 <p class="muted">Credits and licences are in CREDITS.md, and the full check table is in table.csv.</p>
-</body></html>
+<
+<section id="sr-switch" aria-labelledby="sr-switch-h">
+  <h2 id="sr-switch-h">Screen reader mode</h2>
+  <p>On, every game on this site sends nothing to the browser voice and puts everything it would have said into a live region, so your screen reader reads it in its own voice. The choice is remembered for every game page, and each game also has its own button and key for the same switch.</p>
+  <p><label for="srSiteToggle"><input type="checkbox" id="srSiteToggle"> Screen reader mode for every game on this site</label> <strong id="srSiteState"></strong></p>
+</section>
+<style>.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+<script id="srSiteScript">
+/* One switch for the whole site: it sets the same preference every game page reads. */
+(function () {
+  'use strict';
+  var KEY = 'instinct-sr-mode';
+  function ready(fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+    else fn();
+  }
+  ready(function () {
+    var box = document.getElementById('srSiteToggle');
+    var state = document.getElementById('srSiteState');
+    if (!box) return;
+    var on = false;
+    try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    box.checked = on;
+    if (state) state.textContent = on ? 'On: games open silent and talk through your screen reader.' : 'Off: games use the browser voice.';
+    box.addEventListener('change', function () {
+      var v = box.checked;
+      try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {}
+      if (state) state.textContent = v ? 'On: games open silent and talk through your screen reader.' : 'Off: games use the browser voice.';
+      var live = document.getElementById('srSiteLive');
+      if (!live) {
+        live = document.createElement('div');
+        live.id = 'srSiteLive';
+        live.className = 'sr-only';
+        live.setAttribute('role', 'status');
+        live.setAttribute('aria-live', 'polite');
+        document.body.appendChild(live);
+      }
+      live.textContent = v ? 'Screen reader mode on for every game on this site.' : 'Screen reader mode off for every game on this site.';
+    });
+  });
+})();
+
+</script>
+/body></html>
