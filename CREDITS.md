@@ -20,6 +20,7 @@
 - **Tài liệu hướng dẫn cho Ball Bouncer** (ball-bouncer) - his collection
 - **Bat Out Of Hell** (bat-out-of-hell-android) - his collection
 - **Battery report** (battery-report) - his collection
+- **Beat Accent** (beat-accent) - built here (MIT)
 - **Beat Keeper** (beat-keeper) - built here (MIT)
 - **Beat Tap — Prototype** (beat-tap-source) - his collection
 - **Bee Swarm Simulator - Accessible Edition** (bee-swarm-simulator-accessible) - his collection
@@ -34,6 +35,7 @@
 - **Chord Mood** (chord-mood) - built here (MIT)
 - **Chord Move** (chord-move) - built here (MIT)
 - **Chord Size** (chord-size) - built here (MIT)
+- **Chord Top** (chord-top) - built here (MIT)
 - **Chrono** (chrono-clock-world-clock-timers) - his collection
 - **City Life Simulator** (city-life-simulator) - his collection
 - **Coin Sort** (coin-sort) - built here (MIT)
@@ -55,6 +57,7 @@
 - **Interval Trainer** (interval-trainer) - built here (MIT)
 - **Lane Dodge** (lane-dodge) - built here (MIT)
 - **Lantern** (lantern) - built here (MIT)
+- **Left Right Count** (left-right-count) - built here (MIT)
 - **Tone Tempo** (ll) - his collection
 - **Loudness Ladder** (loudness-ladder) - built here (MIT)
 - **موجة | القنوات والإذاعات** (mawja-radio) - his collection
@@ -78,6 +81,7 @@
 - **PDF to Text Converter** (pdf-to-text-converter) - his collection
 - **Pitch Bend** (pitch-bend) - built here (MIT)
 - **Pitch Ladder** (pitch-ladder) - built here (MIT)
+- **Pitch Pair Order** (pitch-pair-order) - built here (MIT)
 - **Pitch Steps** (pitch-steps) - built here (MIT)
 - **Pokemon Battle RPG** (pokebattle) - his collection
 - **Pong by Ear** (pong-by-ear) - built here (MIT)
@@ -121,6 +125,7 @@
 - **Tinkerhaven Audio** (tinkerhaven-synth) - his collection
 - **Tone Trail** (tone-trail) - built here (MIT)
 - **Touch Of Magic v1.4.2** (touch-of-magic) - his collection
+- **Tune Check** (tune-check) - built here (MIT)
 - **Two Floors** (two-floors-4) - his collection
 - **Undead Survival** (undead-survival-2) - his collection
 - **Vowel Sort** (vowel-sort) - built here (MIT)
@@ -339,3 +344,38 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (three sine tones per chord); no recorded audio
+
+## Tune Check
+
+- Folder: `tune-check`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (two sine tones, the second detuned by cents); no recorded audio
+
+## Pitch Pair Order
+
+- Folder: `pitch-pair-order`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (two sine tones); no recorded audio
+
+## Left Right Count
+
+- Folder: `left-right-count`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a 560 Hz sine tone through a stereo panner); no recorded audio
+
+## Beat Accent
+
+- Folder: `beat-accent`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (square-wave clicks at two levels); no recorded audio
+
+## Chord Top
+
+- Folder: `chord-top`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (three sine tones for the chord, one for the single note); no recorded audio
