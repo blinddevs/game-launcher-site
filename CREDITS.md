@@ -51,6 +51,7 @@
 - **Lane Dodge** (lane-dodge) - built here (MIT)
 - **Lantern** (lantern) - built here (MIT)
 - **Tone Tempo** (ll) - his collection
+- **Loudness Ladder** (loudness-ladder) - built here (MIT)
 - **موجة | القنوات والإذاعات** (mawja-radio) - his collection
 - **Media Recorder** (mediarecorder) - his collection
 - **Melody Mirror** (melody-mirror) - built here (MIT)
@@ -58,7 +59,9 @@
 - **Morse Ear** (morse-ear) - built here (MIT)
 - **Multi AI Pro — Many Models, One Chat** (multi-ai-pro) - his collection
 - **PulseWire — Advanced News Reader** (news-reader) - his collection
+- **Note Run Count** (note-run-count) - built here (MIT)
 - **NVDA YouTube Downloader** (nvda-youtube-downloader) - his collection
+- **Octave Match** (octave-match) - built here (MIT)
 - **Pan Point** (pan-point) - built here (MIT)
 - **Pan Tag** (pan-tag) - built here (MIT)
 - **Paper Forge** (paper-forge-4) - his collection
@@ -94,6 +97,7 @@
 - **tanvir ai bottle shoot** (tanvir-ai-bottle-shoot) - his collection
 - **tanvir ai bubble rush** (tanvir-ai-bubble-rush) - his collection
 - **tanvir ai fruit strike** (tanvir-ai-fruit-strike) - his collection
+- **Tempo Drift** (tempo-drift) - built here (MIT)
 - **The Tree That Touched The Moon** (the-tree-that-touched-the-moon) - his collection
 - **Tic Tac Toe by Ear** (tic-tac-toe-by-ear) - built here (MIT)
 - **Timbre Sort** (timbre-sort) - built here (MIT)
@@ -104,6 +108,7 @@
 - **Touch Of Magic v1.4.2** (touch-of-magic) - his collection
 - **Two Floors** (two-floors-4) - his collection
 - **Undead Survival** (undead-survival-2) - his collection
+- **Vowel Sort** (vowel-sort) - built here (MIT)
 - **Word Guess** (word-guess) - built here (MIT)
 - **KTM AI YouTube Transcriber** (youtube-video-transcriver) - his collection
 
@@ -179,3 +184,38 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (a filtered noise burst per clap and echo); no recorded audio
+
+## Vowel Sort
+
+- Folder: `vowel-sort`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a sawtooth source through three bandpass formant filters per vowel); no recorded audio
+
+## Tempo Drift
+
+- Folder: `tempo-drift`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (square-wave clicks); no recorded audio
+
+## Octave Match
+
+- Folder: `octave-match`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (sine tones); no recorded audio
+
+## Note Run Count
+
+- Folder: `note-run-count`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (triangle tones on a C major scale); no recorded audio
+
+## Loudness Ladder
+
+- Folder: `loudness-ladder`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a 440 Hz sine tone at two gains); no recorded audio
