@@ -32,11 +32,13 @@
 - **Business Simulator for the Blind** (business-simulator-for-the-blind-1) - his collection
 - **Chord Detective** (chord-detective) - built here (MIT)
 - **Chord Mood** (chord-mood) - built here (MIT)
+- **Chord Size** (chord-size) - built here (MIT)
 - **Chrono** (chrono-clock-world-clock-timers) - his collection
 - **City Life Simulator** (city-life-simulator) - his collection
 - **Coin Sort** (coin-sort) - built here (MIT)
 - **Cookie Tycoon — Accessible Clicker** (cookie-tycoon-accessible-clicker) - his collection
 - **Dominion of Darkness** (dominion-of-darkness) - his collection
+- **Duration Sort** (duration-sort) - built here (MIT)
 - **Echo Count** (echo-count) - built here (MIT)
 - **Echo Grid** (echo-grid) - built here (MIT)
 - **Echo Maze** (echo-maze) - built here (MIT)
@@ -47,6 +49,7 @@
 - **Frame PDF Studio** (frame-pdf-studio) - ripplelearning (MIT)
 - **WaveRadio · Global Radio Streaming** (global-radio-player) - his collection
 - **Hollow Song** (hollow-song) - Brian Ndungu (MIT)
+- **In Chord** (in-chord) - built here (MIT)
 - **Interval Trainer** (interval-trainer) - built here (MIT)
 - **Lane Dodge** (lane-dodge) - built here (MIT)
 - **Lantern** (lantern) - built here (MIT)
@@ -68,6 +71,7 @@
 - **Patili Dostlarımız İyilik Oyunu** (paw-friends) - his collection
 - **PDF to Text Converter** (pdf-to-text-converter) - his collection
 - **Pitch Ladder** (pitch-ladder) - built here (MIT)
+- **Pitch Steps** (pitch-steps) - built here (MIT)
 - **Pokemon Battle RPG** (pokebattle) - his collection
 - **Pong by Ear** (pong-by-ear) - built here (MIT)
 - **Pulse Match** (pulse-match) - built here (MIT)
@@ -89,6 +93,7 @@
 - **Sound Check** (sound-check) - built here (MIT)
 - **Sound Pairs** (sound-pairs) - built here (MIT)
 - **sound_pool** (sound-pool) - his collection
+- **Spatial Count** (spatial-count) - built here (MIT)
 - **Step Up Down** (step-up-down) - built here (MIT)
 - **ETI Eloquence swara** (swara) - his collection
 - **Table Dice** (table-dice) - built here (MIT)
@@ -219,3 +224,38 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (a 440 Hz sine tone at two gains); no recorded audio
+
+## Chord Size
+
+- Folder: `chord-size`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (sine tones, one per chord voice); no recorded audio
+
+## Duration Sort
+
+- Folder: `duration-sort`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a 392 Hz sine tone held for two lengths); no recorded audio
+
+## Spatial Count
+
+- Folder: `spatial-count`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a 520 Hz sine tone through a stereo panner); no recorded audio
+
+## Pitch Steps
+
+- Folder: `pitch-steps`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (two triangle tones); no recorded audio
+
+## In Chord
+
+- Folder: `in-chord`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (three sine tones for the chord, one for the single note); no recorded audio
