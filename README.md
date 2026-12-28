@@ -1,6 +1,6 @@
 # Single-file accessible web games and tools
 
-This is the list of games: 57 single-file games, one folder each. Every folder holds one `index.html` that runs by itself: no server, no build, no internet needed unless the folder README says so.
+This is the list of games: 68 single-file games, one folder each. Every folder holds one `index.html` that runs by itself: no server, no build, no internet needed unless the folder README says so.
 Open the file in any browser. Keyboard only; each one either speaks by itself or is labelled for a screen reader.
 
 | Folder | What it is | Credit | Offline |
@@ -19,13 +19,16 @@ Open the file in any browser. Keyboard only; each one either speaks by itself or
 | `beat-keeper` | Beat Keeper | built here (MIT) | yes |
 | `beat-tap-source` | Beat Tap — Prototype | his collection | yes |
 | `bee-swarm-simulator-accessible` | Bee Swarm Simulator - Accessible Edition | his collection | yes |
+| `beep-count` | Beep Count | built here (MIT) | yes |
 | `blackjack-by-ear` | Blackjack by Ear | built here (MIT) | yes |
 | `blind-shoot` | Shadow Strike | his collection | yes |
 | `blockcraft-5` | Blockcraft | his collection | yes |
 | `business-simulator-for-the-blind-1` | Business Simulator for the Blind | his collection | yes |
+| `chord-detective` | Chord Detective | built here (MIT) | yes |
 | `city-life-simulator` | City Life Simulator | his collection | yes |
 | `cookie-tycoon-accessible-clicker` | Cookie Tycoon — Accessible Clicker | his collection | yes |
 | `dominion-of-darkness` | Dominion of Darkness | his collection | yes |
+| `echo-grid` | Echo Grid | built here (MIT) | yes |
 | `echo-maze` | Echo Maze | built here (MIT) | yes |
 | `echo-maze-sonar` | Echo Maze (sonar) | kurimob-cmd (MIT) | yes |
 | `flask-and-flame` | Flask & Flame | Lanie Molinar (MIT) | yes |
@@ -36,12 +39,15 @@ Open the file in any browser. Keyboard only; each one either speaks by itself or
 | `lantern` | Lantern | built here (MIT) | yes |
 | `ll` | Tone Tempo | his collection | yes |
 | `mental-maths` | Mental Maths by Ear | built here (MIT) | yes |
+| `pan-tag` | Pan Tag | built here (MIT) | yes |
 | `paper-forge-4` | Paper Forge | his collection | yes |
 | `paw-friends` | Patili Dostlarımız İyilik Oyunu | his collection | yes |
+| `pitch-ladder` | Pitch Ladder | built here (MIT) | yes |
 | `pokebattle` | Pokemon Battle RPG | his collection | needs network: PokeAPI data |
 | `pong-by-ear` | Pong by Ear | built here (MIT) | yes |
 | `random-game-1` | Random game | his collection | yes |
 | `resonance-rhythm-quest` | Resonance Rhythm Quest | his collection | yes |
+| `rhythm-echo` | Rhythm Echo | built here (MIT) | yes |
 | `rhythm-game-thing` | Resonance Interactive - Cliff's Overlapping Sequence Edition | his collection | yes |
 | `rock-paper-scissors-game` | Rock Paper Scissors Game | his collection | yes |
 | `scrolling-battle-rewrite-plus-modified-3` | Scrolling Battle Rewrite Plus Modified | his collection | yes |
