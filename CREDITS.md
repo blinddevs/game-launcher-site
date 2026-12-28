@@ -32,6 +32,7 @@
 - **Business Simulator for the Blind** (business-simulator-for-the-blind-1) - his collection
 - **Chord Detective** (chord-detective) - built here (MIT)
 - **Chord Mood** (chord-mood) - built here (MIT)
+- **Chord Move** (chord-move) - built here (MIT)
 - **Chord Size** (chord-size) - built here (MIT)
 - **Chrono** (chrono-clock-world-clock-timers) - his collection
 - **City Life Simulator** (city-life-simulator) - his collection
@@ -44,6 +45,7 @@
 - **Echo Maze** (echo-maze) - built here (MIT)
 - **Echo Maze (sonar)** (echo-maze-sonar) - kurimob-cmd (MIT)
 - **Enhanced Image to PDF Converter** (enhanced-image-to-pdf-converter) - his collection
+- **First Note** (first-note) - built here (MIT)
 - **Flask & Flame** (flask-and-flame) - Lanie Molinar (MIT)
 - **Flooded Station** (flooded-station-v3) - his collection
 - **Frame PDF Studio** (frame-pdf-studio) - ripplelearning (MIT)
@@ -74,6 +76,7 @@
 - **Pattern Same** (pattern-same) - built here (MIT)
 - **Patili Dostlarımız İyilik Oyunu** (paw-friends) - his collection
 - **PDF to Text Converter** (pdf-to-text-converter) - his collection
+- **Pitch Bend** (pitch-bend) - built here (MIT)
 - **Pitch Ladder** (pitch-ladder) - built here (MIT)
 - **Pitch Steps** (pitch-steps) - built here (MIT)
 - **Pokemon Battle RPG** (pokebattle) - his collection
@@ -86,6 +89,7 @@
 - **Resonance Interactive - SAM-Style Formant Speech** (resonance-interactive-sam-style-formant-speech) - his collection
 - **Resonance Rhythm Quest** (resonance-rhythm-quest) - his collection
 - **Ultra World Crafting Recipes** (ressipies) - his collection
+- **Rest Length** (rest-length) - built here (MIT)
 - **Rhythm Echo** (rhythm-echo) - built here (MIT)
 - **Resonance Interactive - Cliff's Overlapping Sequence Edition** (rhythm-game-thing) - his collection
 - **Rock Paper Scissors Game** (rock-paper-scissors-game) - his collection
@@ -100,6 +104,7 @@
 - **sound_pool** (sound-pool) - his collection
 - **Spatial Count** (spatial-count) - built here (MIT)
 - **Step Up Down** (step-up-down) - built here (MIT)
+- **Stereo Width** (stereo-width) - built here (MIT)
 - **ETI Eloquence swara** (swara) - his collection
 - **Table Dice** (table-dice) - built here (MIT)
 - **Talking Timer** (talking-timer) - built here (MIT)
@@ -299,3 +304,38 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (a 440 Hz sine tone at three gains); no recorded audio
+
+## Stereo Width
+
+- Folder: `stereo-width`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (two sine tones through stereo panners); no recorded audio
+
+## Pitch Bend
+
+- Folder: `pitch-bend`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (one triangle tone gliding in frequency); no recorded audio
+
+## Rest Length
+
+- Folder: `rest-length`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (square-wave clicks with the first beat accented); no recorded audio
+
+## First Note
+
+- Folder: `first-note`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (triangle tones on a C major scale); no recorded audio
+
+## Chord Move
+
+- Folder: `chord-move`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (three sine tones per chord); no recorded audio
