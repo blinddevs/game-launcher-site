@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rhythm Echo - listen to a rhythm and tap it back</title>
+<style>
+  body{background:#0e1116;color:#e8eef7;font:18px/1.6 system-ui,Segoe UI,sans-serif;max-width:44em;margin:0 auto;padding:20px}
+  h1{font-size:1.5em;margin:0 0 .4em}
+  .muted{color:#9fb0c8}
+  .row{display:flex;gap:1.4em;flex-wrap:wrap;margin:.6em 0}
+  .big{font-size:1.2em}
+  #status{min-height:3.6em;border-left:3px solid #3b7ddd;padding:.2em .8em;background:#141a23}
+  kbd{background:#1d2634;border:1px solid #2f3d52;border-radius:4px;padding:0 .35em}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+<h1>Rhythm Echo</h1>
+<p class="muted">Listen to a rhythm, then tap it back with the space bar. Every round is one tap longer.</p>
+
+<div id="status" aria-hidden="true">Press Enter to start. H repeats the help.</div>
+<div id="live" role="status" aria-live="polite" class="sr-only"></div>
+
+<div class="row">
+  <div class="big">Level: <span id="level">1</span></div>
+  <div class="big">Taps: <span id="taps">3</span></div>
+  <div class="big">Best level: <span id="best">0</span></div>
+</div>
+
+<div class="row">
+  <button id="start">Start (Enter)</button>
+  <button id="voice">Voice: on (V)</button>
+</div>
+
+<p class="muted">Keys: <kbd>Enter</kbd> start or restart, <kbd>Space</kbd> tap, <kbd>R</kbd> hear it again, <kbd>H</kbd> help, <kbd>V</kbd> voice, <kbd>Escape</kbd> stop.</p>
+
+<script>
+(function(){
+  'use strict';
+  var ctx = null, voiceOn = true, running = false;
+  var level = 1, best = 0;
+  var pattern = [];        // gaps in ms between taps, length = taps - 1
+  var phase = 'idle';      // idle | listen | yourturn | done
+  var heard = [], myTaps = [], tapTimer = null, replayTimer = null;
+  var TOLERANCE = 170;     // ms either side of the expected gap
+  var FIRST_TAPS = 3;
+
+  var statusEl = document.getElementById('status');
+  var liveEl = document.getElementById('live');
+  var levelEl = document.getElementById('level');
+  var tapsEl = document.getElementById('taps');
+  var bestEl = document.getElementById('best');
+  var voiceBtn = document.getElementById('voice');
+
+  function say(text){
+    statusEl.textContent = text;
+    liveEl.textContent = '';
+    setTimeout(function(){ liveEl.textContent = text; }, 30);
+    if(!voiceOn || !('speechSynthesis' in window)) return;
+    try{
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.08; u.volume = 1;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  function ensureAudio(){
+    if(ctx){ if(ctx.state === 'suspended') ctx.resume(); return true; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return false;
+    ctx = new AC();
+    return true;
+  }
+
+  function click(when, pitch){
+    if(!ctx) return;
+    var t = ctx.currentTime + (when || 0);
+    var osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(pitch || 720, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.22, t + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.09);
+  }
+
+  function newPattern(){
+    var taps = FIRST_TAPS + (level - 1);
+    pattern = [];
+    for(var i = 0; i < taps - 1; i++){
+      // 260 ms to 620 ms gaps, in steps of about 60 ms
+      var g = 260 + Math.round(Math.random() * 6) * 60;
+      pattern.push(g);
+    }
+    tapsEl.textContent = taps;
+  }
+
+  function playPattern(){
+    if(!ctx) return;
+    var at = 0.25;
+    click(at, 720);
+    for(var i = 0; i < pattern.length; i++){
+      at += pattern[i] / 1000;
+      click(at, 720);
+    }
+    return at;
+  }
+
+  function listen(){
+    phase = 'listen';
+    heard = []; myTaps = [];
+    say('Listen. Level ' + level + ', ' + (pattern.length + 1) + ' taps.');
+    var total = playPattern();
+    if(replayTimer) clearTimeout(replayTimer);
+    replayTimer = setTimeout(function(){
+      if(!running) return;
+      phase = 'yourturn';
+      say('Your turn. Tap it back with Space.');
+    }, (total + 0.35) * 1000);
+  }
+
+  function start(){
+    if(!ensureAudio()){ say('This browser has no audio support, so Rhythm Echo cannot play.'); return; }
+    running = true; level = 1; phase = 'idle';
+    newPattern();
+    levelEl.textContent = level;
+    say('Rhythm Echo. I will play a rhythm, you tap it back with the space bar. Press R to hear it again before you start tapping.');
+    listen();
+  }
+
+  function stop(){
+    running = false; phase = 'idle';
+    if(replayTimer) clearTimeout(replayTimer);
+    if(tapTimer) clearTimeout(tapTimer);
+    say('Stopped. Press Enter to play again.');
+  }
+
+  function judge(){
+    phase = 'done';
+    var want = pattern.length + 1;
+    var got = myTaps.length;
+    var ok = got === want;
+    var worst = 0;
+    if(ok){
+      for(var i = 1; i < myTaps.length; i++){
+        var gap = myTaps[i] - myTaps[i - 1];
+        var diff = Math.abs(gap - pattern[i - 1]);
+        if(diff > worst) worst = diff;
+        if(diff > TOLERANCE) ok = false;
+      }
+    }
+    if(ok){
+      if(level > best){ best = level; bestEl.textContent = best; }
+      click(0, 980); click(0.12, 1180);
+      level++;
+      levelEl.textContent = level;
+      newPattern();
+      say('That was it. Level ' + level + ', ' + (pattern.length + 1) + ' taps. Listen.');
+      setTimeout(function(){ if(running) listen(); }, 900);
+    } else {
+      var why = (got !== want) ? ('I heard ' + got + (got === 1 ? ' tap' : ' taps') + ', and there were ' + want + '.') :
+                ('The rhythm was off by ' + Math.round(worst) + ' milliseconds.');
+      click(0, 200); click(0.16, 160);
+      say('Not quite. ' + why + ' Back to level one.');
+      level = 1; levelEl.textContent = level;
+      newPattern();
+      setTimeout(function(){ if(running) listen(); }, 1200);
+    }
+  }
+
+  function tap(){
+    if(!running) return;
+    if(phase === 'listen'){
+      say('Wait for the rhythm to finish. Press R to hear it again.');
+      return;
+    }
+    if(phase === 'done') return;
+    if(phase === 'yourturn'){
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      myTaps.push(now);
+      click(0, 640);
+      if(myTaps.length === 1){
+        // give the player the full length of the pattern plus slack before judging
+        var span = pattern.reduce(function(a, b){ return a + b; }, 0);
+        if(tapTimer) clearTimeout(tapTimer);
+        tapTimer = setTimeout(function(){
+          if(running && phase === 'yourturn') judge();
+        }, span + 900);
+      }
+      if(myTaps.length > pattern.length + 1){
+        judge();
+      }
+    }
+  }
+
+  function replay(){
+    if(!running) return;
+    if(phase === 'listen'){ say('It is still playing.'); return; }
+    if(phase === 'yourturn'){ myTaps = []; phase = 'listen'; listen(); return; }
+    listen();
+  }
+
+  function help(){
+    say('Rhythm Echo. I play a rhythm of clicks, starting with three taps. Tap it back with the space bar, keeping the same spacing. Press R to hear it again before you start tapping. Each level adds one tap. H repeats this, V turns the voice on or off.');
+  }
+
+  function toggleVoice(){
+    voiceOn = !voiceOn;
+    voiceBtn.textContent = 'Voice: ' + (voiceOn ? 'on' : 'off') + ' (V)';
+    if(!voiceOn && 'speechSynthesis' in window){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+    say('Voice ' + (voiceOn ? 'on' : 'off') + '.');
+  }
+
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if(k === 'Enter'){ e.preventDefault(); start(); }
+    else if(k === ' ' || k === 'Spacebar'){ e.preventDefault(); tap(); }
+    else if(k === 'r' || k === 'R'){ e.preventDefault(); replay(); }
+    else if(k === 'h' || k === 'H'){ e.preventDefault(); help(); }
+    else if(k === 'v' || k === 'V'){ e.preventDefault(); toggleVoice(); }
+    else if(k === 'Escape'){ if(running) stop(); }
+  });
+
+  document.getElementById('start').addEventListener('click', start);
+  voiceBtn.addEventListener('click', toggleVoice);
+  document.addEventListener('pointerdown', function(){ ensureAudio(); }, {once:true});
+
+  // read-only state for automated checks
+  window.__echoState = function(){ return {running:running, phase:phase, level:level, pattern:pattern.slice(), taps:myTaps.length, best:best, voiceOn:voiceOn}; };
+})();
+</script>
+</body>
+</html>
