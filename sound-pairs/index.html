@@ -205,6 +205,48 @@
     }
   }
 
+  /* what a screen reader user hears when the page opens: the title, how to start,
+     and the keys. Only in screen reader mode, and only if the page has not already
+     said something of its own by then, so nothing is said twice. */
+  function startupLine() {
+    var title = '';
+    var h = document.querySelector('h1');
+    if (h && (h.textContent || '').trim()) title = h.textContent.replace(/\s+/g, ' ').trim();
+    if (!title) title = (document.title || '').replace(/\s+/g, ' ').trim();
+    var status = '';
+    var st = document.getElementById('status');
+    if (st && (st.textContent || '').trim()) status = st.textContent.replace(/\s+/g, ' ').trim();
+    var keys = '';
+    var ps = document.querySelectorAll('p, div, li');
+    for (var i = 0; i < ps.length; i++) {
+      if (ps[i].querySelector && ps[i].querySelector('kbd')) {
+        /* the controls line is one long run of short instructions; the page separates
+           them with runs of spaces, so those become commas and the rest stays as it reads */
+        var raw = (ps[i].textContent || '');
+        keys = raw.replace(/:\s+/g, ': ').replace(/[ \t\u00a0]{2,}/g, ', ').replace(/\s+/g, ' ')
+          .replace(/\s*,\s*/g, ', ')
+          .replace(/(,\s*)+/g, ', ')
+          .replace(/(^[\s,.]+)|([\s,]+$)/g, '')
+          .replace(/,\s*\./g, '.')
+          .replace(/\.\s*,/g, '.')
+          .replace(/,\s*$/g, '')
+          .trim();
+        break;
+      }
+    }
+    if (!keys) {
+      for (var j = 0; j < ps.length; j++) {
+        var tx = (ps[j].textContent || '').replace(/\s+/g, ' ').trim();
+        if (/^keys:/i.test(tx) || /^press .*(enter|space)/i.test(tx)) { keys = tx; break; }
+      }
+    }
+    var out = [];
+    if (title) out.push(title + '.');
+    if (status) out.push(status);
+    if (keys) out.push(keys);
+    return out.join(' ');
+  }
+
   function boot() {
     ensureLive();
     watchSynth();
@@ -213,6 +255,16 @@
     /* some browsers and screen readers land on the first focusable element */
     setTimeout(function () { try { if (document.activeElement === btn) btn.blur(); } catch (e) {} }, 0);
     apply();
+    /* the controls, before the first round rather than after it */
+    if (on) {
+      setTimeout(function () {
+        try {
+          if (live && (live.textContent || '').trim()) return;
+          var line = startupLine();
+          if (line) announce(line);
+        } catch (e) {}
+      }, 700);
+    }
     document.addEventListener('keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       var t = e.target;

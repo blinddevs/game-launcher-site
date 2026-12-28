@@ -223,7 +223,14 @@
         /* the controls line is one long run of short instructions; the page separates
            them with runs of spaces, so those become commas and the rest stays as it reads */
         var raw = (ps[i].textContent || '');
-        keys = raw.replace(/[ \t\u00a0]{2,}/g, ', ').replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim();
+        keys = raw.replace(/:\s+/g, ': ').replace(/[ \t\u00a0]{2,}/g, ', ').replace(/\s+/g, ' ')
+          .replace(/\s*,\s*/g, ', ')
+          .replace(/(,\s*)+/g, ', ')
+          .replace(/(^[\s,.]+)|([\s,]+$)/g, '')
+          .replace(/,\s*\./g, '.')
+          .replace(/\.\s*,/g, '.')
+          .replace(/,\s*$/g, '')
+          .trim();
         break;
       }
     }
