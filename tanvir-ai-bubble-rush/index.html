@@ -1942,7 +1942,7 @@ function timeSpd(){return 1.1+(G.level-1)*0.09;}
 function getSpawn(){return G.mode==='unlimited'?unlimSpawn():timeSpawn();}
 function getSpd(){return G.mode==='unlimited'?unlimSpd():timeSpd();}
 function pickType(){const types=['regular','big','golden','rainbow','freeze','bomb'];const ch=types.map(t=>getBubbleChance(t));const tot=ch.reduce((a,b)=>a+b,0);let r=rnd(0,tot);for(let i=0;i<types.length;i++){r-=ch[i];if(r<=0)return types[i];}return'regular';}
-window.__brGet=function(){try{return {bubbles:(G&&G.bubbles)||[],phase:(G&&G.phase)||'?',score:(G&&G.score)||0,tap:handleTap};}catch(e){return {bubbles:[],phase:'err',score:0};}};
+window.__brGet=function(){try{return {bubbles:(typeof bubbles!=='undefined'&&bubbles)||[],phase:(typeof G!=='undefined'&&G)?G.phase:'?',score:(typeof G!=='undefined'&&G)?G.score:0,tap:handleTap};}catch(e){return {bubbles:[],phase:'err',score:0};}};
 function spawnBubble(type,x,y,big){
   const tp=type||pickType();
   const minR=tp==='big'?31:tp==='bomb'?22:big?28:18;
