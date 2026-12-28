@@ -31,10 +31,13 @@
 - **Brian from Drive** (brian-from-drive) - his collection
 - **Business Simulator for the Blind** (business-simulator-for-the-blind-1) - his collection
 - **Chord Detective** (chord-detective) - built here (MIT)
+- **Chord Mood** (chord-mood) - built here (MIT)
 - **Chrono** (chrono-clock-world-clock-timers) - his collection
 - **City Life Simulator** (city-life-simulator) - his collection
+- **Coin Sort** (coin-sort) - built here (MIT)
 - **Cookie Tycoon — Accessible Clicker** (cookie-tycoon-accessible-clicker) - his collection
 - **Dominion of Darkness** (dominion-of-darkness) - his collection
+- **Echo Count** (echo-count) - built here (MIT)
 - **Echo Grid** (echo-grid) - built here (MIT)
 - **Echo Maze** (echo-maze) - built here (MIT)
 - **Echo Maze (sonar)** (echo-maze-sonar) - kurimob-cmd (MIT)
@@ -50,10 +53,13 @@
 - **Tone Tempo** (ll) - his collection
 - **موجة | القنوات والإذاعات** (mawja-radio) - his collection
 - **Media Recorder** (mediarecorder) - his collection
+- **Melody Mirror** (melody-mirror) - built here (MIT)
 - **Mental Maths by Ear** (mental-maths) - built here (MIT)
+- **Morse Ear** (morse-ear) - built here (MIT)
 - **Multi AI Pro — Many Models, One Chat** (multi-ai-pro) - his collection
 - **PulseWire — Advanced News Reader** (news-reader) - his collection
 - **NVDA YouTube Downloader** (nvda-youtube-downloader) - his collection
+- **Pan Point** (pan-point) - built here (MIT)
 - **Pan Tag** (pan-tag) - built here (MIT)
 - **Paper Forge** (paper-forge-4) - his collection
 - **Patili Dostlarımız İyilik Oyunu** (paw-friends) - his collection
@@ -61,6 +67,7 @@
 - **Pitch Ladder** (pitch-ladder) - built here (MIT)
 - **Pokemon Battle RPG** (pokebattle) - his collection
 - **Pong by Ear** (pong-by-ear) - built here (MIT)
+- **Pulse Match** (pulse-match) - built here (MIT)
 - **PyConsole — Python in Browser** (pyconsole) - his collection
 - **للمساعدة اضغط على الرقم 5 في لوحة المفاتيح الكبيرة. لا تنسوني من دعوات** (quran-reader-for-the-blind) - his collection
 - **Random game** (random-game-1) - his collection
@@ -79,6 +86,7 @@
 - **Sound Check** (sound-check) - built here (MIT)
 - **Sound Pairs** (sound-pairs) - built here (MIT)
 - **sound_pool** (sound-pool) - his collection
+- **Step Up Down** (step-up-down) - built here (MIT)
 - **ETI Eloquence swara** (swara) - his collection
 - **Table Dice** (table-dice) - built here (MIT)
 - **Talking Timer** (talking-timer) - built here (MIT)
@@ -88,9 +96,11 @@
 - **tanvir ai fruit strike** (tanvir-ai-fruit-strike) - his collection
 - **The Tree That Touched The Moon** (the-tree-that-touched-the-moon) - his collection
 - **Tic Tac Toe by Ear** (tic-tac-toe-by-ear) - built here (MIT)
+- **Timbre Sort** (timbre-sort) - built here (MIT)
 - **Visitor Date and Time** (time) - his collection
 - **Tinkerhaven Audio** (tinkerhaven-sounds-25) - his collection
 - **Tinkerhaven Audio** (tinkerhaven-synth) - his collection
+- **Tone Trail** (tone-trail) - built here (MIT)
 - **Touch Of Magic v1.4.2** (touch-of-magic) - his collection
 - **Two Floors** (two-floors-4) - his collection
 - **Undead Survival** (undead-survival-2) - his collection
@@ -134,3 +144,38 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (sine tones on a C major scale); no recorded audio
+
+## Chord Mood
+
+- Folder: `chord-mood`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (three sine tones per chord); no recorded audio
+
+## Step Up Down
+
+- Folder: `step-up-down`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (two sine tones); no recorded audio
+
+## Coin Sort
+
+- Folder: `coin-sort`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (two triangle tones (the coin) with a sine overtone); no recorded audio
+
+## Pulse Match
+
+- Folder: `pulse-match`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (square-wave clicks); no recorded audio
+
+## Echo Count
+
+- Folder: `echo-count`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a filtered noise burst per clap and echo); no recorded audio
