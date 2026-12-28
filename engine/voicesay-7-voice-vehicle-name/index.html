@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Vehicle Name - Voice Control</title>
+<style>
+  body{background:#0d1219;color:#e9eff7;font:18px/1.5 system-ui,Segoe UI,sans-serif;max-width:820px;margin:0 auto;padding:16px}
+  h1{font-size:1.4em;margin:0 0 .2em}
+  .muted{color:#9db0c4}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  a{color:#8cc8ff}
+</style>
+</head>
+<body>
+<p class="muted"><a href="../index.html">All games</a></p>
+<h1>🚗 Voice Vehicle Name</h1>
+<p class="muted">Say the vehicle name shown.</p>
+<p class="muted"><strong>Canvas game with a spoken readout.</strong> The score and state are announced as they change, and the game plays its own sounds, but it is drawn rather than played by ear - so do not expect an audio game.</p>
+<p class="muted">Keyboard only. Everything you need to hear is in the status area.</p>
+<div id="live" role="status" aria-live="polite" class="sr-only"></div>
+<div id="host"></div>
+<p class="muted">From his own launcher (Voice Control). Same game, on its own page.</p>
+<script>
+(function(){
+  'use strict';
+  var live = document.getElementById('live');
+  function announce(text){ live.textContent = ''; setTimeout(function(){ live.textContent = text; }, 20); }
+  window.__uglCleanups = [];
+  // the launcher's panel code wraps closeModal, so a page needs one of its own
+  function closeModal(){ try{ uglRunCleanups(); }catch(e){} }
+
+function uglCleanup(fn){ window.__uglCleanups.push(fn); }
+function uglRunCleanups(){
+  while(window.__uglCleanups.length){ try{ window.__uglCleanups.pop()(); }catch(e){} }
+}
+(function(){
+  const oldClose = closeModal;
+  closeModal = function(){ uglRunCleanups(); oldClose(); };
+})();
+
+function uglPanel(host, title, subtitle, extra){
+  host.innerHTML = `<div style="max-width:960px;width:100%;background:#121b31;border:1px solid #35507e;border-radius:18px;padding:20px">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <div><h2 style="margin:0 0 4px">${title}</h2><div style="color:#9fb0d6;font-size:13px">${subtitle}</div></div>
+      <div style="display:flex;gap:12px;color:#dce8ff;font-size:14px;flex-wrap:wrap" id="uglHud">${extra||''}</div>
+    </div>
+    <div id="uglStage" style="position:relative;background:#0a1224;border:1px solid #2d4168;border-radius:14px;overflow:hidden"></div>
+    <div id="uglMsg" style="margin-top:12px;min-height:22px;color:#9fb0d6"></div>
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="mbtn primary" id="uglRestart">Restart</button>
+      <span id="uglHint" style="color:#8ea2c9;font-size:12px;align-self:center"></span>
+    </div>
+  </div>`;
+  return {stage:host.querySelector('#uglStage'), hud:host.querySelector('#uglHud'), msg:host.querySelector('#uglMsg'), hint:host.querySelector('#uglHint'), restart:host.querySelector('#uglRestart')};
+}
+function uglCanvas(stage, w, h){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; c.style.cssText='display:block;width:100%;height:auto;max-height:60vh;margin:0 auto';
+  stage.appendChild(c); return {c, ctx:c.getContext('2d')};
+}
+function uglLoop(fn){
+  let raf=0, alive=true;
+  function tick(t){ if(!alive) return; fn(t); raf=requestAnimationFrame(tick); }
+  raf=requestAnimationFrame(tick);
+  uglCleanup(()=>{ alive=false; cancelAnimationFrame(raf); });
+  return ()=>{ alive=false; cancelAnimationFrame(raf); };
+}
+
+/* ---- Train Station Simulator ---- */
+function trainGame(host){
+  const ui=uglPanel(host,'🚆 Train Station Simulator','Hold Space / Click to brake. Stop inside each station zone before the timer ends.','<span>Speed: <b id="trSpd">0</b> km/h</span><span>Station: <b id="trSt">1</b>/5</span><span>Score: <b id="trScore">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,760,340);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); trainGame(host);};
+  let speed=160, pos=0, stations=[520,1120,1720,2320,2920], idx=0, score=0, braking=false, done=false, last=performance.now();
+  const stop=()=>{braking=false;};
+  const start=()=>{braking=true;};
+  ui.stage.addEventListener('pointerdown',start); window.addEventListener('pointerup',stop);
+  document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();braking=true;}});
+  document.addEventListener('keyup',e=>{if(e.code==='Space') braking=false;});
+  uglCleanup(()=>{window.removeEventListener('pointerup',stop);});
+  uglLoop(()=>{
+    const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!done){
+      speed += (braking ? -70 : 18)*dt;
+      speed = Math.max(0, Math.min(180, speed));
+      pos += speed*dt*3.2;
+      if(idx<stations.length && pos > stations[idx]+95){
+        score += 0; idx++;
+        if(idx>=stations.length){ done=true; ui.msg.innerHTML='<span style="color:#ff8aa3;font-weight:700">You missed the final station. Try again.</span>'; playSound('error'); }
+        else ui.msg.innerHTML='<span style="color:#ffcc88">Missed a station!</span>';
+      }
+    }
+    ctx.fillStyle='#0a1224'; ctx.fillRect(0,0,760,340);
+    // sky + hills
+    ctx.fillStyle='#12213c'; ctx.fillRect(0,0,760,220);
+    ctx.fillStyle='#1b3052';
+    for(let x=0;x<760;x+=120) ctx.beginPath(), ctx.arc(x,220,60,Math.PI,0), ctx.fill();
+    // ground
+    ctx.fillStyle='#1d2b3f'; ctx.fillRect(0,220,760,120);
+    // rails scrolling
+    const off = pos % 40;
+    ctx.fillStyle='#56657a'; ctx.fillRect(0,285,760,8);
+    for(let x=-off;x<760;x+=40) ctx.fillStyle='#7c5a3c', ctx.fillRect(x,285,22,22);
+    // stations
+    stations.forEach((s,i)=>{
+      const sx = 180 + (s - pos);
+      if(sx < -180 || sx > 900) return;
+      const isTarget = i===idx;
+      ctx.fillStyle = isTarget ? 'rgba(110,231,255,.16)' : 'rgba(255,255,255,.05)';
+      ctx.fillRect(sx-50,235,100,50);
+      ctx.strokeStyle = isTarget ? '#6ee7ff' : '#4a5f85'; ctx.lineWidth=2; ctx.strokeRect(sx-50,235,100,50);
+      ctx.fillStyle = isTarget ? '#6ee7ff' : '#9fb0d6'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('STATION '+(i+1), sx, 228);
+    });
+    // train
+    ctx.fillStyle='#4b8fe0'; ctx.fillRect(80,238,120,47);
+    ctx.fillStyle='#9fdcff'; ctx.fillRect(92,246,24,18); ctx.fillRect(124,246,24,18); ctx.fillRect(156,246,32,18);
+    ctx.fillStyle='#ffcc66'; ctx.fillRect(190,272,10,8);
+    ctx.fillStyle='#c9d7ef'; ctx.font='bold 13px sans-serif'; ctx.textAlign='left'; ctx.fillText('HOLD SPACE / CLICK TO BRAKE', 16, 322);
+    ui.hud.querySelector('#trSpd').textContent=Math.round(speed);
+    ui.hud.querySelector('#trSt').textContent=Math.min(idx+1,5);
+    ui.hud.querySelector('#trScore').textContent=score;
+    // check stop inside station
+    if(!done && idx<stations.length && speed<8 && Math.abs(pos-stations[idx])<50){
+      const acc = Math.round(Math.max(0, 100 - Math.abs(pos-stations[idx])*1.8));
+      score += acc; idx++; speed=60;
+      ui.msg.innerHTML=`<span style="color:#7bf0a8;font-weight:700">Perfect station stop!</span> Precision +${acc}`;
+      playSound('success');
+      if(idx>=stations.length){ done=true; ui.msg.innerHTML=`<span style="color:#7bf0a8;font-weight:800">Route complete! Total score: ${score}</span>`; }
+    }
+  });
+}
+
+/* ---- Boat Docking Simulator ---- */
+function boatGame(host){
+  const ui=uglPanel(host,'⛵ Boat Docking Simulator','Use A/D or Left/Right to steer, W/Up for throttle. Dock inside the green bay without crashing.','<span>Speed: <b id="btSpd">0</b> kn</span><span>Docks: <b id="btDocks">0</b>/3</span>');
+  const {ctx}=uglCanvas(ui.stage,760,420);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); boatGame(host);};
+  const keys={};
+  const kd=e=>{keys[e.code]=true;}; const ku=e=>{keys[e.code]=false;};
+  document.addEventListener('keydown',kd); document.addEventListener('keyup',ku);
+  uglCleanup(()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);});
+  let bx=380,by=360,ang=-Math.PI/2,spd=0,docks=0,done=false,last=performance.now();
+  const targets=[{x:180,y:110,ang:-Math.PI/2},{x:580,y:110,ang:-Math.PI/2},{x:380,y:70,ang:-Math.PI/2}];
+  let cur=0;
+  uglLoop(()=>{
+    const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!done){
+      if(keys['KeyA']||keys['ArrowLeft']) ang-=2.2*dt;
+      if(keys['KeyD']||keys['ArrowRight']) ang+=2.2*dt;
+      if(keys['KeyW']||keys['ArrowUp']) spd=Math.min(120,spd+70*dt);
+      if(keys['KeyS']||keys['ArrowDown']) spd=Math.max(-30,spd-90*dt);
+      spd*=Math.pow(0.45,dt);
+      bx+=Math.cos(ang)*spd*dt; by+=Math.sin(ang)*spd*dt;
+      if(bx<20||bx>740||by<20||by>400){ bx=380;by=360;spd=0;ui.msg.innerHTML='<span style="color:#ff8aa3">You ran aground. Reset.</span>'; playSound('error'); }
+      const t=targets[cur];
+      if(Math.hypot(bx-t.x,by-t.y)<34 && Math.abs(spd)<28){
+        docks++; playSound('success');
+        ui.msg.innerHTML=`<span style="color:#7bf0a8;font-weight:700">Docked!</span> (${docks}/3)`;
+        cur++; bx=380;by=360;ang=-Math.PI/2;spd=0;
+        if(cur>=targets.length){ done=true; ui.msg.innerHTML='<span style="color:#7bf0a8;font-weight:800">All boats docked. Captain!</span>'; }
+      }
+    }
+    ctx.fillStyle='#0d2b4a'; ctx.fillRect(0,0,760,420);
+    // waves
+    ctx.strokeStyle='rgba(110,231,255,.12)'; ctx.lineWidth=2;
+    for(let y=30;y<420;y+=36){ ctx.beginPath(); for(let x=0;x<760;x+=20) ctx.lineTo(x,y+Math.sin(x*0.03+now*0.002+y)*3); ctx.stroke(); }
+    // dock platform
+    targets.forEach((t,i)=>{
+      if(i<cur) return;
+      const active=i===cur;
+      ctx.fillStyle=active?'rgba(87,227,137,.22)':'rgba(255,255,255,.06)';
+      ctx.fillRect(t.x-42,t.y-22,84,44);
+      ctx.strokeStyle=active?'#57e389':'#4a5f85'; ctx.lineWidth=2; ctx.strokeRect(t.x-42,t.y-22,84,44);
+      if(active){ ctx.fillStyle='#8ff5b4'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center'; ctx.fillText('DOCK HERE',t.x,t.y+5); }
+    });
+    // boat
+    ctx.save(); ctx.translate(bx,by); ctx.rotate(ang+Math.PI/2);
+    ctx.fillStyle='#e8eefc'; ctx.beginPath(); ctx.moveTo(0,-24); ctx.lineTo(13,10); ctx.lineTo(-13,10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#6ee7ff'; ctx.fillRect(-9,-2,18,8);
+    ctx.restore();
+    ui.hud.querySelector('#btSpd').textContent=Math.round(Math.abs(spd));
+    ui.hud.querySelector('#btDocks').textContent=docks;
+    ui.hint.textContent='A/D or Arrows steer • W throttle • S reverse • slow down to dock';
+  });
+}
+
+/* ---- Flight Landing Simulator ---- */
+function flightGame(host){
+  const ui=uglPanel(host,'✈️ Flight Landing Simulator','Press W/S or Up/Down to adjust pitch and manage speed. Touch down gently on the runway.','<span>Altitude: <b id="flAlt">0</b> m</span><span>Speed: <b id="flSpd">0</b> kt</span><span>Landings: <b id="flL">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,760,340);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); flightGame(host);};
+  const keys={}; const kd=e=>{keys[e.code]=true;}; const ku=e=>{keys[e.code]=false;};
+  document.addEventListener('keydown',kd); document.addEventListener('keyup',ku);
+  uglCleanup(()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);});
+  let alt=220, spd=140, pitch=0, landings=0, done=false, last=performance.now();
+  uglLoop(()=>{
+    const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!done){
+      if(keys['KeyW']||keys['ArrowUp']) pitch-=1.6*dt;
+      if(keys['KeyS']||keys['ArrowDown']) pitch+=1.6*dt;
+      pitch=Math.max(-0.45,Math.min(0.45,pitch));
+      spd += (pitch*60 - 8)*dt; spd=Math.max(60,Math.min(200,spd));
+      alt -= (pitch*-40 + 8)*dt;
+      if(alt<=0){
+        alt=0; done=true;
+        const hard = Math.abs(pitch)>0.22 || spd>165;
+        if(hard){ ui.msg.innerHTML='<span style="color:#ff8aa3;font-weight:800">Hard landing! Reduce pitch and speed.</span>'; playSound('error'); }
+        else { landings++; ui.msg.innerHTML='<span style="color:#7bf0a8;font-weight:800">Smooth landing! Well flown.</span>'; playSound('success'); }
+      }
+    }
+    ctx.fillStyle='#0c1830'; ctx.fillRect(0,0,760,340);
+    // horizon / ground
+    ctx.fillStyle='#1b3048'; ctx.fillRect(0,285,760,55);
+    ctx.fillStyle='#4b5d73'; ctx.fillRect(240,290,280,10);
+    ctx.fillStyle='#ffffff'; for(let x=250;x<520;x+=40) ctx.fillRect(x,294,20,2);
+    // plane
+    const px=380, py=Math.max(40,Math.min(275,285-alt*0.85));
+    ctx.save(); ctx.translate(px,py); ctx.rotate(pitch);
+    ctx.fillStyle='#e8eefc'; ctx.beginPath(); ctx.moveTo(46,0); ctx.lineTo(-10,-8); ctx.lineTo(-28,-22); ctx.lineTo(-20,0); ctx.lineTo(-28,22); ctx.lineTo(-10,8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#6ee7ff'; ctx.fillRect(-6,-3,26,6);
+    ctx.restore();
+    ui.hud.querySelector('#flAlt').textContent=Math.round(alt);
+    ui.hud.querySelector('#flSpd').textContent=Math.round(spd);
+    ui.hud.querySelector('#flL').textContent=landings;
+    ui.hint.textContent='W/Up = nose up (climb/slow) • S/Down = nose down (descend/speed up)';
+  });
+}
+
+/* ---- City Builder Tycoon ---- */
+function cityGame(host){
+  const ui=uglPanel(host,'🏙️ City Builder Tycoon','Build houses, shops, and parks. Keep happiness up and collect tax income.','<span>Money: <b id="ctMoney">500</b></span><span>Pop: <b id="ctPop">0</b></span><span>Happy: <b id="ctHap">100%</b></span>');
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); cityGame(host);};
+  const tiles=Array.from({length:5*8},()=>null);
+  let money=500, sel='house', tickAcc=0;
+  const types={house:{cost:100,pop:10,hap:0,color:'#5ab2ff',label:'House'},shop:{cost:200,pop:0,hap:2,color:'#ffd86a',label:'Shop'},park:{cost:80,pop:0,hap:6,color:'#67e08a',label:'Park'}};
+  const toolbar=document.createElement('div'); toolbar.style.cssText='display:flex;gap:8px;padding:10px;flex-wrap:wrap';
+  Object.entries(types).forEach(([k,t])=>{
+    const b=document.createElement('button'); b.className='mbtn'+(sel===k?' primary':''); b.textContent=`${t.label} $${t.cost}`;
+    b.onclick=()=>{ sel=k; playSound('click'); toolbar.querySelectorAll('button').forEach(x=>x.classList.remove('primary')); b.classList.add('primary'); };
+    toolbar.appendChild(b);
+  });
+  ui.stage.insertBefore(toolbar, ui.stage.firstChild);
+  const c=uglCanvas(ui.stage,760,360);
+  function stats(){ const pop=tiles.filter(t=>t==='house').length*10; const shops=tiles.filter(t=>t==='shop').length; const parks=tiles.filter(t=>t==='park').length; const hap=Math.min(100,60+shops*5+parks*12); return {pop,hap,income:pop*0.5+shops*8}; }
+  function draw(){
+    const c2=c.ctx; c2.fillStyle='#10243a'; c2.fillRect(0,0,760,360);
+    const w=95,h=72;
+    for(let r=0;r<5;r++) for(let col=0;col<8;col++){
+      const x=col*w+5,y=r*h+5,i=r*8+col,t=tiles[i];
+      c2.fillStyle='#182e47'; c2.fillRect(x,y,w-10,h-10);
+      c2.strokeStyle='#2a4668'; c2.strokeRect(x,y,w-10,h-10);
+      if(t){ const ty=types[t]; c2.fillStyle=ty.color; c2.fillRect(x+18,y+16,w-46,h-30); c2.fillStyle='#0a1224'; c2.font='bold 11px sans-serif'; c2.textAlign='center'; c2.fillText(ty.label,x+w/2-5,y+h-22); }
+    }
+  }
+  c.c.onpointerdown=(e)=>{
+    const r=c.c.getBoundingClientRect(); const x=(e.clientX-r.left)*760/r.width, y=(e.clientY-r.top)*360/r.height;
+    const col=Math.floor(x/95), row=Math.floor(y/72); if(col<0||col>7||row<0||row>4) return;
+    const i=row*8+col, t=types[sel];
+    if(tiles[i]){ tiles[i]=null; money+=Math.round(t.cost/2); playSound('back'); draw(); return; }
+    if(money<t.cost){ ui.msg.innerHTML='<span style="color:#ff8aa3">Not enough money.</span>'; playSound('error'); return; }
+    money-=t.cost; tiles[i]=sel; playSound('click'); draw();
+  };
+  const stop=uglLoop((t)=>{
+    tickAcc++;
+    if(tickAcc>60){ tickAcc=0; const s=stats(); money+=Math.round(s.income*(s.hap/100)); }
+    const s=stats();
+    ui.hud.querySelector('#ctMoney').textContent=Math.round(money);
+    ui.hud.querySelector('#ctPop').textContent=s.pop;
+    ui.hud.querySelector('#ctHap').textContent=s.hap+'%';
+  });
+  draw();
+}
+
+/* ---- Farm Simulator ---- */
+function farmGame(host){
+  const ui=uglPanel(host,'🌾 Farm Simulator','Plant, water, and harvest crops. Press 1/2/3 or pick a crop.','<span>Day: <b id="fmDay">1</b></span><span>Coins: <b id="fmCoins">100</b></span><span>Harvests: <b id="fmHarv">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,760,340);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); farmGame(host);};
+  const crops=[{name:'Wheat',cost:10,sell:25,grow:3,color:'#ffd86a'},{name:'Carrot',cost:20,sell:50,grow:4,color:'#ff9a5a'},{name:'Tomato',cost:35,sell:90,grow:5,color:'#ff5a6a'}];
+  let sel=0, coins=100, day=1, harv=0, plots=Array.from({length:12},()=>null);
+  const bar=document.createElement('div'); bar.style.cssText='display:flex;gap:8px;padding:10px;flex-wrap:wrap';
+  crops.forEach((cr,i)=>{ const b=document.createElement('button'); b.className='mbtn'+(i===0?' primary':''); b.textContent=`${i+1}: ${cr.name} ($${cr.cost})`; b.onclick=()=>{sel=i;playSound('click');bar.querySelectorAll('button').forEach(x=>x.classList.remove('primary'));b.classList.add('primary');}; bar.appendChild(b); });
+  const nextDay=document.createElement('button'); nextDay.className='mbtn primary'; nextDay.textContent='Next Day'; nextDay.onclick=advanceDay; bar.appendChild(nextDay);
+  ui.stage.insertBefore(bar,ui.stage.firstChild);
+  const kd=e=>{ if(['Digit1','Digit2','Digit3'].includes(e.code)){ sel=Number(e.code.slice(-1))-1; playSound('click'); bar.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('primary',j===sel)); } };
+  document.addEventListener('keydown',kd); uglCleanup(()=>document.removeEventListener('keydown',kd));
+  function advanceDay(){ day++; plots.forEach(p=>{ if(p&&p.stage<p.crop.grow) p.stage++; }); playSound('notify'); draw(); }
+  function draw(){
+    ctx.fillStyle='#162b3a'; ctx.fillRect(0,0,760,340);
+    ctx.fillStyle='#2a4a34'; ctx.fillRect(0,0,760,120);
+    for(let i=0;i<12;i++){
+      const col=i%6,row=Math.floor(i/6),x=col*122+12,y=132+row*96,p=plots[i];
+      ctx.fillStyle='#4b3625'; ctx.fillRect(x,y,110,82);
+      ctx.strokeStyle='#6b4d35'; ctx.strokeRect(x,y,110,82);
+      if(p){
+        const ratio=p.stage/p.crop.grow;
+        ctx.fillStyle=p.crop.color;
+        ctx.beginPath(); ctx.arc(x+55,y+55,8+ratio*18,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#e8eefc'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
+        ctx.fillText(p.stage>=p.crop.grow?'READY':`${p.crop.name} ${p.stage}/${p.crop.grow}`, x+55,y+22);
+      } else { ctx.fillStyle='#8ea2c9'; ctx.font='12px sans-serif'; ctx.textAlign='center'; ctx.fillText('Empty',x+55,y+48); }
+    }
+    ui.hud.querySelector('#fmDay').textContent=day;
+    ui.hud.querySelector('#fmCoins').textContent=coins;
+    ui.hud.querySelector('#fmHarv').textContent=harv;
+  }
+  const c2 = ui.stage.querySelector('canvas');
+  c2.onpointerdown=(e)=>{
+    const r=c2.getBoundingClientRect(); const x=(e.clientX-r.left)*760/r.width, y=(e.clientY-r.top)*340/r.height;
+    const col=Math.floor(x/122), row=Math.floor(y-132>=0?(y-132)/96:-1);
+    if(col<0||col>5||row<0||row>1) return;
+    const i=row*6+col, p=plots[i], cr=crops[sel];
+    if(p && p.stage>=p.crop.grow){ coins+=p.crop.sell; harv++; plots[i]=null; playSound('success'); ui.msg.innerHTML=`<span style="color:#7bf0a8">Harvested ${p.crop.name} for $${p.crop.sell}.</span>`; }
+    else if(!p){ if(coins<cr.cost){ ui.msg.innerHTML='<span style="color:#ff8aa3">Not enough coins.</span>'; playSound('error'); return; } coins-=cr.cost; plots[i]={crop:cr,stage:0}; playSound('click'); ui.msg.innerHTML=`Planted ${cr.name}.`; }
+    else { p.stage++; playSound('notify'); ui.msg.innerHTML='Watered!'; }
+    draw();
+  };
+  draw();
+}
+
+/* ---- Classic Snake ---- */
+function snakeGame(host){
+  const ui=uglPanel(host,'🐍 Snake Arcade','Arrow keys or WASD to steer. Eat food, avoid walls and yourself.','<span>Score: <b id="snScore">0</b></span><span>Best: <b id="snBest">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,640,400);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); snakeGame(host);};
+  let snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}], dx=1,dy=0, food={x:18,y:10}, score=0, best=Number(localStorage.getItem('ugl_snake_best')||0), over=false, acc=0;
+  function place(){ let ok=false; while(!ok){ food={x:Math.floor(Math.random()*32),y:Math.floor(Math.random()*20)}; ok=!snake.some(s=>s.x===food.x&&s.y===food.y); } }
+  const kd=e=>{ const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]}; if(m[e.code]){ e.preventDefault(); const [nx,ny]=m[e.code]; if(nx!==-dx||ny!==-dy){dx=nx;dy=ny;} } };
+  document.addEventListener('keydown',kd); uglCleanup(()=>document.removeEventListener('keydown',kd));
+  uglLoop(()=>{
+    acc++;
+    if(!over && acc>=6){
+      acc=0;
+      const head={x:snake[0].x+dx,y:snake[0].y+dy};
+      if(head.x<0||head.x>31||head.y<0||head.y>19||snake.some((s,i)=>i<snake.length-1&&s.x===head.x&&s.y===head.y)){
+        over=true; playSound('error'); ui.msg.innerHTML=`<span style="color:#ff8aa3;font-weight:700">Game over! Score ${score}.</span>`;
+      } else {
+        snake.unshift(head);
+        if(head.x===food.x&&head.y===food.y){ score+=10; playSound('success'); place(); if(score>best){best=score;localStorage.setItem('ugl_snake_best',best);} }
+        else snake.pop();
+      }
+    }
+    ctx.fillStyle='#0a1224'; ctx.fillRect(0,0,640,400);
+    ctx.fillStyle='#57e389'; snake.forEach((s,i)=>{ ctx.fillRect(s.x*20+2,s.y*20+2,16,16); if(i===0){ctx.fillStyle='#d8ffe7';ctx.fillRect(s.x*20+10,s.y*20+6,3,3);ctx.fillStyle='#57e389';} });
+    ctx.fillStyle='#ff6b8a'; ctx.beginPath(); ctx.arc(food.x*20+10,food.y*20+10,8,0,Math.PI*2); ctx.fill();
+    ui.hud.querySelector('#snScore').textContent=score; ui.hud.querySelector('#snBest').textContent=best;
+  });
+}
+
+/* ---- Offline 2048 ---- */
+function game2048(host){
+  const ui=uglPanel(host,'🔢 2048 Puzzle','Use arrow keys or WASD. Combine matching tiles to reach 2048.','<span>Score: <b id="g48Score">0</b></span><span>Best: <b id="g48Best">0</b></span>');
+  const gridEl=document.createElement('div'); gridEl.style.cssText='display:grid;grid-template-columns:repeat(4,90px);gap:8px;justify-content:center;padding:16px';
+  ui.stage.appendChild(gridEl);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); game2048(host);};
+  let board=Array(16).fill(0), score=0, best=Number(localStorage.getItem('ugl_2048_best')||0), over=false;
+  const colors={0:'#182747',2:'#223a66',4:'#2b4d80',8:'#3d6aa8',16:'#4f88cc',32:'#5fa2e0',64:'#6ee7ff',128:'#ffd86a',256:'#ffb85a',512:'#ff8a5a',1024:'#ff6b8a',2048:'#57e389'};
+  function spawn(){ const e=board.map((v,i)=>v===0?i:null).filter(v=>v!==null); if(!e.length) return; board[e[Math.floor(Math.random()*e.length)]]=Math.random()<0.9?2:4; }
+  function draw(){ gridEl.innerHTML=board.map(v=>`<div style="width:90px;height:90px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:${v>999?24:30}px;background:${colors[v]||'#57e389'};color:${v<8?'#dce8ff':'#08101f'}">${v||''}</div>`).join(''); ui.hud.querySelector('#g48Score').textContent=score; ui.hud.querySelector('#g48Best').textContent=best; }
+  function move(dir){
+    if(over) return;
+    let moved=false;
+    for(let r=0;r<4;r++){
+      const line=[0,1,2,3].map(c=>board[r*4+c]);
+      const vals=line.filter(v=>v!==0); let out=[];
+      for(let i=0;i<vals.length;i++){ if(i+1<vals.length&&vals[i]===vals[i+1]){ out.push(vals[i]*2); score+=vals[i]*2; i++; } else out.push(vals[i]); }
+      while(out.length<4) out.push(0);
+      const res = dir==='left'?out:dir==='right'?out.reverse():out;
+      for(let c=0;c<4;c++){ const idx = dir==='up'||dir==='down' ? c*4+r : r*4+c; if(board[idx]!==res[c]) moved=true; board[idx]=res[c]; }
+    }
+    if(moved){ spawn(); playSound('click'); if(score>best){best=score;localStorage.setItem('ugl_2048_best',best);} draw();
+      if(!board.includes(0)){ over=true; playSound('error'); ui.msg.innerHTML='<span style="color:#ff8aa3">Board full!</span>'; }
+      if(board.includes(2048)) ui.msg.innerHTML='<span style="color:#7bf0a8;font-weight:800">You reached 2048!</span>';
+    }
+  }
+  const kd=e=>{ const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down'}; if(m[e.code]){ e.preventDefault(); move(m[e.code]); } };
+  document.addEventListener('keydown',kd); uglCleanup(()=>document.removeEventListener('keydown',kd));
+  spawn(); spawn(); draw();
+}
+
+/* ---- Boxing Duel ---- */
+function boxingGame(host){
+  const ui=uglPanel(host,'🥊 Boxing Duel','Press J = jab, K = heavy, L = block. Watch opponent tells and counter.','<span>You: <b id="bxP">100</b></span><span>Rival: <b id="bxE">100</b></span><span>Wins: <b id="bxW">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,760,320);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); boxingGame(host);};
+  let p=100,e=100,wins=0,state='idle', stateT=1.2, blocking=false, hitFx=0, over=false;
+  const kd=e2=>{ if(e2.code==='KeyL') blocking=true; if(over) return;
+    if(e2.code==='KeyJ') { if(state==='windup'){ e-=12; playSound('success'); ui.msg.innerHTML='<span style="color:#7bf0a8">Counter jab!</span>'; } else { e-=6; playSound('click'); } }
+    if(e2.code==='KeyK') { if(state==='windup'){ e-=22; playSound('success'); ui.msg.innerHTML='<span style="color:#7bf0a8">Counter haymaker!</span>'; } else { e-=11; playSound('launch'); } }
+    check();
+  };
+  const ku=e2=>{ if(e2.code==='KeyL') blocking=false; };
+  document.addEventListener('keydown',kd); document.addEventListener('keyup',ku);
+  uglCleanup(()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);});
+  function check(){ if(e<=0){ over=true; wins++; playSound('success'); ui.msg.innerHTML='<span style="color:#7bf0a8;font-weight:800">KNOCKOUT! You win.</span>'; } if(p<=0){ over=true; playSound('error'); ui.msg.innerHTML='<span style="color:#ff8aa3;font-weight:800">You were knocked out.</span>'; } }
+  uglLoop(()=>{
+    stateT-=0.016;
+    if(!over && stateT<=0){
+      if(state==='idle'){ state='windup'; stateT=0.7; }
+      else if(state==='windup'){ state='strike'; stateT=0.25; }
+      else {
+        const dmg = blocking ? 3 : 14;
+        p=Math.max(0,p-dmg); hitFx=0.3; playSound(blocking?'click':'error');
+        ui.msg.innerHTML = blocking ? '<span style="color:#9fdcff">Blocked!</span>' : '<span style="color:#ff8aa3">You got hit!</span>';
+        state='idle'; stateT=1.1; check();
+      }
+    }
+    if(hitFx>0) hitFx-=0.016;
+    ctx.fillStyle='#101a30'; ctx.fillRect(0,0,760,320);
+    // ring
+    ctx.strokeStyle='#3a4f7a'; ctx.lineWidth=6; ctx.strokeRect(20,20,720,280);
+    // player
+    ctx.fillStyle='#6ee7ff'; ctx.beginPath(); ctx.arc(240,160,46,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#08101f'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('YOU',240,240);
+    // enemy
+    ctx.fillStyle= state==='windup' ? '#ffcc66' : '#ff6b8a'; ctx.beginPath(); ctx.arc(520,160,46,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#08101f'; ctx.fillText(state==='windup'?'WINDUP!':(state==='strike'?'STRIKE!':'RIVAL'),520,240);
+    if(blocking){ ctx.strokeStyle='#9fdcff'; ctx.lineWidth=6; ctx.beginPath(); ctx.arc(240,160,58,Math.PI*0.6,Math.PI*1.4); ctx.stroke(); }
+    if(hitFx>0){ ctx.fillStyle='rgba(255,107,138,.25)'; ctx.fillRect(0,0,760,320); }
+    ctx.fillStyle='#9fb0d6'; ctx.font='12px sans-serif'; ctx.fillText('J jab • K heavy • L block • Counter during WINDUP for bonus damage',380,290);
+    ui.hud.querySelector('#bxP').textContent=Math.round(p);
+    ui.hud.querySelector('#bxE').textContent=Math.round(e);
+    ui.hud.querySelector('#bxW').textContent=wins;
+  });
+}
+
+/* ---- Space Shooter / Asteroids ---- */
+function spaceGame(host){
+  const ui=uglPanel(host,'🚀 Space Defender','Move with A/D or arrows, Space to fire. Survive waves of asteroids and enemy ships.','<span>Score: <b id="spScore">0</b></span><span>Lives: <b id="spLives">3</b></span><span>Wave: <b id="spWave">1</b></span>');
+  const {ctx}=uglCanvas(ui.stage,760,420);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); spaceGame(host);};
+  let px=380, bullets=[], foes=[], score=0, lives=3, wave=1, over=false, fireCd=0, spawnCd=0, last=performance.now();
+  const keys={}; const kd=e=>{keys[e.code]=true;}; const ku=e=>{keys[e.code]=false;};
+  document.addEventListener('keydown',kd); document.addEventListener('keyup',ku);
+  uglCleanup(()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);});
+  function spawn(){ foes.push({x:40+Math.random()*680,y:-30,vy:55+wave*12+Math.random()*40,r:14+Math.random()*10,hp:1+Math.floor(wave/3)}); }
+  uglLoop(()=>{
+    const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!over){
+      if(keys['KeyA']||keys['ArrowLeft']) px-=320*dt;
+      if(keys['KeyD']||keys['ArrowRight']) px+=320*dt;
+      px=Math.max(20,Math.min(740,px));
+      fireCd-=dt; if((keys['Space']||keys['KeyW']||keys['ArrowUp']) && fireCd<=0){ bullets.push({x:px,y:380}); fireCd=0.18; playSound('hover'); }
+      spawnCd-=dt; if(spawnCd<=0){ spawn(); spawnCd=Math.max(0.35,1.1-wave*0.08); }
+      bullets.forEach(b=>b.y-=520*dt); bullets=bullets.filter(b=>b.y>-10);
+      foes.forEach(f=>f.y+=f.vy*dt);
+      foes.forEach(f=>{
+        if(f.y>440) return;
+        if(Math.hypot(f.x-px,f.y-390)<f.r+16){ lives--; f.y=500; playSound('error');
+          if(lives<=0){ over=true; ui.msg.innerHTML=`<span style="color:#ff8aa3;font-weight:800">Game over! Score ${score}.</span>`; }
+        }
+        bullets.forEach(b=>{ if(!b.dead && Math.hypot(b.x-f.x,b.y-f.y)<f.r+6){ b.dead=true; f.hp--; if(f.hp<=0){ f.y=500; score+=10*wave; playSound('click'); } } });
+      });
+      bullets=bullets.filter(b=>!b.dead);
+      foes=foes.filter(f=>f.y<440);
+      if(score>0 && Math.floor(score/150)+1>wave){ wave=Math.floor(score/150)+1; ui.msg.innerHTML=`<span style="color:#9fdcff">Wave ${wave}!</span>`; }
+    }
+    ctx.fillStyle='#050912'; ctx.fillRect(0,0,760,420);
+    ctx.fillStyle='#dce8ff'; for(let i=0;i<40;i++){ const sx=(i*97)%760, sy=(i*61+now*0.02)%420; ctx.fillRect(sx,sy,1.5,1.5); }
+    foes.forEach(f=>{ ctx.fillStyle='#ff8a5a'; ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#ffd86a'; ctx.stroke(); });
+    bullets.forEach(b=>{ ctx.fillStyle='#6ee7ff'; ctx.fillRect(b.x-2,b.y-12,4,14); });
+    if(!over){ ctx.fillStyle='#9fdcff'; ctx.beginPath(); ctx.moveTo(px,368); ctx.lineTo(px-14,402); ctx.lineTo(px+14,402); ctx.closePath(); ctx.fill(); }
+    ui.hud.querySelector('#spScore').textContent=score;
+    ui.hud.querySelector('#spLives').textContent=Math.max(0,lives);
+    ui.hud.querySelector('#spWave').textContent=wave;
+    ui.hint.textContent='A/D or arrows move • Space fires';
+  });
+}
+
+/* ---- typing speed trainer ---- */
+function typingGame(host){
+  const words=['speed','rocket','harbor','engine','rescue','firetruck','student','teacher','puzzle','chess','bomb','defuse','victory','keyboard','launch','mission','travel','planet','garden','market'];
+  const ui=uglPanel(host,'⌨️ Typing Speed Trainer','Type the word shown before time runs out. Build WPM and combo.','<span>WPM: <b id="tyWpm">0</b></span><span>Combo: <b id="tyCombo">0</b></span><span>Time: <b id="tyTime">30</b>s</span>');
+  const box=document.createElement('div'); box.style.cssText='padding:30px;text-align:center;font-size:38px;font-weight:800;color:#6ee7ff;letter-spacing:2px';
+  const input=document.createElement('input'); input.className='search'; input.style.cssText='display:block;margin:0 auto;width:min(500px,90%);text-align:center;font-size:20px'; input.placeholder='Type here...'; input.autocomplete='off';
+  ui.stage.appendChild(box); ui.stage.appendChild(input);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); typingGame(host);};
+  let word=words[Math.floor(Math.random()*words.length)], correct=0, combo=0, time=30, over=false;
+  const timer=setInterval(()=>{ if(over) return; time--; ui.hud.querySelector('#tyTime').textContent=time; if(time<=0){ over=true; ui.msg.innerHTML=`<span style="color:#7bf0a8;font-weight:800">Done! ${Math.round(correct*12)} WPM, ${correct} words.</span>`; playSound('success'); } },1000);
+  uglCleanup(()=>clearInterval(timer));
+  box.textContent=word; setTimeout(()=>input.focus(),50);
+  input.addEventListener('input',()=>{
+    if(over) return;
+    const v=input.value.trim().toLowerCase();
+    if(v===word){ correct++; combo++; word=words[Math.floor(Math.random()*words.length)]; box.textContent=word; input.value=''; playSound('success'); ui.hud.querySelector('#tyCombo').textContent=combo; ui.hud.querySelector('#tyWpm').textContent=Math.round(correct*12); }
+  });
+}
+
+/* ---- Doctor Triage Simulator ---- */
+function doctorGame(host){
+  const cases=[
+    {symptom:'Fever, cough, sore throat', correct:'rest', opts:[['Rest + fluids','rest'],['Surgery','surgery'],['Ignore','ignore']]},
+    {symptom:'Broken arm after a fall', correct:'cast', opts:[['Cast + X-ray','cast'],['Candy','candy'],['Rest + fluids','rest']]},
+    {symptom:'Severe chest pain, trouble breathing', correct:'emergency', opts:[['Emergency 911','emergency'],['Band-aid','bandaid'],['Sleep','rest']]},
+    {symptom:'Minor paper cut', correct:'bandaid', opts:[['Band-aid + clean','bandaid'],['Emergency 911','emergency'],['Surgery','surgery']]},
+    {symptom:'Stomach ache after bad food', correct:'rest', opts:[['Rest + fluids','rest'],['Cast','cast'],['Surgery','surgery']]}
+  ];
+  let idx=0,score=0,healed=0;
+  function draw(){
+    if(idx>=cases.length){
+      host.innerHTML=`<div style="max-width:700px;width:100%;background:#121b31;border:1px solid #35507e;border-radius:18px;padding:28px;text-align:center">
+        <div style="font-size:46px">🩺</div><h2 style="margin:8px 0">Shift Complete</h2>
+        <div style="font-size:20px;color:#7bf0a8;font-weight:800;margin-bottom:8px">${healed}/${cases.length} patients treated correctly • Score ${score}</div>
+        <p style="color:#9fb0d6">Good bedside manner matters as much as the right treatment.</p>
+        <button class="mbtn primary" id="docAgain">New Shift</button></div>`;
+      playSound('success');
+      host.querySelector('#docAgain').onclick=()=>{playSound('click');idx=0;score=0;healed=0;draw();};
+      return;
+    }
+    const cs=cases[idx];
+    host.innerHTML=`<div style="max-width:760px;width:100%;background:#121b31;border:1px solid #35507e;border-radius:18px;padding:22px">
+      <h2 style="margin:0 0 6px">🩺 Doctor Triage Simulator</h2>
+      <div style="color:#9fb0d6;margin-bottom:16px">Patient ${idx+1} of ${cases.length} • Correct: ${healed} • Score: ${score}</div>
+      <div style="padding:16px;background:#0d1528;border:1px solid #2d4168;border-radius:12px;margin-bottom:14px">
+        <div style="color:#9fb0d6;font-size:12px;text-transform:uppercase;margin-bottom:6px">Reported symptoms</div>
+        <div style="font-size:19px;font-weight:700">${cs.symptom}</div>
+      </div>
+      <div style="display:grid;gap:10px" id="docOpts">
+        ${cs.opts.map(([label],i)=>`<button data-i="${i}" style="padding:14px 16px;border-radius:12px;border:1px solid #3a4f7a;background:#182747;color:#fff;text-align:left;cursor:pointer">${label}</button>`).join('')}
+      </div>
+      <div id="docMsg" style="margin-top:14px;min-height:24px;color:#9fb0d6"></div>
+    </div>`;
+    host.querySelectorAll('[data-i]').forEach(btn=>btn.onclick=()=>{
+      const ok=cs.opts[Number(btn.dataset.i)][1]===cs.correct;
+      if(ok){ healed++; score+=100; playSound('success'); host.querySelector('#docMsg').innerHTML='<span style="color:#7bf0a8">Correct diagnosis & treatment!</span>'; }
+      else { playSound('error'); host.querySelector('#docMsg').innerHTML='<span style="color:#ff8aa3">Not the best choice. Check the symptoms carefully.</span>'; }
+      host.querySelectorAll('[data-i]').forEach(b=>b.disabled=true);
+      setTimeout(()=>{ idx++; draw(); }, 850);
+    });
+  }
+  draw();
+}
+
+/* ---- Thief Heist Stealth ---- */
+function thiefGame(host){
+  const ui=uglPanel(host,'🦹 Thief Heist Stealth','Grab all gold without entering a guard vision cone. Use WASD / arrows.','<span>Gold: <b id="thGold">0</b>/5</span><span>Alarms: <b id="thAlarm">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,640,400);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); thiefGame(host);};
+  const cell=40, cols=16, rows=10;
+  const walls=new Set();
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ if(r===0||r===rows-1||c===0||c===cols-1) walls.add(r+','+c); }
+  [[2,3],[2,4],[3,4],[6,6],[6,7],[7,7],[4,11],[5,11],[8,3],[8,4]].forEach(([r,c])=>walls.add(r+','+c));
+  let px=1.5,py=1.5, gold=[[3,2],[7,2],[2,8],[8,8],[5,13]].map(([r,c])=>({x:c+0.5,y:r+0.5,taken:false}));
+  let guards=[{x:5.5,y:4.5,dx:1,dy:0,t:0},{x:11.5,y:8.5,dx:-1,dy:0,t:0}];
+  let alarms=0, done=false,last=performance.now();
+  const keys={}; const kd=e=>{keys[e.code]=true;}; const ku=e=>{keys[e.code]=false;};
+  document.addEventListener('keydown',kd); document.addEventListener('keyup',ku);
+  uglCleanup(()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);});
+  function blocked(x,y){ const c=Math.floor(x),r=Math.floor(y); return walls.has(r+','+c); }
+  uglLoop(()=>{
+    const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!done){
+      let vx=0,vy=0;
+      if(keys['KeyA']||keys['ArrowLeft']) vx=-1;
+      if(keys['KeyD']||keys['ArrowRight']) vx=1;
+      if(keys['KeyW']||keys['ArrowUp']) vy=-1;
+      if(keys['KeyS']||keys['ArrowDown']) vy=1;
+      if(!blocked(px+vx*2.2*dt,py)) px+=vx*2.2*dt;
+      if(!blocked(px,py+vy*2.2*dt)) py+=vy*2.2*dt;
+      guards.forEach(g=>{
+        g.t+=dt; if(g.t>2.2){ g.t=0; g.dx=-g.dx; }
+        g.x+=g.dx*1.1*dt;
+        if(blocked(g.x+g.dx*0.4,g.y)) g.dx=-g.dx;
+        // cone check
+        const dist=Math.hypot(px-g.x,py-g.y);
+        const ahead=(px-g.x)*g.dx;
+        if(dist<3.2 && ahead>0.3 && Math.abs(py-g.y)<1.3){
+          if(alarms===0 || now-(window.__thLast||0)>1800){ alarms++; window.__thLast=now; playSound('error'); ui.msg.innerHTML='<span style="color:#ff8aa3">Spotted! Alarm triggered.</span>'; px=1.5;py=1.5; }
+        }
+      });
+      gold.forEach(g=>{ if(!g.taken && Math.hypot(px-g.x,py-g.y)<0.6){ g.taken=true; const n=gold.filter(x=>x.taken).length; playSound('success'); ui.msg.innerHTML=`<span style="color:#7bf0a8">Gold stolen! ${n}/5</span>`; if(n===5){ done=true; ui.msg.innerHTML='<span style="color:#7bf0a8;font-weight:800">Heist complete! Clean getaway.</span>'; } } });
+    }
+    ctx.fillStyle='#0d1628'; ctx.fillRect(0,0,640,400);
+    walls.forEach(w=>{ const [r,c]=w.split(',').map(Number); ctx.fillStyle='#2a3f63'; ctx.fillRect(c*cell,r*cell,cell,cell); });
+    gold.forEach(g=>{ if(g.taken) return; ctx.fillStyle='#ffd86a'; ctx.beginPath(); ctx.arc(g.x*cell,g.y*cell,7,0,Math.PI*2); ctx.fill(); });
+    guards.forEach(g=>{
+      // vision cone
+      ctx.fillStyle='rgba(255,107,138,.18)'; ctx.beginPath(); ctx.moveTo(g.x*cell,g.y*cell);
+      const ex=g.x*cell+g.dx*130;
+      ctx.lineTo(ex,g.y*cell-45); ctx.lineTo(ex,g.y*cell+45); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#ff6b8a'; ctx.beginPath(); ctx.arc(g.x*cell,g.y*cell,10,0,Math.PI*2); ctx.fill();
+    });
+    ctx.fillStyle='#6ee7ff'; ctx.beginPath(); ctx.arc(px*cell,py*cell,9,0,Math.PI*2); ctx.fill();
+    ui.hud.querySelector('#thGold').textContent=gold.filter(g=>g.taken).length;
+    ui.hud.querySelector('#thAlarm').textContent=alarms;
+  });
+}
+
+
+
+
+
+
+
+
+
+
+
+/* =====================================================================
+   848 ORIGINAL OFFLINE GAMES - 86 Custom Game Engines + 15 Online Web Games
+   Built-ins playable offline inside this single HTML file
+   ===================================================================== */
+/* ================= UGL Original Engine Suite ================= */
+function uglKeys(){
+  const k={}; const d=e=>{k[e.code]=true;}; const u=e=>{k[e.code]=false;};
+  document.addEventListener('keydown',d); document.addEventListener('keyup',u);
+  uglCleanup(()=>{document.removeEventListener('keydown',d);document.removeEventListener('keyup',u);});
+  return k;
+}
+function uglPick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function uglTimer(fn,ms){ const id=setTimeout(fn,ms); uglCleanup(()=>clearTimeout(id)); return id; }
+function uglCtxt(host,title,sub,hud){
+  const ui=uglPanel(host,title,sub,hud);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); UGL_ENGINES[window.__uglCurEngine](host,window.__uglCurCfg);};
+  return ui;
+}
+function uglNum(ui,id,val){ const el=ui.hud.querySelector('#'+id); if(el) el.textContent=val; }
+function uglMsg(ui,html){ ui.msg.innerHTML=html; }
+function uglVoiceSupport(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  return !!SR;
+}
+function uglVoiceListen(opts){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return { stop(){}, supported:false };
+  const rec = new SR();
+  rec.lang = opts.lang || 'en-US';
+  rec.interimResults = true;
+  rec.continuous = !!opts.continuous;
+  rec.maxAlternatives = 3;
+  let alive = true;
+  rec.onresult = (e)=>{
+    let interim='', final='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript||'';
+      if(e.results[i].isFinal) final += t + ' ';
+      else interim += t + ' ';
+    }
+    if(opts.onResult) opts.onResult({interim:interim.trim().toLowerCase(), final:final.trim().toLowerCase(), raw:e});
+  };
+  rec.onerror = (e)=>{ if(opts.onError) opts.onError(e); };
+  rec.onend = ()=>{ if(alive && opts.continuous && opts.restart!==false){ try{ rec.start(); }catch(_){} } else if(opts.onEnd) opts.onEnd(); };
+  try{ rec.start(); }catch(e){ if(opts.onError) opts.onError(e); }
+  return { supported:true, stop(){ alive=false; try{rec.onend=null; rec.stop();}catch(_){} }, rec };
+}
+
+/* 85. Voice command arena */
+
+  var UGL_ENGINES = {};
+UGL_ENGINES.voicesay=(host,cfg)=>{
+  const P=cfg||{};
+  const items = P.items || ['red','blue','green','yellow','circle','square'];
+  const mode = P.mode || 'word';
+  const ui=uglCtxt(host,cfg.icon+' '+cfg.name,cfg.desc,'<span>Correct: <b id="vsOk">0</b></span><span>Round: <b id="vsRound">1</b></span><span>Heard: <b id="vsHeard">—</b></span>');
+  const {stage}=ui;
+  const prompt=document.createElement('div');prompt.style.cssText='padding:26px 12px;text-align:center;font-size:42px;font-weight:800;color:#e8eefc;min-height:110px';
+  const heardBox=document.createElement('div');heardBox.style.cssText='text-align:center;color:#9fdcff;min-height:28px;padding:8px';
+  const bar=document.createElement('div');bar.style.cssText='display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px';
+  const micBtn=document.createElement('button');micBtn.className='mbtn primary';micBtn.textContent='🎙️ Listen';
+  const skip=document.createElement('button');skip.className='mbtn';skip.textContent='Skip';
+  const stop=document.createElement('button');stop.className='mbtn';stop.textContent='Stop';
+  bar.append(micBtn,skip,stop);
+  const fallback=document.createElement('div');fallback.style.cssText='display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px';
+  stage.append(prompt,heardBox,bar,fallback);
+  let target=uglPick(items), ok=0, round=1, voice=null, listening=false;
+  function render(){
+    prompt.textContent = P.promptPrefix ? (P.promptPrefix + ' ' + target.toUpperCase()) : target.toUpperCase();
+    document.getElementById('vsOk').textContent=String(ok); document.getElementById('vsRound').textContent=String(round);
+    fallback.innerHTML='';
+    items.forEach(it=>{const b=document.createElement('button');b.className='mbtn';b.textContent=it;b.onclick=()=>check(it.toLowerCase());fallback.appendChild(b);});
+  }
+  function next(){ target=uglPick(items); round++; render(); uglMsg(ui,'<span>Say the shown word, or tap a button.</span>'); }
+  function check(text){
+    const t=(text||'').toLowerCase().trim();
+    document.getElementById('vsHeard').textContent=t.slice(0,24)||'—';
+    heardBox.textContent='Heard: ' + (t||'—');
+    if(!t) return;
+    if(t.includes(target.toLowerCase())){
+      ok++; playSound('success'); uglMsg(ui,`<span style="color:#7bf0a8;font-weight:800">Correct: ${target}</span>`);
+      setTimeout(next, 700);
+    } else {
+      playSound('error'); uglMsg(ui,`<span style="color:#ff8aa3">Try again. Target: ${target}</span>`);
+    }
+    document.getElementById('vsOk').textContent=String(ok);
+  }
+  function startVoice(){
+    if(!uglVoiceSupport()){uglMsg(ui,'<span style="color:#ffcc66">Speech recognition not supported here. Use the buttons.</span>');return;}
+    if(voice){voice.stop();voice=null;}
+    voice=uglVoiceListen({continuous:true,onResult:(r)=>{const t=r.final||r.interim; heardBox.textContent='Heard: '+(t||'—'); if(r.final) check(r.final);},onError:(e)=>{uglMsg(ui,'<span style="color:#ffcc66">Mic/voice error: '+(e.error||'unknown')+'. Use buttons.</span>'); listening=false; micBtn.textContent='🎙️ Listen';},onEnd:()=>{listening=false; micBtn.textContent='🎙️ Listen';}});
+    if(voice.supported){listening=true; micBtn.textContent='🎙️ Listening...'; playSound('launch'); uglMsg(ui,'<span>Listening... say the word shown above.</span>');}
+  }
+  micBtn.onclick=startVoice;
+  stop.onclick=()=>{if(voice){voice.stop();voice=null;}listening=false;micBtn.textContent='🎙️ Listen';uglMsg(ui,'<span>Voice stopped.</span>');};
+  skip.onclick=()=>{playSound('click'); next();};
+  uglCleanup(()=>{if(voice)voice.stop();});
+  render();
+  ui.hint.textContent=P.hint || 'Allow microphone and say the target word. Buttons work as fallback.';
+  uglMsg(ui,'<span>Say the shown word, or tap a button.</span>');
+};
+
+/* ================= 430+ Original Game Catalog ================= */
+const ENGINE_VARIANTS = {
+shooter:[
+ ['Zombie Outbreak','🧟','FPS / Shooting','Hold back the undead horde in a walled arena.',{enemy:'🧟',bullet:'#67e08a',speed:75}],
+ ['Alien Invasion','👽','FPS / Shooting','Blast extraterrestrial raiders with rapid fire.',{enemy:'👽',bullet:'#8b7bff',bg:'#0a0d20'}],
+ ['Robot Uprising','🤖','FPS / Shooting','Fight rogue machines in a neon grid.',{enemy:'🤖',bullet:'#6ee7ff',enemyHp:2}],
+ ['Battlefield Rush','🪖','Army / War','Push through waves of enemy soldiers.',{enemy:'🪖',bullet:'#ffd86a',speed:95,dmg:10}],
+ ['Space Marines','🚀','FPS / Shooting','Defend a lunar outpost from alien swarms.',{enemy:'👾',bullet:'#9fdcff',bg:'#070a18',speed:100}],
+ ['Pirate Gunfight','🏴‍☠️','FPS / Shooting','Hold the deck against boarding pirates.',{enemy:'🏴‍☠️',bullet:'#ffcc66',bg:'#0d1d2a'}],
+ ['Cowboy Showdown','🤠','FPS / Shooting','Fast-draw shootout against outlaw gunslingers.',{enemy:'🤠',bullet:'#ffb85a',speed:110,fire:0.16}],
+ ['Ninja Blades','🥷','Fighting','Strike down shadow ninjas with shuriken.',{enemy:'🥷',bullet:'#c8d7f5',speed:125,fire:0.14}],
+ ['Monster Hunter','🐉','FPS / Shooting','Track down angry monsters in a dark arena.',{enemy:'🐉',bullet:'#ff6b8a',enemyHp:3,speed:65}],
+ ['Toy Soldiers','🪖','Army / War','Lead tiny plastic troops in an backyard war.',{enemy:'🎖️',bullet:'#67e08a',speed:70,dmg:8}],
+],
+invaders:[
+ ['Galaxy Defenders','👾','FPS / Shooting','Classic formation shooter in deep space.',{}],
+ ['Mech Squadron','🤖','FPS / Shooting','Break the invading robot formation.',{icon:'🤖',rows:5,cols:8}],
+ ['Alien Fleet','🛸','FPS / Shooting','Clear waves of hovering saucers.',{icon:'🛸',rows:4,cols:9}],
+ ['Zombie Parade','🧟','FPS / Shooting','Stop the marching horde before it reaches you.',{icon:'🧟',rows:3,cols:10}],
+ ['Cyber Grid','💾','Classic Arcade','Purge corrupt data blocks from the grid.',{icon:'💾',rows:5,cols:7}],
+ ['Sky Invaders','✈️','Army / War','Defend the skies from enemy bombers.',{icon:'✈️',rows:4,cols:7}],
+ ['Candy Invaders','🍬','Puzzle','Sweet invaders descend — zap them all.',{icon:'🍬',rows:3,cols:8}],
+ ['Ghost Patrol','👻','Classic Arcade','Clear the haunted formation of ghosts.',{icon:'👻',rows:4,cols:8}],
+ ['Droid Swarm','🤖','FPS / Shooting','Hold the line against compact droids.',{icon:'🦾',rows:5,cols:9}],
+ ['Starfighter Assault','🚀','FPS / Shooting','Fly the last starfighter against the armada.',{icon:'🚀',rows:5,cols:10}],
+],
+asteroids:[
+ ['Asteroid Belt','🪨','Classic Arcade','Rotate, thrust, and split drifting space rocks.',{}],
+ ['Comet Field','☄️','Classic Arcade','Survive fast comets in zero gravity.',{p:{}}],
+ ['Debris Storm','🛰️','Flight Simulator','Dodge broken satellite debris.',{}],
+ ['Iceberg Drift','🧊','Boat Simulator','Navigate floating icebergs in icy waters.',{p:{}}],
+ ['Meteor Shower','🔥','FPS / Shooting','Blast incoming meteors before impact.',{}],
+ ['Portal Rifts','🌀','Puzzle','Destroy unstable rift fragments.',{}],
+ ['Minefield','💣','Army / War','Clear drifting naval mines.',{}],
+ ['Crystal Cave','💎','Puzzle','Break glowing crystal clusters.',{}],
+ ['Boulder Dash','🪨','Classic Arcade','Classic rock-blasting reflex test.',{}],
+ ['Orbital Junk','🛸','Flight Simulator','Clean up orbital junk in a tiny ship.',{}],
+],
+runner:[
+ ['City Parkour','🏃','Sports / Arcade','Sprint across rooftops and dodge barriers.',{obs:'🚧',player:'🏃',speed:190,goal:1000}],
+ ['Train Track Dash','🚆','Train / Bus','Run along the rails and leap obstacles.',{obs:'🛤️',player:'🏃',speed:210,goal:1200,bg:'#161a2c'}],
+ ['Highway Dodge','🚗','Racing / Cars','Weave through lanes of fast highway traffic.',{obs:'🚗',player:'🏎️',lanes:4,speed:240,goal:1500}],
+ ['Police Chase Run','🚓','Police / Thief','Dodge patrol cars while escaping on foot.',{obs:'🚓',player:'🦹',speed:230,goal:1100}],
+ ['Fire Escape','🔥','Rescue / Fire Truck','Dodge flames and debris to reach safety.',{obs:'🔥',player:'👨‍🚒',speed:200,goal:1000}],
+ ['Boat Rapids','⛵','Boat Simulator','Steer a boat between river rocks.',{obs:'🪨',player:'⛵',speed:180,goal:1200,bg:'#0b2740'}],
+ ['Bus Lane Sprint','🚌','Train / Bus','Slip past buses and taxis in the city.',{obs:'🚌',player:'🏃',speed:200,goal:1000}],
+ ['Asteroid Run','☄️','Flight Simulator','Dodge meteor fragments in deep space.',{obs:'☄️',player:'🚀',speed:260,goal:1400,bg:'#070a18'}],
+ ['Zombie Sprint','🧟','FPS / Shooting','Outrun a road full of shambling zombies.',{obs:'🧟',player:'🏃',speed:220,goal:1300}],
+ ['Ski Slalom','🎿','Sports / Arcade','Carve down the slope between marker gates.',{obs:'🚩',player:'🎿',speed:220,goal:1200,bg:'#122438'}],
+],
+platformer:[
+ ['Coin Quest','🪙','Classic Arcade','Jump across platforms to collect every coin.',{}],
+ ['Rooftop Runner','🏙️','Sports / Arcade','Leap between rooftops and rooftop treasures.',{player:'🧗'}],
+ ['Cave Explorer','🕳️','Puzzle','Navigate a cavern with ledges and gems.',{player:'🧑‍🔧'}],
+ ['Space Hopper','🚀','Flight Simulator','Bounce across floating space platforms.',{player:'🛸'}],
+ ['Lava Jump','🌋','Rescue / Fire Truck','Cross platforms above glowing lava.',{player:'🏃'}],
+ ['Forest Trail','🌲','Simulators','Collect acorns along a woodland trail.',{player:'🦊'}],
+ ['Robot Factory','🤖','Building / Sandbox','Hop across conveyor belts and machinery.',{player:'🤖'}],
+ ['Ship Deck','⚓','Boat Simulator','Run across decks and collect cargo crates.',{player:'🧑‍✈️'}],
+ ['Train Roof','🚆','Train / Bus','Leap across moving train cars.',{player:'🦹'}],
+ ['Cloud Chase','☁️','Flight Simulator','Jump between floating cloud islands.',{player:'🪽'}],
+],
+breakout:[
+ ['Neon Breaker','🧱','Classic Arcade','Keep the ball alive and clear every brick.',{rows:5,cols:9}],
+ ['Brick Fortress','🏰','Puzzle','Break through a tall wall of bricks.',{rows:7,cols:8}],
+ ['Glass Pane','🪟','Puzzle','Shatter rows of fragile glass blocks.',{rows:4,cols:10}],
+ ['Space Wall','🛸','FPS / Shooting','Punch a hole through an alien barrier.',{rows:6,cols:9}],
+ ['Candy Crush Arcade','🍬','Puzzle','Bounce sweets out of the candy board.',{rows:5,cols:10}],
+ ['Ice Blocks','🧊','Puzzle','Chip away at a frozen brick wall.',{rows:6,cols:8}],
+ ['Fire Wall','🔥','Rescue / Fire Truck','Bounce a water ball to douse the fire wall.',{rows:5,cols:8}],
+ ['Treasure Vault','💎','Puzzle','Crack open rows of gem-encrusted blocks.',{rows:6,cols:7}],
+ ['Robot Blocks','🤖','FPS / Shooting','Break the robot defence grid.',{rows:4,cols:9}],
+ ['Color Cascade','🌈','Puzzle','Clear a rainbow of stacked tiles.',{rows:7,cols:9}],
+],
+pong:[
+ ['Neon Pong','🏓','Classic Arcade','Beat the AI in a glowing paddle duel.',{win:7,ai:230}],
+ ['Tennis Duel','🎾','Sports / Arcade','Fast rallies against a skilled rival.',{win:7,ai:260}],
+ ['Air Hockey','🏒','Sports / Arcade','Smash the puck past your opponent.',{win:9,ai:280}],
+ ['Space Tennis','🛸','Classic Arcade','Zero-gravity paddle battle.',{win:7,ai:245}],
+ ['Robot Rally','🤖','FPS / Shooting','Outplay a mechanical sparring bot.',{win:5,ai:300}],
+ ['Pixel Pong','👾','Classic Arcade','Retro paddle match with brisk AI.',{win:11,ai:210}],
+ ['Beach Volleyball','🏐','Sports / Arcade','Keep the rally going and score points.',{win:7,ai:200}],
+ ['Jedi Pong','⚔️','Fighting','Deflect energy bolts with your light-paddle.',{win:7,ai:310}],
+ ['Frozen Rink','⛸️','Sports / Arcade','Icy fast-paced pong showdown.',{win:9,ai:270}],
+ ['Snake Pong','🐍','Classic Arcade','Classic paddle action, faster than ever.',{win:7,ai:340}],
+],
+maze:[
+ ['Cat & Mouse','🐭','Puzzle','Collect cheese while dodging patrolling cats.',{enemyIcon:'🐱',goal:8,enemies:2}],
+ ['Police Chase Maze','🚓','Police / Thief','Grab loot while cops patrol the streets.',{enemyIcon:'🚓',goal:10,enemies:3}],
+ ['Guard Patrol','🦹','Police / Thief','Steal evidence past security guards.',{enemyIcon:'👮',goal:9,enemies:2}],
+ ['Dungeon Crawl','🧙','FPS / Shooting','Gather relics in a monster-filled labyrinth.',{enemyIcon:'👹',goal:8,enemies:3}],
+ ['Submarine Mines','🚢','Boat Simulator','Collect sonar beacons avoiding hostile subs.',{enemyIcon:'🦈',goal:8,enemies:2}],
+ ['Train Yard','🚆','Train / Bus','Collect tickets through a rail maze.',{enemyIcon:'🚂',goal:10,enemies:2}],
+ ['Fire Maze','🔥','Rescue / Fire Truck','Rescue survivors while avoiding fireballs.',{enemyIcon:'🔥',goal:8,enemies:3}],
+ ['Robot Zone','🤖','FPS / Shooting','Gather energy cells past patrol bots.',{enemyIcon:'🤖',goal:10,enemies:3}],
+ ['Asteroid Field','🛸','Flight Simulator','Collect stardust avoiding drifting drones.',{enemyIcon:'☄️',goal:9,enemies:2}],
+ ['School Hallways','🎒','Life Simulators','Collect notes before the hall monitors catch you.',{enemyIcon:'🧑‍🏫',goal:10,enemies:2}],
+],
+stack:[
+ ['Block Stacker','🧱','Puzzle','Rotate and stack falling blocks to clear lines.',{}],
+ ['Cube Tower','⬛','Puzzle','Build neat rows and keep the tower low.',{}],
+ ['Neon Tetris','🌈','Classic Arcade','Glowing falling blocks, classic rules.',{}],
+ ['Cargo Stack','📦','Simulators','Stack cargo crates efficiently.',{}],
+ ['Brick Drop','🏗️','Building / Sandbox','Fit bricks together without gaps.',{}],
+ ['Space Blocks','🛸','Classic Arcade','Stack orbital modules in zero gravity.',{}],
+ ['Candy Stack','🍬','Puzzle','Line up sweet blocks to clear them.',{}],
+ ['Frozen Stack','🧊','Puzzle','Fit icy shapes into clean rows.',{}],
+ ['Data Blocks','💾','Strategy / Tycoon','Pack data blocks into tidy rows.',{}],
+ ['Gem Stacker','💎','Puzzle','Clear lines of sparkling gems.',{}],
+],
+towerdef:[
+ ['Castle Defence','🏰','Strategy / Tycoon','Place turrets to guard your castle road.',{}],
+ ['Zombie Barricade','🧟','FPS / Shooting','Stop waves of zombies before they reach you.',{}],
+ ['Robot Gate','🤖','Army / War','Defend the base from marching machines.',{}],
+ ['Harbor Defence','⚓','Boat Simulator','Protect the harbor from enemy boats.',{}],
+ ['Space Turrets','🛰️','Flight Simulator','Defend an orbital station from drones.',{}],
+ ['Train Guard','🚆','Train / Bus','Keep enemy raiders off the rail line.',{}],
+ ['Fire Line','🔥','Rescue / Fire Truck','Stop spreading fire from reaching homes.',{}],
+ ['Alien Path','👽','FPS / Shooting','Hold the path against alien swarms.',{}],
+ ['Pixel Fortress','👾','Strategy / Tycoon','Classic tower defense on a pixel map.',{}],
+ ['City Shield','🛡️','Building / Sandbox','Shield the city from incoming threats.',{}],
+],
+drivestop:[
+ ['Train Station Run','🚆','Train / Bus','Brake accurately at five station platforms.',{stations:5,vehicle:'🚆'}],
+ ['Metro Express','🚇','Train / Bus','Fast commuter stops across the metro line.',{stations:7,vehicle:'🚇'}],
+ ['Bus Route','🚌','Train / Bus','Stop smoothly at every bus stop.',{stations:6,vehicle:'🚌'}],
+ ['Tram Line','🚋','Train / Bus','Glide along the tram route and stop on time.',{stations:5,vehicle:'🚋'}],
+ ['Cargo Train','🚂','Train / Bus','Haul freight with careful station braking.',{stations:6,vehicle:'🚂'}],
+ ['Monorail Tour','🚝','Train / Bus','Precision stops on a sleek monorail.',{stations:5,vehicle:'🚝'}],
+ ['Subway Service','🚇','Train / Bus','Run the underground line without overshooting.',{stations:7,vehicle:'🚇'}],
+ ['School Bus','🚌','Train / Bus','Pick up students with gentle stops.',{stations:4,vehicle:'🚌'}],
+ ['High Speed Rail','🚄','Train / Bus','High-speed braking challenge at every platform.',{stations:6,vehicle:'🚄'}],
+ ['Steam Locomotive','🚂','Train / Bus','Old-school steam train station stops.',{stations:5,vehicle:'🚂'}],
+],
+parking:[
+ ['Car Parking 3D-ish','🚗','Racing / Cars','Steer into the marked parking bay.',{}],
+ ['Bus Parking','🚌','Train / Bus','Park a long bus cleanly inside the bay.',{}],
+ ['Fire Truck Bay','🚒','Rescue / Fire Truck','Park the fire engine ready for dispatch.',{}],
+ ['Police Bay','🚓','Police / Thief','Tuck the patrol car into its parking slot.',{}],
+ ['Truck Dock','🚚','Simulators','Back the delivery truck into the loading bay.',{}],
+ ['Ambulance Bay','🚑','Rescue / Fire Truck','Park the ambulance for a quick response.',{}],
+ ['Boat Trailer','🚤','Boat Simulator','Line up the trailer in the marina slot.',{}],
+ ['Taxi Rank','🚕','Racing / Cars','Join the taxi rank without scratching.',{}],
+ ['Construction Yard','🚜','Building / Sandbox','Park heavy machinery in the worksite bay.',{}],
+ ['Sports Car Bay','🏎️','Racing / Cars','Tight precision parking for a supercar.',{}],
+],
+boat:[
+ ['Harbor Docking','⛵','Boat Simulator','Dock gently in three harbor bays.',{current:0}],
+ ['River Current','🛶','Boat Simulator','Dock while the river pushes your boat.',{current:18}],
+ ['Stormy Marina','🚤','Boat Simulator','Bring the speedboat in through wind and sway.',{current:-22}],
+ ['Ferry Terminal','⛴️','Boat Simulator','Line up the ferry with the terminal dock.',{current:10}],
+ ['Sailboat Slip','⛵','Boat Simulator','Dock a sailboat with a steady crosswind.',{current:-12}],
+ ['Rescue Boat','🚑','Rescue / Fire Truck','Dock the rescue craft at three piers.',{current:15}],
+ ['Police Patrol Boat','🚓','Police / Thief','Moor the patrol boat at harbor checkpoints.',{current:-16}],
+ ['Cargo Ship','🚢','Boat Simulator','Bring a heavy vessel into port.',{current:8}],
+ ['Tidal Bay','🛶','Boat Simulator','Fight the tide while docking.',{current:25}],
+ ['Yacht Club','🛥️','Boat Simulator','Smooth docking at the luxury yacht club.',{current:-8}],
+],
+landing:[
+ ['Runway Landing','✈️','Flight Simulator','Bring the airliner in for a gentle touchdown.',{wind:0}],
+ ['Crosswind Landing','🌬️','Flight Simulator','Land safely with a side crosswind.',{wind:28}],
+ ['Fighter Jet','🛩️','Army / War','Fly a jet approach and land smoothly.',{wind:12}],
+ ['Cargo Plane','📦','Flight Simulator','Land a heavy freighter without hard impact.',{wind:-18}],
+ ['Seaplane Splash','🛥️','Boat Simulator','Set the seaplane down gently on water.',{wind:10}],
+ ['Storm Approach','⛈️','Flight Simulator','Manage pitch and speed in rough weather.',{wind:-32}],
+ ['Space Shuttle','🚀','Flight Simulator','Glide the shuttle onto the runway.',{wind:0}],
+ ['Night Landing','🌙','Flight Simulator','Low-visibility approach training.',{wind:14}],
+ ['Air Ambulance','🚑','Rescue / Fire Truck','Land the medical plane for an urgent transfer.',{wind:-10}],
+ ['Crop Duster','🚜','Flight Simulator','Bring the agricultural plane in smoothly.',{wind:20}],
+],
+flight:[
+ ['Ring Course','🛩️','Flight Simulator','Fly through six floating rings in order.',{}],
+ ['Jet Slalom','✈️','Army / War','Thread a jet through aerial gates.',{}],
+ ['Drone Course','🛸','Flight Simulator','Pilot a drone around a ring circuit.',{}],
+ ['Space Gates','🚀','Flight Simulator','Navigate orbital checkpoint rings.',{}],
+ ['Helicopter Hoop','🚁','Rescue / Fire Truck','Fly a rescue helicopter through hoops.',{}],
+ ['Paper Plane','📄','Sports / Arcade','Glide a paper plane through hoops.',{}],
+ ['Rocket Ring','🛰️','Flight Simulator','Steer a rocket through test rings.',{}],
+ ['Bird Flight','🕊️','Simulators','Fly through sky rings as a bird.',{}],
+ ['Balloon Course','🎈','Party / Social','Pilot a hot air balloon through gates.',{}],
+ ['Starfighter Gate','🛸','FPS / Shooting','Race through starfighter rings.',{}],
+],
+pursuit:[
+ ['Police Pursuit','🚓','Police / Thief','Chase down fleeing suspects before shift ends.',{time:45}],
+ ['Highway Intercept','🚔','Police / Thief','Ram speeding cars on the highway.',{time:40}],
+ ['Getaway Chase','🦹','Police / Thief','Play the thief evading patrol cars.',{time:45}],
+ ['Army Convoy Hunt','🪖','Army / War','Intercept enemy supply vehicles.',{time:40}],
+ ['Border Patrol','🚙','Police / Thief','Patrol and intercept intruders.',{time:50}],
+ ['City Drag Race','🏎️','Racing / Cars','Tag rival street racers.',{time:35}],
+ ['Space Bounty','🛸','Flight Simulator','Track down fleeing smugglers.',{time:45}],
+ ['Harbor Pursuit','🚤','Boat Simulator','Chase smugglers across the bay.',{time:45}],
+ ['Taxi Dash','🚕','Racing / Cars','Catch fares before the meter runs out.',{time:40}],
+ ['Rescue Intercept','🚑','Rescue / Fire Truck','Reach emergency vehicles in time.',{time:45}],
+],
+rescue:[
+ ['Fire Truck Rescue','🚒','Rescue / Fire Truck','Drive the fire engine and extinguish all fires.',{fires:6}],
+ ['Wildfire Response','🔥','Rescue / Fire Truck','Put out spreading wildfires.',{fires:8}],
+ ['Building Fire','🏢','Rescue / Fire Truck','Spray down fires in a city block.',{fires:7}],
+ ['Forest Fire','🌲','Rescue / Fire Truck','Save the forest from flames.',{fires:9}],
+ ['Ship Fire','🚢','Boat Simulator','Extinguish deck fires on a vessel.',{fires:6}],
+ ['Airport Rescue','✈️','Rescue / Fire Truck','Respond to burning aircraft.',{fires:5}],
+ ['Tunnel Fire','🚇','Rescue / Fire Truck','Douse fires inside a tunnel.',{fires:7}],
+ ['Factory Fire','🏭','Rescue / Fire Truck','Cool down factory hotspots.',{fires:8}],
+ ['Car Crash Fire','🚗','Rescue / Fire Truck','Put out wreck fires on the road.',{fires:6}],
+ ['Chemical Spill','☢️','Rescue / Fire Truck','Contain hazardous fire zones.',{fires:7}],
+],
+fishing:[
+ ['Lake Fishing','🎣','Simulators','Time your reel-in inside the bite zone.',{zone:[60,78]}],
+ ['Deep Sea Tuna','🐟','Boat Simulator','Hook a mighty tuna with precise timing.',{zone:[45,62]}],
+ ['River Trout','🐠','Simulators','Catch trout in a flowing stream.',{zone:[55,72]}],
+ ['Ice Fishing','🧊','Simulators','Drill a hole and wait for the bite.',{zone:[68,84]}],
+ ['Crab Trapping','🦀','Boat Simulator','Time the trap pull for a full catch.',{zone:[38,55]}],
+ ['Pier Fishing','🎣','Simulators','Cast off the pier and land five fish.',{zone:[62,80]}],
+ ['Submarine Sonar','🛰️','Army / War','Track and catch underwater targets.',{zone:[50,66]}],
+ ['Alien Fishing','👽','FPS / Shooting','Reel in strange space creatures.',{zone:[58,74]}],
+ ['Koi Pond','🐡','Simulators','Gentle timing for decorative koi.',{zone:[65,82]}],
+ ['Shark Charter','🦈','Boat Simulator','Big-game fishing in open water.',{zone:[40,56]}],
+],
+cooking:[
+ ['Pizza Kitchen','🍕','Life Simulators','Serve the right dish before the shift ends.',{dishes:['🍕','🍔','🌮','🍝','🥗']}],
+ ['Burger Diner','🍔','Life Simulators','Flip orders in a busy burger joint.',{dishes:['🍔','🍟','🥤','🌭','🍕']}],
+ ['Sushi Bar','🍣','Life Simulators','Prepare sushi orders quickly.',{dishes:['🍣','🍱','🍜','🍙','🥢']}],
+ ['Taco Stand','🌮','Life Simulators','Keep the taco line moving.',{dishes:['🌮','🌯','🥑','🍋','🥤']}],
+ ['Pasta House','🍝','Life Simulators','Serve Italian classics to hungry guests.',{dishes:['🍝','🍕','🥗','🍷','🍰']}],
+ ['Bakery Shift','🥐','Life Simulators','Match pastries to customer orders.',{dishes:['🥐','🍞','🧁','🍩','🍰']}],
+ ['Space Canteen','🚀','Flight Simulator','Feed a crew of hungry astronauts.',{dishes:['🥫','🍱','🥤','🍪','🍜']}],
+ ['Train Dining Car','🚆','Train / Bus','Serve meals as the train rolls on.',{dishes:['🍲','🥪','☕','🍰','🍵']}],
+ ['Hospital Cafeteria','🏥','Life Simulators','Serve healthy meals to staff.',{dishes:['🥗','🍲','🍎','🥪','🥛']}],
+ ['Festival Food','🌭','Party / Social','Keep up with festival food orders.',{dishes:['🌭','🍔','🍟','🧋','🍦']}],
+],
+tycoon:[
+ ['City Builder','🏙️','Building / Sandbox','Grow a city with houses, shops, and parks.',{}],
+ ['Theme Park Tycoon','🎡','Building / Sandbox','Build rides and attract visitors.',{types:[{n:'Ride',c:120,p:'🎢',pop:0,inc:25},{n:'Stall',c:80,p:'🍿',pop:0,inc:14},{n:'Garden',c:60,p:'🌳',pop:0,inc:5}]}],
+ ['Farm Estate','🌾','Life Simulators','Develop a profitable farming estate.',{types:[{n:'Field',c:90,p:'🌾',pop:0,inc:18},{n:'Barn',c:150,p:'🏚️',pop:0,inc:12},{n:'House',c:100,p:'🏠',pop:8,inc:4}]}],
+ ['Harbor Port','⚓','Boat Simulator','Expand docks and warehouses.',{types:[{n:'Dock',c:120,p:'⚓',pop:0,inc:22},{n:'Warehouse',c:180,p:'🏭',pop:0,inc:30},{n:'Office',c:140,p:'🏢',pop:0,inc:16}]}],
+ ['Airport Hub','✈️','Flight Simulator','Build terminals and hangars.',{types:[{n:'Hangar',c:160,p:'🛩️',pop:0,inc:28},{n:'Terminal',c:200,p:'🏢',pop:0,inc:35},{n:'Tower',c:120,p:'🗼',pop:0,inc:12}]}],
+ ['Rail Empire','🚆','Train / Bus','Grow stations and depots.',{types:[{n:'Station',c:130,p:'🚉',pop:6,inc:20},{n:'Depot',c:170,p:'🏗️',pop:0,inc:26},{n:'Cafe',c:70,p:'☕',pop:0,inc:10}]}],
+ ['Hotel Resort','🏨','Simulators','Build rooms, pools, and restaurants.',{types:[{n:'Room',c:110,p:'🛏️',pop:8,inc:18},{n:'Pool',c:120,p:'🏊',pop:0,inc:14},{n:'Restaurant',c:150,p:'🍽️',pop:0,inc:24}]}],
+ ['Space Colony','🛰️','Flight Simulator','Expand a colony on a distant world.',{types:[{n:'Dome',c:150,p:'🔮',pop:10,inc:18},{n:'Solar',c:100,p:'☀️',pop:0,inc:16},{n:'Lab',c:180,p:'🧪',pop:0,inc:30}]}],
+ ['Fire Station','🚒','Rescue / Fire Truck','Build stations and training grounds.',{types:[{n:'Bay',c:120,p:'🚒',pop:0,inc:18},{n:'Tower',c:100,p:'🗼',pop:0,inc:10},{n:'Training',c:140,p:'🧯',pop:0,inc:22}]}],
+ ['School Campus','🏫','Life Simulators','Add classrooms, libraries, and labs.',{types:[{n:'Class',c:100,p:'🏫',pop:12,inc:10},{n:'Library',c:120,p:'📚',pop:0,inc:14},{n:'Lab',c:160,p:'🔬',pop:0,inc:24}]}],
+],
+farm:[
+ ['Crop Farm','🌾','Life Simulators','Plant, water, and harvest three crops.',{}],
+ ['Vegetable Garden','🥕','Life Simulators','Grow carrots, tomatoes, and pumpkins.',{crops:[{n:'Carrot',c:15,s:35,g:3,e:'🥕'},{n:'Tomato',c:25,s:60,g:4,e:'🍅'},{n:'Pumpkin',c:40,s:95,g:5,e:'🎃'}]}],
+ ['Orchard','🍎','Life Simulators','Cultivate fruit trees.',{crops:[{n:'Apple',c:20,s:45,g:3,e:'🍎'},{n:'Orange',c:30,s:65,g:4,e:'🍊'},{n:'Peach',c:45,s:100,g:5,e:'🍑'}]}],
+ ['Flower Shop','🌷','Life Simulators','Grow blooms for the market.',{crops:[{n:'Tulip',c:10,s:28,g:2,e:'🌷'},{n:'Rose',c:20,s:50,g:3,e:'🌹'},{n:'Sunflower',c:35,s:80,g:4,e:'🌻'}]}],
+ ['Rice Paddy','🌾','Simulators','Tend rice fields through the season.',{crops:[{n:'Rice',c:15,s:40,g:4,e:'🌾'},{n:'Soy',c:20,s:50,g:4,e:'🫘'},{n:'Tea',c:35,s:85,g:5,e:'🍵'}]}],
+ ['Greenhouse','🌱','Building / Sandbox','Grow delicate plants under glass.',{crops:[{n:'Herb',c:10,s:30,g:2,e:'🌿'},{n:'Pepper',c:20,s:55,g:3,e:'🌶️'},{n:'Melon',c:35,s:90,g:4,e:'🍈'}]}],
+ ['Space Hydroponics','🛰️','Flight Simulator','Farm crops aboard a space station.',{crops:[{n:'Algae',c:10,s:35,g:2,e:'🦠'},{n:'Space Wheat',c:20,s:60,g:3,e:'🌾'},{n:'Starfruit',c:40,s:110,g:5,e:'⭐'}]}],
+ ['Cactus Ranch','🌵','Simulators','Raise desert plants.',{crops:[{n:'Cactus',c:15,s:40,g:3,e:'🌵'},{n:'Agave',c:25,s:65,g:4,e:'🪴'},{n:'Prickly Pear',c:35,s:90,g:5,e:'🍐'}]}],
+ ['Mushroom Cave','🍄','Puzzle','Cultivate fungi underground.',{crops:[{n:'Shiitake',c:12,s:32,g:2,e:'🍄'},{n:'Truffle',c:30,s:85,g:4,e:'🌰'},{n:'Glowcap',c:45,s:120,g:5,e:'✨'}]}],
+ ['School Garden','🏫','Life Simulators','Student gardening project.',{crops:[{n:'Bean',c:8,s:24,g:2,e:'🫛'},{n:'Radish',c:14,s:36,g:3,e:'🥬'},{n:'Corn',c:22,s:58,g:4,e:'🌽'}]}],
+],
+merge:[
+ ['2048 Classic','🔢','Puzzle','Merge tiles to reach 2048.',{target:2048}],
+ ['2048 Turbo','⚡','Puzzle','Merge faster with a 3x3 board.',{target:512,size:3,cell:100}],
+ ['1024 Quest','🥈','Puzzle','Reach the 1024 tile.',{target:1024}],
+ ['4096 Challenge','🏆','Puzzle','Go beyond 2048 to 4096.',{target:4096}],
+ ['Powers of Two','2️⃣','Puzzle','Classic number-merging brain teaser.',{target:1024,start:[2,2]}],
+ ['Tile Master','🧩','Puzzle','Big 5x5 merge board.',{target:2048,size:5,cell:64}],
+ ['Mini Merge','🔹','Puzzle','Quick 3x3 merge sprint.',{target:256,size:3,cell:100}],
+ ['Double Trouble','2️⃣','Puzzle','Start with 4-tiles for a twist.',{target:2048,start:[4,4]}],
+ ['Space Merge','🚀','Puzzle','Cosmic tile-merging challenge.',{target:2048,cell:80}],
+ ['Golden Merge','🪙','Puzzle','Chase the golden tile.',{target:1024,start:[2,8]}],
+],
+match3:[
+ ['Fruit Match','🍎','Puzzle','Swap fruits to make rows of three.',{size:6,icons:['🍎','🍋','🍇','🍉','🥝','🍒']}],
+ ['Gem Swap','💎','Puzzle','Match glittering gems in rows of three.',{size:6,icons:['💎','🔷','🔶','🟣','🟢','🔴']}],
+ ['Sea Match','🐠','Puzzle','Match sea creatures on a 6x6 board.',{size:6,icons:['🐠','🐙','🦀','🐚','⭐','🦈']}],
+ ['Candy Match','🍬','Puzzle','Sweet match-3 swapping.',{size:6,icons:['🍬','🍭','🍩','🧁','🍫','🍪']}],
+ ['Emoji Match','😀','Puzzle','Match expressive faces.',{size:6,icons:['😀','😂','😎','🤖','👻','🦊']}],
+ ['Tiny Match','🔹','Puzzle','Quick 5x5 match-3 board.',{size:5,icons:['🔴','🟡','🟢','🔵','🟣']}],
+ ['Space Match','🛸','Puzzle','Match spaceships and planets.',{size:6,icons:['🛸','🚀','🪐','⭐','☄️','🌕']}],
+ ['Vehicle Match','🚗','Puzzle','Match cars, trains, and boats.',{size:6,icons:['🚗','🚆','⛵','✈️','🚒','🚑']}],
+ ['Big Board','🧩','Puzzle','Large 7x7 match-3 challenge.',{size:7,icons:['🍎','🍋','🍇','🍉','🥝','🍒']}],
+ ['Arcade Match','👾','Classic Arcade','Retro icons match-3.',{size:6,icons:['👾','💾','🕹️','👽','🤖','⭐']}],
+],
+lights:[
+ ['Lights Out 5x5','💡','Puzzle','Turn off every light by toggling neighbours.',{size:5}],
+ ['Lights Out 3x3','🔦','Puzzle','Quick beginner light puzzle.',{size:3}],
+ ['Lights Out 4x4','💡','Puzzle','Medium light-switch grid.',{size:4}],
+ ['Lights Out 6x6','🌟','Puzzle','Large light-switch challenge.',{size:6}],
+ ['Power Grid','⚡','Building / Sandbox','Shut down the entire power grid.',{size:5}],
+ ['Neon Panel','🌈','Puzzle','Darken the neon square.',{size:5}],
+ ['Spaceship Console','🚀','Flight Simulator','Disable every console light.',{size:4}],
+ ['Harbor Signals','⚓','Boat Simulator','Switch off harbor signal lamps.',{size:5}],
+ ['Train Signals','🚆','Train / Bus','Turn off trackside signal lights.',{size:4}],
+ ['Puzzle Cube','🧊','Puzzle','Flip adjacent squares to clear the cube.',{size:6}],
+],
+latin:[
+ ['Mini Sudoku 4x4','🔢','Puzzle','Fill rows and columns with 1-4.',{n:4,hint:0.35}],
+ ['Sudoku 5x5','5️⃣','Puzzle','Five-symbol Latin square.',{n:5,hint:0.3}],
+ ['Sudoku 6x6','6️⃣','Puzzle','Six-symbol logic puzzle.',{n:6,hint:0.28}],
+ ['Hard 4x4','🧠','Puzzle','Fewer clues, sharper logic.',{n:4,hint:0.18}],
+ ['Easy 4x4','✏️','Puzzle','Plenty of starter numbers.',{n:4,hint:0.55}],
+ ['Symbol Grid','🔷','Puzzle','Fill a grid of shapes without repeats.',{n:4,hint:0.3}],
+ ['Train Timetable','🚆','Train / Bus','Complete the rail schedule grid.',{n:5,hint:0.32}],
+ ['Classroom Grid','🏫','Life Simulators','Logic exercise for sharp students.',{n:4,hint:0.4}],
+ ['Puzzle Table','🧩','Puzzle','Classic Latin square challenge.',{n:6,hint:0.25}],
+ ['Quick Numbers','⚡','Puzzle','Speed run a 4x4 logic board.',{n:4,hint:0.22}],
+],
+mines:[
+ ['Minesweeper 7x7','💣','Puzzle','Clear the minefield without exploding.',{size:7,mines:8}],
+ ['Minesweeper Easy','🙂','Puzzle','Gentle 6x6 minefield.',{size:6,mines:5}],
+ ['Minesweeper Hard','😵','Puzzle','Dense 9x9 minefield.',{size:9,mines:18}],
+ ['Naval Mines','⚓','Boat Simulator','Sweep mines from a shipping lane.',{size:8,mines:12}],
+ ['Bomb Squad','🚓','Police / Thief','Locate and avoid hidden bombs.',{size:8,mines:14}],
+ ['Space Mines','🛰️','Flight Simulator','Navigate an asteroid minefield.',{size:8,mines:10}],
+ ['Tunnel Sweep','🚇','Rescue / Fire Truck','Clear a collapsed tunnel safely.',{size:7,mines:9}],
+ ['Treasure Field','💎','Puzzle','Find safe tiles to uncover treasure.',{size:7,mines:7}],
+ ['Classic 8x8','🧨','Classic Arcade','Balanced classic minesweeper.',{size:8,mines:10}],
+ ['Mega Mines','💥','Puzzle','Big 10x10 mine challenge.',{size:10,mines:22}],
+],
+sliding:[
+ ['Sliding 3x3','🔢','Puzzle','Slide numbered tiles into order.',{n:3,sz:80}],
+ ['Sliding 4x4','🧩','Puzzle','Classic 15-puzzle challenge.',{n:4,sz:64}],
+ ['Sliding 2x2','✨','Puzzle','Quick warm-up sliding puzzle.',{n:2,sz:110}],
+ ['Photo Slide','🖼️','Puzzle','Reassemble the scrambled square.',{n:3,sz:80,tile:'🖼️'}],
+ ['Space Slide','🛸','Puzzle','Move tiles to restore the star map.',{n:3,sz:80,tile:'⭐'}],
+ ['Train Shunt','🚆','Train / Bus','Shuffle rail tiles into sequence.',{n:3,sz:80,tile:'🚆'}],
+ ['Harbor Crates','📦','Boat Simulator','Slide cargo crates into place.',{n:4,sz:64,tile:'📦'}],
+ ['Frozen Tile Slide','🧊','Puzzle','Order the frozen squares.',{n:3,sz:80,tile:'🧊'}],
+ ['Big Slide','🔟','Puzzle','Large 4x4 sliding challenge.',{n:4,sz:64,tile:'🔟'}],
+ ['Tiny Slide','🔹','Puzzle','Simple 2x2 tile slide.',{n:2,sz:110,tile:'🔹'}],
+],
+snake:[
+ ['Classic Snake','🐍','Classic Arcade','Eat food, grow long, avoid collisions.',{speed:6}],
+ ['Turbo Snake','⚡','Classic Arcade','Faster reflex snake.',{speed:4}],
+ ['Zen Snake','🌿','Simulators','Relaxed slow-paced snake.',{speed:9}],
+ ['Wrap Snake','🌀','Puzzle','Edges wrap around to the other side.',{speed:6,wrap:true}],
+ ['Neon Snake','💚','Classic Arcade','Glowing green grid serpent.',{speed:5,color:'#57e389'}],
+ ['Gold Snake','🪙','Classic Arcade','Golden snake chase.',{speed:5,color:'#ffd86a'}],
+ ['Ice Snake','🧊','Puzzle','Slippery cool-toned snake.',{speed:6,color:'#6ee7ff'}],
+ ['Fire Snake','🔥','Rescue / Fire Truck','Blazing snake run.',{speed:4,color:'#ff8a5a'}],
+ ['Space Serpent','🛸','Flight Simulator','Cosmic snake in a star grid.',{speed:5,color:'#8b7bff'}],
+ ['Marathon Snake','🏅','Classic Arcade','Endless classic snake with saved best.',{speed:7,color:'#67e08a'}],
+],
+memory:[
+ ['Memory Pairs 8','🧩','Puzzle','Flip cards and match 8 pairs.',{pairs:8}],
+ ['Memory Pairs 6','✨','Puzzle','Quick 6-pair memory game.',{pairs:6}],
+ ['Memory Pairs 12','🧠','Puzzle','Big 12-pair memory challenge.',{pairs:12}],
+ ['Vehicle Pairs','🚗','Puzzle','Match pairs of vehicles.',{pairs:8,icons:['🚗','🚆','✈️','⛵','🚒','🚑','🚓','🚌','🚀','🛸','🏍️','🚜']}],
+ ['Food Match','🍔','Puzzle','Match tasty treats.',{pairs:8,icons:['🍕','🍔','🍣','🌮','🍩','🍎','🍉','🥐','🍜','🍦','🥗','🍪']}],
+ ['Animal Match','🦊','Puzzle','Match cute creatures.',{pairs:8,icons:['🦊','🐱','🐶','🐼','🦁','🐸','🐙','🦋','🦉','🐢','🐬','🐝']}],
+ ['Emoji Pairs','😀','Puzzle','Match expressive emojis.',{pairs:8,icons:['😀','😂','😎','😍','🤔','🥳','😴','🤖','👻','🦄','😈','🤠']}],
+ ['Rescue Match','🚒','Rescue / Fire Truck','Match rescue vehicles and gear.',{pairs:8,icons:['🚒','🚑','🚓','🧯','🚨','👨‍🚒','💦','🔥','⛑️','🚁','🛟','🪜']}],
+ ['Cosmic Pairs','🚀','Flight Simulator','Match cosmic symbols.',{pairs:8,icons:['🚀','🛸','🪐','⭐','☄️','🌕','👽','🛰️','🌌','🌠','🔭','👩‍🚀']}],
+ ['School Match','🎒','Life Simulators','Match classroom items.',{pairs:8,icons:['🎒','📚','✏️','📐','🔬','🎓','🖍️','📝','🧮','🗺️','🖥️','📎']}],
+],
+connect:[
+ ['Tic Tac Toe: AI Match','❌','Chess / Board','Classic 3x3 strategy against AI.',{n:3,size:3}],
+ ['Connect 4 Grid','🔴','Chess / Board','Four in a row on a 5x5 board.',{n:4,size:5}],
+ ['Five in a Row','⬛','Chess / Board','Get 5 on a 6x6 board.',{n:5,size:6}],
+ ['Gomoku Mini','⚫','Chess / Board','Strategy line game on 5x5.',{n:4,size:5}],
+ ['Three in a Row 4x4','✖️','Chess / Board','Extra space tic-tac-toe.',{n:3,size:4}],
+ ['Tiny Tactics','🎯','Chess / Board','Mini board, quick decisions.',{n:3,size:3}],
+ ['Line Master','📏','Puzzle','Outsmart the AI on a 6x6 grid.',{n:4,size:6}],
+ ['Board Duel','♟️','Chess / Board','Classic X/O duel with smart opponent.',{n:3,size:3}],
+ ['Four Square','🔶','Chess / Board','Connect 4 on a 4x4 board.',{n:4,size:4}],
+ ['Big Grid','🧠','Chess / Board','7x7 connect-5 strategic battle.',{n:5,size:7}],
+],
+connect4:[
+ ['Connect Four','🔴','Chess / Board','Drop discs and connect four.',{cols:7,rows:6,need:4}],
+ ['Connect Three','🟡','Chess / Board','Quick three-in-a-row drop game.',{cols:6,rows:5,need:3}],
+ ['Connect Five','🔵','Chess / Board','Bigger board, five to win.',{cols:8,rows:7,need:5}],
+ ['Mini Connect','🟢','Chess / Board','Compact 5x4 drop challenge.',{cols:5,rows:4,need:3}],
+ ['Gravity Grid','🟣','Puzzle','Place discs with gravity and beat AI.',{cols:7,rows:6,need:4}],
+ ['Tower Drop','🟠','Chess / Board','Stack four discs vertically or diagonally.',{cols:6,rows:6,need:4}],
+ ['Wide Connect','🔷','Chess / Board','9-column wide strategy board.',{cols:9,rows:6,need:4}],
+ ['Quick Three','⚡','Chess / Board','Fast 5x4 three-in-a-row.',{cols:5,rows:4,need:3}],
+ ['Smart Four','🧠','Chess / Board','Classic size, tough AI.',{cols:7,rows:6,need:4}],
+ ['Grand Connect','🏆','Chess / Board','8x7 connect-five marathon.',{cols:8,rows:7,need:5}],
+],
+battleship:[
+ ['Battleship 6x6','🚢','Strategy / Tycoon','Sink the hidden fleet in 36 cells.',{size:6,ships:3}],
+ ['Battleship Easy','⚓','Strategy / Tycoon','Small 5x5 sea, two ships.',{size:5,ships:2}],
+ ['Battleship Hard','💥','Army / War','Large 8x8 fleet hunt.',{size:8,ships:5}],
+ ['Submarine Hunt','🛥️','Army / War','Find enemy subs in the grid.',{size:7,ships:4}],
+ ['Harbor Sweep','⚓','Boat Simulator','Clear enemy vessels from the harbor.',{size:6,ships:3}],
+ ['Naval Duel','🚢','Army / War','Classic fleet-finding challenge.',{size:7,ships:4}],
+ ['Patrol Search','🔭','Police / Thief','Search a grid for hidden suspects.',{size:6,ships:3}],
+ ['Space Fleet','🛸','Flight Simulator','Locate hidden alien ships.',{size:7,ships:4}],
+ ['Treasure Hunt','💎','Puzzle','Find buried chests on a map.',{size:6,ships:3}],
+ ['Mega Fleet','🌊','Strategy / Tycoon','Big 9x9 naval search.',{size:9,ships:6}],
+],
+mastermind:[
+ ['Code Breaker 4','🔐','Puzzle','Crack the 4-symbol secret code.',{len:4,tries:8}],
+ ['Code Breaker 3','🔑','Puzzle','Short 3-symbol code challenge.',{len:3,tries:7}],
+ ['Code Breaker 5','🧠','Puzzle','Tough 5-symbol code.',{len:5,tries:10}],
+ ['Color Code','🎨','Puzzle','Deduce the hidden color sequence.',{len:4,tries:8,colors:['🔴','🟡','🟢','🔵','🟣','🟠']}],
+ ['Symbol Cipher','🔤','Puzzle','Break a symbol-based cipher.',{len:4,tries:8,colors:['⭐','💎','🔷','🔶','🟢','🟣']}],
+ ['Space Code','🚀','Flight Simulator','Decode the alien signal.',{len:4,tries:9,colors:['🛸','🚀','🪐','☄️','⭐','🌕']}],
+ ['Train Code','🚆','Train / Bus','Solve the dispatch signal code.',{len:3,tries:7,colors:['🚆','🚇','🚋','🚂','🚄','🚝']}],
+ ['Safe Cracker','🔓','Police / Thief','Crack the vault combination.',{len:4,tries:8}],
+ ['Quick Code','⚡','Puzzle','Fast 3-symbol deduction.',{len:3,tries:6}],
+ ['Master Code','🏆','Puzzle','5 symbols, 10 tries.',{len:5,tries:10}],
+],
+hangman:[
+ ['Hangman Classic','🔤','Word / Quiz','Guess the hidden word letter by letter.',{}],
+ ['Vehicle Words','🚗','Word / Quiz','Guess vehicle names.',{words:['TRAIN','BUS','BOAT','PLANE','CAR','AMBULANCE','FIRETRUCK','POLICE','TAXI','TRUCK','HELICOPTER','SUBMARINE']}],
+ ['Rescue Words','🚒','Rescue / Fire Truck','Guess rescue and firefighting terms.',{words:['FIRE','RESCUE','HOSE','HYDRANT','AMBULANCE','SMOKE','LADDER','HELMET','ALARM','EVACUATE','SPRINKLER','PARAMEDIC']}],
+ ['School Words','🎒','Life Simulators','Guess school and study words.',{words:['STUDENT','TEACHER','CLASSROOM','HOMEWORK','BOOK','PENCIL','LIBRARY','EXAM','CHALK','LESSON','SCHOOL','GRADUATION']}],
+ ['Space Words','🚀','Flight Simulator','Guess astronomy terms.',{words:['ROCKET','PLANET','ORBIT','GALAXY','COMET','STAR','MOON','ASTEROID','SPACE','SHUTTLE','NEBULA','GRAVITY']}],
+ ['Ocean Words','🌊','Boat Simulator','Guess nautical and sea words.',{words:['HARBOR','SAIL','ANCHOR','SHIP','OCEAN','WAVE','CAPTAIN','DOCK','ISLAND','SUBMARINE','CURRENT','LIGHTHOUSE']}],
+ ['Game Words','🎮','Word / Quiz','Guess gaming vocabulary.',{words:['PIXEL','LEVEL','SCORE','BOSS','COMBO','ARCADE','PUZZLE','DUNGEON','TURRET','CHECKPOINT','CONTROLLER','VICTORY']}],
+ ['City Words','🏙️','Word / Quiz','Guess urban words.',{words:['BUILDING','STREET','BRIDGE','TUNNEL','PARK','MARKET','OFFICE','STATION','HOSPITAL','THEATER','SKYSCRAPER','SIDEWALK']}],
+ ['Hard Hangman','💀','Word / Quiz','Fewer mistakes allowed.',{wrong:4}],
+ ['Easy Hangman','🙂','Word / Quiz','More chances to guess.',{wrong:9}],
+],
+simon:[
+ ['Simon Says 4','🧠','Puzzle','Repeat an increasingly long light sequence.',{pads:4}],
+ ['Simon Says 3','✨','Puzzle','Simpler three-pad memory sequence.',{pads:3}],
+ ['Simon Says 6','🌟','Puzzle','Six-pad colour memory challenge.',{pads:6}],
+ ['Rail Signal Memory','🚆','Train / Bus','Remember the signal light order.',{pads:4}],
+ ['Harbor Lights','⚓','Boat Simulator','Repeat the harbor lamp pattern.',{pads:5}],
+ ['Robot Beeps','🤖','FPS / Shooting','Follow the robot tone sequence.',{pads:4}],
+ ['Space Console','🚀','Flight Simulator','Repeat the ship console lights.',{pads:6}],
+ ['School Bell','🏫','Life Simulators','Memory rhythm with classroom pads.',{pads:3}],
+ ['Neon Memory','🌈','Classic Arcade','Classic Simon with neon pads.',{pads:4}],
+ ['Mega Simon','🏆','Puzzle','Big six-pad sequence test.',{pads:6}],
+],
+sort:[
+ ['Water Sort','🧪','Puzzle','Sort colored liquids into matching tubes.',{tubes:5,colors:4}],
+ ['Water Sort Easy','💧','Puzzle','Three colors, four tubes.',{tubes:4,colors:3}],
+ ['Water Sort Hard','🌈','Puzzle','Six colors, eight tubes.',{tubes:8,colors:6}],
+ ['Fuel Sort','⛽','Simulators','Sort fuel types into tanks.',{tubes:5,colors:4}],
+ ['Cargo Sort','📦','Building / Sandbox','Group cargo by color.',{tubes:6,colors:5}],
+ ['Candy Sort','🍬','Puzzle','Sort candy into jars.',{tubes:5,colors:4}],
+ ['Paint Sort','🎨','Puzzle','Organize paint buckets.',{tubes:6,colors:5}],
+ ['Rail Cars','🚆','Train / Bus','Sort train cars by colour.',{tubes:5,colors:4}],
+ ['Test Tubes','🔬','Life Simulators','Lab sample sorting.',{tubes:6,colors:5}],
+ ['Gem Tubes','💎','Puzzle','Sort gems into display tubes.',{tubes:7,colors:6}],
+],
+bomb:[
+ ['Bomb Defuser: Wire Clinic','💣','Puzzle','Read the clue and cut the safe wire.',{wires:4,secs:30}],
+ ['Bomb Defuser Easy','🟢','Puzzle','Three wires, generous timer.',{wires:3,secs:40}],
+ ['Bomb Defuser Hard','🔴','Puzzle','Six wires, ticking clock.',{wires:6,secs:25}],
+ ['Bomb Squad Training','👮','Police / Thief','Practice defusing under pressure.',{wires:5,secs:30}],
+ ['Demolition Puzzle','🧨','Building / Sandbox','Follow the clue to disable charges.',{wires:4,secs:35}],
+ ['Space Mine Defuse','🚀','Flight Simulator','Disable an orbital mine.',{wires:5,secs:28}],
+ ['Naval Mine','⚓','Boat Simulator','Cut the right wire on a sea mine.',{wires:4,secs:32}],
+ ['Train Track Bomb','🚆','Train / Bus','Disarm the charge before the train arrives.',{wires:5,secs:25}],
+ ['Fire Alarm Panel','🔥','Rescue / Fire Truck','Isolate the correct circuit.',{wires:4,secs:35}],
+ ['Rapid Defuse','⚡','Puzzle','Eight wires, 30 seconds.',{wires:8,secs:30}],
+],
+quiz:[
+ ['General Knowledge','🧠','Word / Quiz','Test your general knowledge.',{}],
+ ['Vehicle Quiz','🚗','Racing / Cars','Questions about cars, trains, boats, and planes.',{}],
+ ['Rescue Quiz','🚒','Rescue / Fire Truck','Firefighting and emergency questions.',{}],
+ ['Space Quiz','🚀','Flight Simulator','Astronomy and flight trivia.',{}],
+ ['Chess & Board Quiz','♟️','Chess / Board','Strategy and board-game questions.',{}],
+ ['School Quiz','🏫','Life Simulators','Math, science, and classroom trivia.',{}],
+ ['Building Quiz','🏗️','Building / Sandbox','Architecture and construction questions.',{}],
+ ['Police Quiz','🚓','Police / Thief','Law enforcement and detective trivia.',{}],
+ ['Music Quiz','🎸','Music / Band','Instruments, bands, and rhythm questions.',{}],
+ ['Animal Quiz','🦊','Simulators','Wildlife and nature trivia.',{}],
+],
+rhythm:[
+ ['Rockstar Band','🎸','Music / Band','Hit D/F/J/K notes and build your combo.',{keys:['D','F','J','K'],names:['Drums','Bass','Guitar','Vocals'],time:35}],
+ ['Drum Machine','🥁','Music / Band','Four drum pads rhythm challenge.',{keys:['A','S','D','F'],names:['Kick','Snare','Hi-Hat','Crash'],time:30}],
+ ['Piano Keys','🎹','Music / Band','Play four melody lanes in time.',{keys:['J','K','L',';'],names:['C','D','E','F'],time:35}],
+ ['DJ Deck','🎧','Music / Band','Scratch and mix to the beat.',{keys:['D','F','J','K'],names:['Beat','Bass','Sample','Vocal'],time:35,diff:2}],
+ ['Space Beats','🛸','Music / Band','Alien rhythm sequence.',{keys:['A','S','K','L'],names:['Pulse','Wave','Laser','Echo'],time:30,diff:1}],
+ ['Marching Band','🎺','Music / Band','Keep the parade in step.',{keys:['D','F','J','K'],names:['Snare','Tuba','Horn','Cymbal'],time:35}],
+ ['Train Rhythm','🚆','Train / Bus','Match the clack of the rails.',{keys:['A','S','D','F'],names:['Rail 1','Rail 2','Rail 3','Rail 4'],time:30}],
+ ['Fast Fingers','⚡','Music / Band','High-speed 5-lane note rush.',{keys:['A','S','D','F','G'],names:['1','2','3','4','5'],time:30,diff:3}],
+ ['Chill Jam','😌','Music / Band','Relaxed slow-tempo jam session.',{keys:['D','F','J','K'],names:['Pad','Chord','Lead','Bell'],time:40}],
+ ['Hardcore Solo','🔥','Music / Band','Fast 4-lane rock solo.',{keys:['D','F','J','K'],names:['Drums','Bass','Guitar','Vocals'],time:35,diff:4}],
+],
+reflex:[
+ ['Reflex Range: Speed Drill','🎯','Sports / Arcade','Click targets as fast as you can.',{time:25,target:'🎯'}],
+ ['Zombie Pop','🧟','FPS / Shooting','Pop zombies before they multiply.',{time:25,target:'🧟'}],
+ ['Balloon Pop','🎈','Party / Social','Pop balloons for a high score.',{time:25,target:'🎈'}],
+ ['Aim Trainer','🔫','FPS / Shooting','Precision clicking drill.',{time:30,target:'🔴'}],
+ ['Fire Spotter','🔥','Rescue / Fire Truck','Click flames to extinguish them.',{time:25,target:'🔥'}],
+ ['Coin Catch','🪙','Classic Arcade','Grab every coin that appears.',{time:25,target:'🪙'}],
+ ['Mole Whack','🦔','Party / Social','Fast reaction whack-a-mole.',{time:25,target:'🦔'}],
+ ['Alien Pop','👽','FPS / Shooting','Zap pop-up aliens.',{time:25,target:'👽'}],
+ ['Bubble Pop','🫧','Puzzle','Pop floating bubbles.',{time:25,target:'🫧'}],
+ ['Speed Click','⚡','Sports / Arcade','Pure click-speed challenge.',{time:20,target:'⚡'}],
+],
+duel:[
+ ['Boxing Duel: Championship','🥊','Fighting','Block, jab, and counter during windup.',{hp:100,enemy:'🥊'}],
+ ['Sword Duel','⚔️','Fighting','Time your strikes against a swordmaster.',{hp:100,enemy:'⚔️'}],
+ ['Karate Match','🥋','Fighting','Martial arts timing duel.',{hp:90,enemy:'🥋'}],
+ ['Robot Sparring','🤖','Fighting','Fight a training robot.',{hp:120,enemy:'🤖'}],
+ ['Street Brawl','💥','Fighting','Rough street fighting match.',{hp:100,enemy:'💥'}],
+ ['Wrestling Pin','🤼','Fighting','Grapple and wear down your rival.',{hp:130,enemy:'🤼'}],
+ ['Space Fencer','🛸','Fighting','Laser-sword duel in orbit.',{hp:90,enemy:'⚡'}],
+ ['Medieval Joust','🛡️','Fighting','Armoured combat timing test.',{hp:110,enemy:'🛡️'}],
+ ['Ninja Fight','🥷','Fighting','Fast shadow duel.',{hp:80,enemy:'🥷'}],
+ ['Titan Duel','🗿','Fighting','High-HP boss battle.',{hp:160,enemy:'🗿'}],
+],
+role:[
+ ['Parent Life Simulator: Morning Rush','👨‍👩‍👧','Life Simulators','Balance family, work, and energy through a day.',{stats:{care:5,stress:5,energy:5},scenes:[
+  {q:'Morning: Your child is late for school and breakfast is not ready.',o:[{t:'Make a quick healthy breakfast and plan the ride.',e:{care:2,stress:-1,energy:-1},m:'A calm morning helps everyone.'},{t:'Give packaged snacks and rush out.',e:{care:0,stress:1,energy:0},m:'Fast, but not ideal.'},{t:'Ask the child to handle everything alone.',e:{care:-2,stress:1,energy:1},m:'You saved energy, but support was missed.'}]},
+  {q:'Afternoon: Work pressure and your child needs homework help.',o:[{t:'Set a 20-minute focused help block.',e:{care:2,stress:0,energy:-1},m:'Structured support works well.'},{t:'Ignore homework and keep working.',e:{care:-1,stress:1,energy:1},m:'Learning support dropped.'},{t:'Do the homework for them.',e:{care:1,stress:0,energy:-2},m:'Helpful now, weak for learning.'}]},
+  {q:'Evening: Everyone is tired.',o:[{t:'Family meal, short walk, early sleep.',e:{care:2,stress:-2,energy:1},m:'Great recovery routine.'},{t:'Everyone on screens until late.',e:{care:-1,stress:1,energy:-1},m:'Rest suffers.'},{t:'Do all chores alone.',e:{care:1,stress:1,energy:-2},m:'Responsible, but exhausting.'}]}]}],
+ ['Student Simulator: Exam Week','🎒','Life Simulators','Manage study, focus, and energy at school.',{stats:{study:5,stress:5,energy:5},scenes:[
+  {q:'Morning: You have a test today.',o:[{t:'Review key notes for 20 minutes.',e:{study:2,stress:-1,energy:-1},m:'Smart prep.'},{t:'Scroll social media.',e:{study:-1,stress:0,energy:0},m:'Relaxing, but risky.'},{t:'Skip breakfast and panic-revise.',e:{study:1,stress:2,energy:-2},m:'High stress.'}]},
+  {q:'Class: You do not understand a topic.',o:[{t:'Ask the teacher a clear question.',e:{study:2,stress:-1,energy:0},m:'Asking is a strong skill.'},{t:'Stay quiet.',e:{study:-1,stress:1,energy:0},m:'Confusion remains.'},{t:'Copy a friend without understanding.',e:{study:-1,stress:1,energy:0},m:'Weak learning.'}]},
+  {q:'Evening: Homework and a game event.',o:[{t:'Finish homework, then play 30 minutes.',e:{study:2,stress:-1,energy:-1},m:'Balanced.'},{t:'Play all evening.',e:{study:-2,stress:-1,energy:1},m:'Fun now, trouble tomorrow.'},{t:'Sleep early and do homework in the morning.',e:{study:0,stress:1,energy:2},m:'Rest helps.'}]}]}],
+ ['Teacher Simulator: Substitute Day','📚','Life Simulators','Guide a class with fairness and clarity.',{stats:{respect:5,stress:5,energy:5},scenes:[
+  {q:'Start of class: Students are noisy.',o:[{t:'Use a calm signal and clear routine.',e:{respect:2,stress:-1,energy:0},m:'Calm authority.'},{t:'Shout to force silence.',e:{respect:-1,stress:2,energy:-1},m:'Respect drops.'},{t:'Ignore and start anyway.',e:{respect:-1,stress:1,energy:0},m:'Weak start.'}]},
+  {q:'A student gives a wrong answer confidently.',o:[{t:'Appreciate effort and guide them.',e:{respect:2,stress:-1,energy:-1},m:'Safe classroom.'},{t:'Say "wrong" and move on.',e:{respect:-1,stress:0,energy:0},m:'Discouraging.'},{t:'Ask classmates to correct harshly.',e:{respect:-2,stress:1,energy:0},m:'Harms confidence.'}]},
+  {q:'End of day: Grading and low energy.',o:[{t:'Grade in focused batches with breaks.',e:{respect:1,stress:-1,energy:1},m:'Sustainable.'},{t:'Grade everything at once.',e:{respect:1,stress:2,energy:-2},m:'Exhausting.'},{t:'Postpone all grading.',e:{respect:-1,stress:-1,energy:1},m:'Backlog later.'}]}]}],
+ ['Firefighter Shift','👨‍🚒','Rescue / Fire Truck','Make emergency response decisions on shift.',{stats:{safety:5,team:5,energy:5},scenes:[
+  {q:'Alarm: A kitchen fire with people inside.',o:[{t:'Evacuate first, then attack the fire.',e:{safety:2,team:2,energy:-1},m:'Proper priority.'},{t:'Rush in alone with a hose.',e:{safety:-2,team:-1,energy:-2},m:'Unsafe.'},{t:'Wait for backup at the door.',e:{safety:1,team:0,energy:1},m:'Cautious.'}]},
+  {q:'A firefighter is exhausted after a long call.',o:[{t:'Rotate them to rehab and check oxygen.',e:{safety:2,team:2,energy:-1},m:'Good team care.'},{t:'Tell them to push through.',e:{safety:-1,team:-2,energy:-1},m:'Risky.'},{t:'Send them home immediately.',e:{safety:0,team:-1,energy:1},m:'Leaves a gap.'}]},
+  {q:'After the call: Equipment needs cleaning.',o:[{t:'Clean and restock as a team.',e:{safety:2,team:1,energy:-1},m:'Ready for next call.'},{t:'Leave it for the next shift.',e:{safety:-2,team:-1,energy:1},m:'Unsafe shortcut.'},{t:'Only clean your own gear.',e:{safety:0,team:-1,energy:0},m:'Team carries the load.'}]}]}],
+ ['Police Patrol','👮','Police / Thief','Make judgment calls during a patrol.',{stats:{safety:5,justice:5,trust:5},scenes:[
+  {q:'You spot a suspicious vehicle speeding.',o:[{t:'Signal a safe traffic stop and call backup.',e:{safety:2,justice:1,trust:1},m:'Professional.'},{t:'Chase at high speed immediately.',e:{safety:-2,justice:0,trust:0},m:'Dangerous pursuit.'},{t:'Ignore it.',e:{safety:1,justice:-2,trust:-1},m:'Missed duty.'}]},
+  {q:'A witness sounds upset and refuses to talk.',o:[{t:'Stay calm, listen, and explain their rights.',e:{safety:1,justice:2,trust:2},m:'Builds trust.'},{t:'Demand answers loudly.',e:{safety:0,justice:-1,trust:-2},m:'Escalates tension.'},{t:'Walk away.',e:{safety:1,justice:-1,trust:-1},m:'Lost a lead.'}]},
+  {q:'End of shift report.',o:[{t:'Document every detail accurately.',e:{safety:1,justice:2,trust:1},m:'Solid report.'},{t:'Write the shortest possible report.',e:{safety:0,justice:-1,trust:0},m:'Missing details.'},{t:'Skip the report.',e:{safety:-1,justice:-2,trust:-1},m:'Not acceptable.'}]}]}],
+ ['Bus Driver Day','🚌','Train / Bus','Keep passengers safe and on schedule.',{stats:{punctual:5,safety:5,comfort:5},scenes:[
+  {q:'Heavy rain makes the road slippery.',o:[{t:'Slow down and keep a safe distance.',e:{punctual:-1,safety:2,comfort:2},m:'Safe driving.'},{t:'Keep full speed to stay on time.',e:{punctual:2,safety:-2,comfort:-2},m:'Risky.'},{t:'Stop the bus until rain ends.',e:{punctual:-2,safety:2,comfort:0},m:'Delayed but safe.'}]},
+  {q:'A passenger has no fare.',o:[{t:'Explain the policy politely.',e:{punctual:0,safety:1,comfort:1},m:'Calm and fair.'},{t:'Argue with them.',e:{punctual:-2,safety:-1,comfort:-2},m:'Disturbs the bus.'},{t:'Let them ride silently.',e:{punctual:0,safety:0,comfort:-1},m:'Unfair to others.'}]},
+  {q:'An elderly passenger needs help boarding.',o:[{t:'Wait and offer a hand.',e:{punctual:-1,safety:1,comfort:2},m:'Kind service.'},{t:'Close doors quickly.',e:{punctual:2,safety:-1,comfort:-2},m:'Unsafe.'},{t:'Ask another passenger to help.',e:{punctual:0,safety:0,comfort:0},m:'Shared help.'}]}]}],
+ ['Pilot Duty','✈️','Flight Simulator','Command decisions in the cockpit.',{stats:{safety:5,fuel:5,passengers:5},scenes:[
+  {q:'Weather ahead shows a storm cell.',o:[{t:'Route around the storm and inform ATC.',e:{safety:2,fuel:-1,passengers:1},m:'Good airmanship.'},{t:'Fly straight through.',e:{safety:-2,fuel:1,passengers:-2},m:'Turbulence risk.'},{t:'Turn back to origin.',e:{safety:2,fuel:-2,passengers:-1},m:'Safe but costly.'}]},
+  {q:'Fuel is lower than planned.',o:[{t:'Reduce speed and divert to nearest airport.',e:{safety:2,fuel:-1,passengers:0},m:'Prudent.'},{t:'Continue to destination and hope.',e:{safety:-2,fuel:-2,passengers:-1},m:'Dangerous.'},{t:'Ask for priority landing.',e:{safety:2,fuel:0,passengers:1},m:'Correct call.'}]},
+  {q:'A passenger feels unwell.',o:[{t:'Request medical assistance on landing.',e:{safety:2,fuel:0,passengers:2},m:'Proper care.'},{t:'Ignore until landing.',e:{safety:-1,fuel:0,passengers:-1},m:'Delayed help.'},{t:'Divert immediately.',e:{safety:1,fuel:-2,passengers:2},m:'Fast care, extra fuel.'}]}]}],
+ ['Captain at Sea','⚓','Boat Simulator','Command your vessel safely.',{stats:{safety:5,crew:5,cargo:5},scenes:[
+  {q:'Dark clouds gather on the horizon.',o:[{t:'Secure cargo and adjust course.',e:{safety:2,crew:1,cargo:1},m:'Prepared.'},{t:'Keep sailing to save time.',e:{safety:-2,crew:-1,cargo:-1},m:'Risky.'},{t:'Drop anchor in a sheltered bay.',e:{safety:2,crew:0,cargo:0},m:'Safe pause.'}]},
+  {q:'A crew member is injured on deck.',o:[{t:'Stop work, give first aid, radio for help.',e:{safety:2,crew:2,cargo:-1},m:'Crew first.'},{t:'Continue cargo work.',e:{safety:-1,crew:-2,cargo:1},m:'Neglect.'},{t:'Tell them to rest alone.',e:{safety:0,crew:-1,cargo:0},m:'Insufficient care.'}]},
+  {q:'Arriving at harbor in thick fog.',o:[{t:'Slow down and use radar and pilot guidance.',e:{safety:2,crew:1,cargo:0},m:'Safe entry.'},{t:'Rush in at full speed.',e:{safety:-2,crew:-1,cargo:-1},m:'Collision risk.'},{t:'Wait outside harbor until fog lifts.',e:{safety:2,crew:0,cargo:-1},m:'Patient.'}]}]}],
+ ['Fire Chief','🚒','Rescue / Fire Truck','Lead a station and manage calls.',{stats:{strategy:5,crew:5,budget:5},scenes:[
+  {q:'Two calls come in at once.',o:[{t:'Triage and dispatch both units with clear priorities.',e:{strategy:2,crew:1,budget:0},m:'Strong command.'},{t:'Send every truck to the louder call.',e:{strategy:-2,crew:0,budget:-1},m:'Poor triage.'},{t:'Wait for more information.',e:{strategy:0,crew:-1,budget:0},m:'Delay.'}]},
+  {q:'Equipment budget is tight.',o:[{t:'Replace worn gear first and train crews.',e:{strategy:2,crew:2,budget:-1},m:'Smart spending.'},{t:'Buy a flashy new truck.',e:{strategy:-1,crew:0,budget:-2},m:'Wrong priority.'},{t:'Cut all training.',e:{strategy:-1,crew:-2,budget:2},m:'Unsafe savings.'}]},
+  {q:'After a tough call, the crew is shaken.',o:[{t:'Hold a debrief and offer support.',e:{strategy:1,crew:2,budget:0},m:'Resilient team.'},{t:'Tell them to move on.',e:{strategy:0,crew:-2,budget:0},m:'Tension remains.'},{t:'Cancel all further shifts.',e:{strategy:-1,crew:1,budget:-2},m:'Coverage gap.'}]}]}],
+ ['Thief Mastermind','🦹','Police / Thief','Plan a heist without getting caught.',{stats:{loot:5,stealth:5,luck:5},scenes:[
+  {q:'The museum has one guard on shift.',o:[{t:'Study the patrol route first.',e:{loot:0,stealth:2,luck:0},m:'Preparation pays off.'},{t:'Rush in immediately.',e:{loot:1,stealth:-2,luck:-1},m:'Reckless.'},{t:'Abandon the plan.',e:{loot:-2,stealth:2,luck:0},m:'Safe, no loot.'}]},
+  {q:'A motion sensor blocks the display.',o:[{t:'Disable it from the maintenance panel.',e:{loot:1,stealth:2,luck:0},m:'Clean bypass.'},{t:'Smash the display and grab everything.',e:{loot:2,stealth:-2,luck:-2},m:'Loud alarm.'},{t:'Wait for the guard to pass and try later.',e:{loot:0,stealth:1,luck:1},m:'Patient.'}]},
+  {q:'Police sirens approach nearby.',o:[{t:'Slip out through the service exit.',e:{loot:1,stealth:2,luck:0},m:'Clean escape.'},{t:'Hide inside with the loot.',e:{loot:0,stealth:-1,luck:-1},m:'Risky.'},{t:'Drop the loot and run.',e:{loot:-2,stealth:1,luck:0},m:'Empty-handed.'}]}]}],
+],
+typing:[
+ ['Typing Speed Trainer: Pro','⌨️','Word / Quiz','Type words fast and build your WPM.',{words:['rocket','harbor','engine','rescue','puzzle','chess','victory','mission','planet','garden','market','driver','school','teacher','bomb','defuse'],time:30}],
+ ['Coding Words','💻','Word / Quiz','Type programming vocabulary.',{words:['function','variable','array','object','string','boolean','loop','class','return','async','import','export','debug','compile'],time:30}],
+ ['Vehicle Typing Sprint','🚗','Racing / Cars','Type driving and transport terms.',{words:['engine','brake','steering','clutch','highway','station','platform','harbor','runway','parking','throttle','pilot','captain','driver'],time:30}],
+ ['Rescue Typing Sprint','🚒','Rescue / Fire Truck','Type emergency response terms.',{words:['firefighter','ambulance','hydrant','smoke','ladder','rescue','medical','alarm','hose','helmet','evacuate','paramedic'],time:30}],
+ ['Space Typing Sprint','🚀','Flight Simulator','Type astronomy vocabulary.',{words:['orbit','planet','galaxy','comet','shuttle','rocket','meteor','asteroid','gravity','nebula','starship','cosmos'],time:30}],
+ ['Ocean Typing Sprint','🌊','Boat Simulator','Type maritime terms.',{words:['anchor','sailboat','harbor','current','crew','captain','vessel','compass','marina','tide','wharf','lighthouse'],time:30}],
+ ['School Typing Sprint','🏫','Life Simulators','Type classroom vocabulary.',{words:['student','teacher','homework','library','classroom','lesson','exam','pencil','chapter','notebook','science','history'],time:30}],
+ ['Music Words','🎸','Music / Band','Type music terms.',{words:['guitar','drums','bass','vocals','rhythm','melody','chord','tempo','stage','concert','encore','microphone'],time:30}],
+ ['Quick Sprint','⚡','Word / Quiz','Short 15-second typing burst.',{words:['fast','quick','dash','bolt','zip','rush','speed','flash','spark','jump'],time:15}],
+ ['Typing Marathon','🏅','Word / Quiz','60-second endurance typing.',{words:['journey','progress','practice','patience','focus','rhythm','balance','steady','destination','achieve','motion','skill'],time:60}],
+],
+};
+
+/* ================= 160 More Original Game Variants ================= */
+const ENGINE_VARIANTS_EXTRA = {
+sniper:[
+  ['Police Marksman Range','🎯','Police / Thief','Hit moving range targets before ammo runs out.',{icon:'🎯',bg:'#0d1a20',speed:70,ammo:12}],
+  ['Army Sniper Drill','🪖','Army / War','Track fast silhouettes across the desert range.',{icon:'🪖',bg:'#1c1a12',speed:95,ammo:14,size:20}],
+  ['Zombie Headshot Practice','🧟','FPS / Shooting','Pick off shambling targets from a safe post.',{icon:'🧟',bg:'#111a16',speed:55,ammo:15,size:26}],
+  ['Aliant Scope Trials','👽','FPS / Shooting','Lock onto evasive alien drones in orbit.',{icon:'👽',bg:'#0b0e22',speed:120,ammo:12,size:19}],
+  ['Space Station Targets','🛰️','Flight Simulator','Qualify on drifting orbital target drones.',{icon:'🛰️',bg:'#070d1c',speed:80,ammo:12,count:4}],
+  ['Carnival Shooting Gallery','🎪','Classic Arcade','Pop cardboard targets at the funfair booth.',{icon:'🎈',bg:'#1d1226',speed:60,ammo:15,size:28}],
+  ['Robo Target Range','🤖','FPS / Shooting','Calibrate aim against agile training bots.',{icon:'🤖',bg:'#0d1a26',speed:105,ammo:14,size:20}],
+  ['Pirate Cannon Practice','🏴‍☠️','Boat Simulator','Pick off floating barrel markers at sea.',{icon:'🛢️',bg:'#0b1c2b',speed:65,ammo:12,size:26}],
+  ['Wild West Quick Draw','🤠','Fighting','Sharpen your aim on fast tin can targets.',{icon:'🤠',bg:'#20170e',speed:115,ammo:12,size:18}],
+  ['Snowfield Biathlon Aim','⛷️','Sports / Arcade','Steady your breath and hit winter targets.',{icon:'🎿',bg:'#101c2a',speed:75,ammo:14,size:22}]
+],
+conveyor:[
+  ['Airport Baggage Sort','🧳','Simulators','Route luggage to the right baggage carousel.',{bins:[['🧳','Domestic'],['📦','Cargo'],['🎒','Lost & Found']],items:[['🧳',0],['📦',1],['🎒',2]],speed:120,rate:1.1,time:55}],
+  ['Pizza Topping Line','🍕','Life Simulators','Send toppings to the correct prep station.',{bins:[['🍅','Sauce'],['🧀','Cheese'],['🍄','Veggies']],items:[['🍅',0],['🧀',1],['🍄',2]],speed:115,rate:1.0,time:60}],
+  ['Recycling Plant Shift','♻️','Simulators','Sort recyclables before they hit the end of the belt.',{bins:[['🥤','Plastic'],['📰','Paper'],['🥫','Metal']],items:[['🥤',0],['📰',1],['🥫',2]],speed:130,rate:0.95,time:60}],
+  ['Post Office Parcels','📮','Simulators','Dispatch letters and boxes into the right bins.',{bins:[['✉️','Mail'],['📦','Parcels'],['📰','Print']],items:[['✉️',0],['📦',1],['📰',2]],speed:120,rate:1.1,time:55}],
+  ['Sushi Bar Conveyor','🍣','Life Simulators','Match plates to the correct counter station.',{bins:[['🍣','Rolls'],['🍤','Tempura'],['🍚','Rice']],items:[['🍣',0],['🍤',1],['🍚',2]],speed:135,rate:0.9,time:60}],
+  ['Hospital Lab Samples','🧪','Simulators','Route specimen tubes to the right analyzer.',{bins:[['🩸','Hematology'],['🧪','Chemistry'],['🔬','Micro']],items:[['🩸',0],['🧪',1],['🔬',2]],speed:110,rate:1.2,time:55}],
+  ['Warehouse Dispatch','📦','Strategy / Tycoon','Keep the shipping line moving without errors.',{bins:[['📦','Standard'],['🧊','Cold'],['⚠️','Fragile']],items:[['📦',0],['🧊',1],['⚠️',2]],speed:125,rate:1.0,time:60}],
+  ['Bakery Tray Line','🥐','Life Simulators','Sort pastries into their display cases.',{bins:[['🥐','Croissants'],['🍞','Bread'],['🧁','Cakes']],items:[['🥐',0],['🍞',1],['🧁',2]],speed:110,rate:1.05,time:60}],
+  ['Coffee Roastery','☕','Life Simulators','Send beans and cups to the right stations.',{bins:[['☕','Brew'],['🫘','Roast'],['🥛','Bar']],items:[['☕',0],['🫘',1],['🥛',2]],speed:120,rate:1.0,time:55}],
+  ['Factory Quality Check','⚙️','Building / Sandbox','Flag good parts and reject faulty ones.',{bins:[['✅','Pass'],['❌','Scrap'],['🔧','Repair']],items:[['✅',0],['❌',1],['🔧',2]],speed:130,rate:0.9,time:60}]
+],
+traffic:[
+  ['City Intersection Control','🚦','Racing / Cars','Alternate traffic lights without causing a pileup.',{icon:'🚗',rate:1.3,speed:105}],
+  ['Highway Merge Manager','🚙','Racing / Cars','Keep merging lanes flowing smoothly.',{icon:'🚙',rate:1.1,speed:115}],
+  ['Level Crossing Duty','🚆','Train / Bus','Let cars and trains pass safely in turn.',{icon:'🚆',rate:1.4,speed:95}],
+  ['School Zone Crossing','🚌','Train / Bus','Protect pupils crossing the busy avenue.',{icon:'🚌',rate:1.25,speed:90}],
+  ['Bridge One-Way Control','🚛','Simulators','Switch a narrow bridge between both directions.',{icon:'🚛',rate:1.0,speed:100}],
+  ['Harbor Channel Signals','⛴️','Boat Simulator','Alternate vessel traffic through the narrow channel.',{icon:'⛴️',rate:1.2,speed:80}],
+  ['Airport Runway Hold','✈️','Flight Simulator','Manage takeoffs and crossing service vehicles.',{icon:'✈️',rate:1.35,speed:120}],
+  ['Tunnel Traffic Marshal','🚕','Simulators','Keep the single-lane tunnel clear of crashes.',{icon:'🚕',rate:1.05,speed:110}],
+  ['Bus Depot Exit','🚍','Train / Bus','Dispatch buses onto the road without conflict.',{icon:'🚍',rate:1.2,speed:95}],
+  ['Emergency Corridor','🚑','Rescue / Fire Truck','Clear the way for ambulances and fire engines.',{icon:'🚑',rate:1.15,speed:125}]
+],
+dungeon:[
+  ['Crypt of Bones','🗝️','Classic Arcade','Collect relics and descend deeper into the crypt.',{size:11,foes:2,gems:4,icon:'🗡️',gem:'💎',foe:'💀',bg:'#120f1c',wallColor:'#332d4a',density:0.2}],
+  ['Castle Dungeon Run','🏰','Classic Arcade','Dodge guards and loot the castle vaults.',{size:11,foes:2,gems:5,icon:'🛡️',gem:'👑',foe:'👹',bg:'#101524',wallColor:'#3a4466',density:0.22}],
+  ['Ice Cavern Expedition','🧊','Simulators','Explore frozen tunnels for crystal caches.',{size:11,foes:1,gems:4,icon:'🧭',gem:'💠',foe:'🐺',bg:'#0b1726',wallColor:'#2d4f6b',density:0.18}],
+  ['Derelict Space Hulk','👽','FPS / Shooting','Salvage parts while avoiding rogue drones.',{size:12,foes:3,gems:5,icon:'👩‍🚀',gem:'🔋',foe:'🤖',bg:'#080d1c',wallColor:'#263a5c',density:0.2}],
+  ['Sunken Pyramid','🔺','Puzzle','Recover treasure from ancient stone halls.',{size:11,foes:2,gems:4,icon:'🧭',gem:'🪙',foe:'🦂',bg:'#1b160c',wallColor:'#5c492b',density:0.21}],
+  ['Whispering Forest','🌲','Classic Arcade','Gather fireflies and evade forest spirits.',{size:11,foes:2,gems:4,icon:'🏹',gem:'✨',foe:'👻',bg:'#0c1a14',wallColor:'#254732',density:0.19}],
+  ['Volcano Tunnels','🌋','Simulators','Cross obsidian passages for molten gems.',{size:11,foes:3,gems:4,icon:'🥾',gem:'🔥',foe:'🦇',bg:'#1e0f0e',wallColor:'#5c2c24',density:0.2}],
+  ['Sewer Maintenance','🚧','Rescue / Fire Truck','Navigate flooded drains and collect lost gear.',{size:10,foes:2,gems:3,icon:'🦺',gem:'🔧',foe:'🐀',bg:'#0d1618',wallColor:'#2e4144',density:0.18}],
+  ['Robot Repair Bay','🔧','Building / Sandbox','Collect spare chips before the sentries catch you.',{size:12,foes:3,gems:5,icon:'🧑‍🔧',gem:'⚙️',foe:'🛡️',bg:'#0c1424',wallColor:'#2d4266',density:0.22}],
+  ['Goblin Mine Escape','⛏️','Classic Arcade','Snatch gold nuggets and reach the shaft exit.',{size:11,foes:3,gems:5,icon:'⛏️',gem:'🪙',foe:'👺',bg:'#17120e',wallColor:'#4a3826',density:0.2}]
+],
+orbit:[
+  ['Lunar Orbital Survey','🌕','Flight Simulator','Scoop survey beacons in lunar gravity.',{radius:40,gravity:8500,icon:'🛰️',planet:'#8f9bb3',bg:'#070b18',stars:4}],
+  ['Mars Probe Path','🔴','Flight Simulator','Thread a probe past Mars and collect data packets.',{radius:46,gravity:9500,icon:'🚀',planet:'#c15a3c',bg:'#140b0c',stars:4}],
+  ['Saturn Ring Skim','🪐','Flight Simulator','Ride the ring gravity and gather ice samples.',{radius:52,gravity:10200,icon:'🛸',planet:'#d6b47a',bg:'#0b0e1e',stars:5}],
+  ['Deep Space Relay','📡','Flight Simulator','Align relay satellites across a gravity well.',{radius:38,gravity:7800,icon:'📡',planet:'#3d5ca8',bg:'#060a16',stars:4}],
+  ['Comet Chase','☄️','Flight Simulator','Match trajectories with drifting comet fragments.',{radius:34,gravity:6800,icon:'🚀',planet:'#57c7c9',bg:'#07141c',stars:5}],
+  ['Station Docking Orbit','🛰️','Flight Simulator','Circle the station while collecting docking markers.',{radius:44,gravity:9000,icon:'🛰️',planet:'#5a789e',bg:'#080e1c',stars:4}],
+  ['Asteroid Belt Sweep','🪨','Flight Simulator','Weave through asteroid gravity for ore samples.',{radius:36,gravity:7200,icon:'🚀',planet:'#7a6b5d',bg:'#0d0e14',stars:5}],
+  ['Solar Sail Drift','⛵','Flight Simulator','Harness stellar pull on a shining solar sail.',{radius:48,gravity:8200,icon:'⛵',planet:'#ffcc66',bg:'#140f08',stars:4}],
+  ['Neptune Deep Orbit','🔵','Flight Simulator','Navigate the blue giant gravity field.',{radius:50,gravity:9800,icon:'🛸',planet:'#3b6fd6',bg:'#060d1d',stars:5}],
+  ['Galaxy Hopper','🌌','Flight Simulator','Hop between star markers in a strange gravity well.',{radius:30,gravity:6000,icon:'🛸',planet:'#8b7bff',bg:'#0a071a',stars:6}]
+],
+pump:[
+  ['Water Works Piping','💧','Building / Sandbox','Rotate pipes to restore city water flow.',{n:5,fluid:'#6ee7ff'}],
+  ['Oil Refinery Lines','🛢️','Building / Sandbox','Connect crude intake to the storage tank.',{n:5,fluid:'#ffb85a'}],
+  ['Brewery Pipe Network','🍺','Building / Sandbox','Route the wort through the brew house pipes.',{n:5,fluid:'#ffcc66'}],
+  ['Chemical Lab Flow','🧪','Strategy / Tycoon','Link reagent lines without a single leak.',{n:5,fluid:'#57e389'}],
+  ['Farm Irrigation Grid','🌾','Simulators','Bring water from the pump to the fields.',{n:4,fluid:'#6ee7ff'}],
+  ['Gas Distribution Grid','🔥','Simulators','Connect the gas main to the district valve.',{n:5,fluid:'#ff9f68'}],
+  ['Sprinkler System Repair','🚒','Rescue / Fire Truck','Reconnect the fire sprinkler network.',{n:4,fluid:'#8fd8ff'}],
+  ['Aquarium Filtration','🐠','Simulators','Restore circulation through the aquarium.',{n:5,fluid:'#57d3e3'}],
+  ['Steam Heating Loop','♨️','Building / Sandbox','Run steam from the boiler to the radiators.',{n:5,fluid:'#ffd6a0'}],
+  ['Cargo Pneumatic Tubes','📦','Strategy / Tycoon','Link the dispatch tubes across the depot.',{n:6,fluid:'#c792ea'}]
+],
+castle:[
+  ['Catapult Siege','🏰','Army / War','Rain stones on fortress targets with wind drift.',{icon:'🎯',wind:8,gravity:420,rounds:10,targets:3}],
+  ['Trebuchet Trial','🪵','Army / War','Master arc and power with a heavy trebuchet.',{icon:'🎯',wind:4,gravity:390,rounds:12,targets:3}],
+  ['Cannon Fort Practice','💣','Army / War','Aim cannonballs across a blustery field.',{icon:'🎯',wind:-12,gravity:450,rounds:10,targets:4}],
+  ['Pirate Broadside','🏴‍☠️','Boat Simulator','Fire across rolling seas at floating targets.',{icon:'🛢️',wind:14,gravity:430,rounds:10,targets:3,bg:'#0b1c2b'}],
+  ['Snowball Fort','⛄','Sports / Arcade','Lob snowballs at the opposing snow fort.',{icon:'⛄',wind:-6,gravity:380,rounds:12,targets:3,bg:'#101d2c'}],
+  ['Asteroid Launch','☄️','Flight Simulator','Hurl rocks into orbital target clusters.',{icon:'🪐',wind:0,gravity:260,rounds:10,targets:3,bg:'#070b18'}],
+  ['Water Balloon Siege','🎈','Party / Social','Soak the target buckets from across the park.',{icon:'🪣',wind:6,gravity:400,rounds:12,targets:3}],
+  ['Dragon Fire Drill','🐉','Fighting','Loft fireballs into the knight training dummies.',{icon:'🛡️',wind:10,gravity:410,rounds:10,targets:3,bg:'#1a0e10'}],
+  ['Catapult Cup','🏆','Sports / Arcade','Compete for accuracy in a medieval throwing cup.',{icon:'🏆',wind:-8,gravity:440,rounds:12,targets:4}],
+  ['Fortress Breaker','🧱','Army / War','Knock down stacked wall targets with precision.',{icon:'🧱',wind:16,gravity:460,rounds:10,targets:4}]
+],
+whack:[
+  ['Mole Garden','🐹','Party / Social','Whack popping moles before they duck away.',{icon:'🐹',bad:'💣',n:3,pop:1.1,rate:0.58,time:30}],
+  ['Cyber Bug Squash','🐛','Classic Arcade','Zap glitchy bugs in the server garden.',{icon:'🐛',bad:'🧨',n:3,pop:0.85,rate:0.48,time:30,bg:'#0a1224'}],
+  ['Pop-Up Pirates','🏴‍☠️','Party / Social','Tap rising pirate icons without hitting bombs.',{icon:'🏴‍☠️',bad:'💣',n:3,pop:1.0,rate:0.55,time:30}],
+  ['Snowman Smash','⛄','Sports / Arcade','Bonk snowmen as they pop up in winter holes.',{icon:'⛄',bad:'🧊',n:3,pop:1.05,rate:0.56,time:30}],
+  ['Alien Pod Patrol','👽','FPS / Shooting','Squash alien scouts popping from underground pods.',{icon:'👽',bad:'☢️',n:3,pop:0.9,rate:0.5,time:30}],
+  ['Spark Safety Drill','⚡','Rescue / Fire Truck','Tap electrical sparks while avoiding live wires.',{icon:'⚡',bad:'💥',n:3,pop:0.95,rate:0.52,time:30}],
+  ['Bubble Wrap Rush','🫧','Party / Social','Pop every bubble that surfaces in time.',{icon:'🫧',bad:'',n:4,pop:0.8,rate:0.42,time:30,badRate:0}],
+  ['Robo Vermin Hunt','🤖','Building / Sandbox','Whack runaway maintenance bots.',{icon:'🤖',bad:'🔋',n:3,pop:0.9,rate:0.5,time:30}],
+  ['Ghost Hunt','👻','Classic Arcade','Tap apparitions as they appear in the graveyard.',{icon:'👻',bad:'🕯️',n:3,pop:1.1,rate:0.58,time:30}],
+  ['Duck Pond Reflex','🦆','Sports / Arcade','Tap popping ducks and steer clear of decoys.',{icon:'🦆',bad:'🐊',n:3,pop:1.0,rate:0.54,time:30}]
+],
+piano:[
+  ['Piano Tiles Practice','🎹','Music / Band','Tap falling notes on the four main keys.',{lanes:4,speed:155,beat:0.62,icons:['🎹','🎵','🎶','🎼'],colors:['#6ee7ff','#8b7bff','#57e389','#ffcc66']}],
+  ['Rock Guitar Riff','🎸','Music / Band','Hit power chords as they fall down the neck.',{lanes:4,speed:185,beat:0.55,icons:['🎸','🔥','🎵','⚡'],colors:['#ff6b8a','#ff9f68','#ffcc66','#6ee7ff']}],
+  ['Drum Machine Beat','🥁','Music / Band','Keep a steady four-lane drum pattern.',{lanes:4,speed:165,beat:0.5,icons:['🥁','💥','🥁','✨'],colors:['#ffcc66','#ff6b8a','#8b7bff','#57e389']}],
+  ['Jazz Keys Session','🎷','Music / Band','Play smooth four-key jazz runs.',{lanes:4,speed:140,beat:0.7,icons:['🎷','🎹','🎵','🎶'],colors:['#c792ea','#6ee7ff','#ffcc66','#57e389']}],
+  ['Synthwave Arpeggio','🌆','Music / Band','Ride neon notes in a retro synth sequence.',{lanes:4,speed:195,beat:0.48,icons:['💠','🎵','🌆','⚡'],colors:['#8b7bff','#ff6b8a','#6ee7ff','#ffcc66']}],
+  ['Classical Etude','🎼','Music / Band','Practice an elegant four-lane piano study.',{lanes:4,speed:135,beat:0.72,icons:['🎼','🎹','🎵','🎶'],colors:['#9fdcff','#c8d7f5','#8b7bff','#6ee7ff']}],
+  ['Band Rehearsal','🎤','Music / Band','Keep the whole band in sync on stage.',{lanes:5,speed:165,beat:0.58,icons:['🎸','🥁','🎹','🎤','🎷'],colors:['#6ee7ff','#8b7bff','#57e389','#ffcc66','#ff6b8a']}],
+  ['Choir Harmony','🎶','Music / Band','Hit vocal harmony notes in sequence.',{lanes:4,speed:130,beat:0.75,icons:['🎤','🎶','🎵','✨'],colors:['#c792ea','#9fdcff','#57e389','#ffcc66']}],
+  ['DJ Deck Mix','🎧','Music / Band','Drop beats across a five-lane mixer.',{lanes:5,speed:190,beat:0.5,icons:['🎧','🎵','🔥','💿','⚡'],colors:['#6ee7ff','#ff6b8a','#8b7bff','#57e389','#ffcc66']}],
+  ['Street Drums','🪘','Music / Band','Play a fast neighborhood percussion groove.',{lanes:4,speed:175,beat:0.52,icons:['🪘','🥁','💥','🎶'],colors:['#ff9f68','#ffcc66','#6ee7ff','#57e389']}]
+],
+recipe:[
+  ['Sandwich Shop Order','🥪','Life Simulators','Build a sandwich in the exact ticket order.',{steps:[['🍞','Bread'],['🧀','Cheese'],['🥬','Lettuce'],['🍅','Tomato']],time:22}],
+  ['Sushi Chef Platter','🍣','Life Simulators','Assemble rolls in the chef prescribed sequence.',{steps:[['🍚','Rice'],['🐟','Fish'],['🥑','Avocado'],['🍙','Roll']],time:20}],
+  ['Potion Lab Brew','🧪','Simulators','Add ingredients in the right magical order.',{steps:[['💧','Water'],['🌿','Herb'],['✨','Dust'],['🔥','Heat']],time:20}],
+  ['Auto Garage Service','🔧','Simulators','Follow the mechanical service checklist.',{steps:[['🔋','Battery'],['🛢️','Oil'],['🛞','Tires'],['✅','Check']],time:22}],
+  ['Tailor Shop Outfit','🧵','Life Simulators','Sew the garment steps in proper order.',{steps:[['🧵','Thread'],['✂️','Cut'],['🧥','Fit'],['🪡','Stitch']],time:22}],
+  ['Woodworking Bench','🪚','Building / Sandbox','Measure, cut, sand, and finish a wooden piece.',{steps:[['📏','Measure'],['🪚','Cut'],['🧽','Sand'],['🎨','Finish']],time:22}],
+  ['Florist Bouquet','💐','Life Simulators','Arrange stems in the customer requested order.',{steps:[['🌹','Roses'],['🌼','Daisies'],['🌿','Greenery'],['🎀','Ribbon']],time:20}],
+  ['Coffee Barista','☕','Life Simulators','Pull, steam, pour, and serve in sequence.',{steps:[['🫘','Beans'],['☕','Espresso'],['🥛','Milk'],['🍪','Cookie']],time:20}],
+  ['Pizza Kitchen Line','🍕','Life Simulators','Layer dough and toppings before the timer.',{steps:[['🫓','Dough'],['🍅','Sauce'],['🧀','Cheese'],['🍄','Toppings']],time:20}],
+  ['Robot Assembly Bay','🤖','Building / Sandbox','Install components in the right build order.',{steps:[['⚙️','Core'],['🔋','Power'],['🦾','Arms'],['📡','Sensor']],time:22}]
+],
+stock:[
+  ['Stock Market Floor','📈','Strategy / Tycoon','Trade shares and grow your portfolio.',{start:1000,vol:0.045,drift:0.002,item:'Shares',icon:'📈',time:60}],
+  ['Crypto Swing Trade','₿','Strategy / Tycoon','Ride volatile coin swings for profit.',{start:1000,vol:0.085,drift:0.003,item:'Coin',icon:'₿',color:'#ffcc66',time:60}],
+  ['Grain Market Exchange','🌾','Strategy / Tycoon','Buy and sell grain through the harvest season.',{start:1000,vol:0.035,drift:0.001,item:'Grain',icon:'🌾',color:'#57e389',time:60}],
+  ['Fish Auction Trading','🐟','Strategy / Tycoon','Bid low and sell high as catch prices shift.',{start:800,vol:0.06,drift:0.001,item:'Catch',icon:'🐟',color:'#6ee7ff',time:60}],
+  ['Art Auction Flips','🖼️','Strategy / Tycoon','Spot undervalued paintings and flip them.',{start:1200,vol:0.05,drift:0.002,item:'Art',icon:'🖼️',color:'#c792ea',time:60}],
+  ['Car Dealership Lot','🚗','Strategy / Tycoon','Time your inventory buys and sales.',{start:1200,vol:0.04,drift:0.002,item:'Cars',icon:'🚗',color:'#8b7bff',time:60}],
+  ['Concert Ticket Market','🎟️','Strategy / Tycoon','Trade tickets as demand surges and dips.',{start:900,vol:0.075,drift:0.003,item:'Tickets',icon:'🎟️',color:'#ff6b8a',time:60}],
+  ['Real Estate Flips','🏠','Strategy / Tycoon','Buy low, renovate, and sell at the peak.',{start:1500,vol:0.03,drift:0.002,item:'Property',icon:'🏠',color:'#6ee7ff',time:60}],
+  ['Commodities Desk','🛢️','Strategy / Tycoon','Speculate on fuel and metal price swings.',{start:1000,vol:0.055,drift:0.001,item:'Barrels',icon:'🛢️',color:'#ff9f68',time:60}],
+  ['Vintage Shop Finds','📻','Strategy / Tycoon','Hunt for undervalued retro treasures.',{start:900,vol:0.06,drift:0.004,item:'Antiques',icon:'📻',color:'#ffcc66',time:60}]
+],
+patrol:[
+  ['Museum Security Watch','🖼️','Police / Thief','Dispatch alerts from gallery cameras.',{good:'👤',alert:'🕵️',feeds:4,alertRate:0.45,time:40}],
+  ['Airport Screening Desk','🛃','Police / Thief','Spot suspicious activity at checkpoint monitors.',{good:'🧳',alert:'⚠️',feeds:4,alertRate:0.5,time:40}],
+  ['Night Watch Patrol','🌙','Police / Thief','Monitor building feeds after hours.',{good:'🐈',alert:'🚨',feeds:4,alertRate:0.4,time:40}],
+  ['Mall Security Hub','🛍️','Police / Thief','Keep an eye on busy shopping cameras.',{good:'🛒',alert:'🕵️',feeds:4,alertRate:0.42,time:40}],
+  ['Prison Block Monitor','🔒','Police / Thief','Watch cellblock feeds for incidents.',{good:'👮',alert:'🚨',feeds:4,alertRate:0.45,time:40}],
+  ['Subway Platform Cams','🚇','Train / Bus','Scan station feeds for unsafe events.',{good:'🚉',alert:'⚠️',feeds:4,alertRate:0.45,time:40}],
+  ['Hospital Corridor Watch','🏥','Rescue / Fire Truck','Monitor wards for urgent alerts.',{good:'🧑‍⚕️',alert:'🚨',feeds:4,alertRate:0.48,time:40}],
+  ['Harbor Docks CCTV','⚓','Boat Simulator','Watch piers for smugglers and hazards.',{good:'⛴️',alert:'🕵️',feeds:4,alertRate:0.42,time:40}],
+  ['Campus Safety Desk','🎓','Life Simulators','Keep watch over school corridor monitors.',{good:'🎒',alert:'⚠️',feeds:4,alertRate:0.4,time:40}],
+  ['Zoo Keeper Monitors','🦁','Simulators','Watch habitats for escaped or distressed animals.',{good:'🦓',alert:'🚨',feeds:4,alertRate:0.45,time:40}]
+],
+route:[
+  ['Harbor Pilot Route','⛴️','Boat Simulator','Plot a safe channel through the rocks.',{n:8,density:0.18,startIcon:'⚓',goalIcon:'🏁',color:'#6ee7ff'}],
+  ['Subway Map Planner','🚇','Train / Bus','Draw a clear line between two stations.',{n:8,density:0.2,startIcon:'🚉',goalIcon:'🚆',color:'#57e389'}],
+  ['Courier Street Route','🛵','Racing / Cars','Find a path through blocked city streets.',{n:8,density:0.22,startIcon:'📦',goalIcon:'🏠',color:'#ffcc66'}],
+  ['Pipeline Route Plan','🛢️','Building / Sandbox','Connect the refinery intake to the depot.',{n:8,density:0.19,startIcon:'💧',goalIcon:'🛢️',color:'#6ee7ff'}],
+  ['Hiking Trail Map','🥾','Simulators','Trace a trail around steep cliffs.',{n:8,density:0.2,startIcon:'🚩',goalIcon:'⛰️',color:'#57e389'}],
+  ['Fire Hose Path','🚒','Rescue / Fire Truck','Route the hose around debris to the hydrant.',{n:8,density:0.21,startIcon:'🚒',goalIcon:'💧',color:'#ff6b8a'}],
+  ['Rescue Team Path','🚑','Rescue / Fire Truck','Find a clear route to the rescue point.',{n:8,density:0.18,startIcon:'🚑',goalIcon:'🆘',color:'#ffcc66'}],
+  ['Rail Track Layout','🛤️','Train / Bus','Lay a track between yard and terminal.',{n:9,density:0.2,startIcon:'🚂',goalIcon:'🏁',color:'#9fdcff'}],
+  ['Cable Car Line','🚡','Train / Bus','Sketch a cable route avoiding towers.',{n:8,density:0.19,startIcon:'🚡',goalIcon:'🏔️',color:'#8b7bff'}],
+  ['Robot Warehouse Path','🤖','Strategy / Tycoon','Guide the bot around storage racks.',{n:9,density:0.22,startIcon:'🤖',goalIcon:'📦',color:'#c792ea'}]
+],
+tower:[
+  ['Jenga Balance Drop','🪵','Party / Social','Stack swaying timber blocks as high as you can.',{width:130,speed:110,tol:16,color:'#e0b97a',color2:'#c89b5a'}],
+  ['Skyscraper Crane Stack','🏗️','Building / Sandbox','Drop steel beams into a rising tower.',{width:120,speed:125,tol:14,color:'#6ee7ff',color2:'#5a78c9'}],
+  [' Brick Chimney Build','🧱','Building / Sandbox','Keep every brick course aligned.',{width:135,speed:95,tol:17,color:'#d47a5a',color2:'#b45b40'}],
+  ['Cargo Container Stack','📦','Strategy / Tycoon','Balance shipping containers on the dock.',{width:125,speed:115,tol:15,color:'#ffcc66',color2:'#57e389'}],
+  ['Ice Tower Challenge','🧊','Puzzle','Stack slippery frozen blocks carefully.',{width:125,speed:140,tol:14,color:'#8fd8ff',color2:'#6ee7ff'}],
+  ['Card House Balance','🃏','Party / Social','Build a delicate tower of playing cards.',{width:110,speed:130,tol:12,color:'#f2e8d5',color2:'#ff6b8a'}],
+  ['Timber Log Stack','🪵','Simulators','Drop logs cleanly onto the lumber pile.',{width:130,speed:100,tol:16,color:'#b98552',color2:'#8c5f38'}],
+  ['Block Bridge Piers','🌉','Building / Sandbox','Raise balanced piers for a new bridge.',{width:120,speed:105,tol:15,color:'#9fb0d6',color2:'#6ee7ff'}],
+  ['Space Station Modules','🛰️','Flight Simulator','Dock orbital modules without toppling the station.',{width:118,speed:135,tol:13,color:'#8b7bff',color2:'#6ee7ff'}],
+  ['Cake Layer Tower','🎂','Life Simulators','Stack celebration cake tiers perfectly.',{width:135,speed:90,tol:17,color:'#ff9fbf',color2:'#fff0c2'}]
+],
+tactics:[
+  ["Knight's Tour Quest",'♞','Chess / Board','Hop your knight across the board to grab every star.',{piece:'♞',n:6,moves:12,obs:3}],
+  ['Rook Raid Puzzle','♜','Chess / Board','Sweep straight lines to collect all stars.',{piece:'♜',n:6,moves:10,obs:5}],
+  ['Bishop Diagonal Run','♝','Chess / Board','Use diagonal moves to clear the star board.',{piece:'♝',n:6,moves:11,obs:3}],
+  ['Queen Control Board','♛','Chess / Board','Command every direction in limited moves.',{piece:'♛',n:6,moves:9,obs:5}],
+  ['King Escape Trial','♚','Chess / Board','Step carefully around obstacles to gather stars.',{piece:'♚',n:6,moves:16,obs:4}],
+  ['Castle Defense Tactics','🏰','Chess / Board','Maneuver your rook around the fortress blocks.',{piece:'♜',n:7,moves:12,obs:7}],
+  ['Pawn March Puzzle','♟️','Chess / Board','Advance one step at a time to collect every star.',{piece:'♟️',n:5,moves:18,obs:2}],
+  ['Royal Star Hunt','👑','Chess / Board','Hunt stars on a compact royal board.',{piece:'♛',n:5,moves:10,obs:3}],
+  ['Knight Maze','♞','Puzzle','Navigate narrow gaps with L-shaped leaps.',{piece:'♞',n:7,moves:14,obs:8}],
+  ['Grandmaster Sprint','♜','Chess / Board','Plan efficient straight-line routes for maximum stars.',{piece:'♜',n:7,moves:10,obs:6}]
+],
+signal:[
+  ['Radio Dial Tuning','📻','Simulators','Match the hidden frequency and lock the broadcast.',{range:100,tol:3.5,rounds:8,color:'#6ee7ff'}],
+  ['Radio Telescope Array','🔭','Flight Simulator','Align deep-space signals by tuning the receiver.',{range:120,tol:3,rounds:8,color:'#8b7bff'}],
+  ['Submarine Sonar Match','📡','Boat Simulator','Tune sonar pings until the waves align.',{range:100,tol:4,rounds:8,color:'#57e389'}],
+  ['Airport Beacon Lock','✈️','Flight Simulator','Find the runway beacon frequency in the static.',{range:110,tol:3.5,rounds:8,color:'#ffcc66'}],
+  ['Weather Station Scan','🌦️','Simulators','Lock onto weather balloon telemetry.',{range:100,tol:4,rounds:8,color:'#9fdcff'}],
+  ['Amateur Radio Hunt','🎙️','Party / Social','Sweep the bands to catch hidden callsigns.',{range:140,tol:4,rounds:10,color:'#ff9f68'}],
+  ['Lighthouse Signal','🗼','Boat Simulator','Match the coastal lamp pulse for safe passage.',{range:90,tol:3,rounds:8,color:'#ffcc66'}],
+  ['Deep Space Comms','🛸','Flight Simulator','Tune a distant probe through cosmic noise.',{range:130,tol:2.8,rounds:10,color:'#c792ea'}],
+  ['Police Scanner Sweep','🚓','Police / Thief','Lock dispatch frequencies to catch the signal.',{range:120,tol:3.5,rounds:8,color:'#6ee7ff'}],
+  ['Bird Call Recorder','🦜','Simulators','Match rare bird calls on your field recorder.',{range:100,tol:3.5,rounds:8,color:'#57e389'}]
+]
+};
+
+/* ================= 200 More Original Game Variants ================= */
+const ENGINE_VARIANTS_MORE = {
+laser:[
+  ['Prism Lab Beam','🔦','Puzzle','Rotate mirrors to guide the lab laser into the sensor.',{n:6,bg:'#0a1122',beam:'#ff6b8a',mirror:'#9fdcff'}],
+  ['Mirror Maze','🪞','Puzzle','Bounce a light beam through a hall of mirrors.',{n:7,bg:'#0d0e20',beam:'#6ee7ff',mirror:'#e8eefc'}],
+  ['Space Laser Relay','🛰️','Flight Simulator','Link an orbital emitter to its receiver with reflectors.',{n:6,bg:'#070b18',beam:'#8b7bff',mirror:'#9fdcff'}],
+  ['Submarine Light Link','📡','Boat Simulator','Route a sonar light beam through the deep.',{n:6,bg:'#071724',beam:'#57e389',mirror:'#8fd8ff'}],
+  ['Lighthouse Reflector','🗼','Boat Simulator','Aim the coastal beam through mirror arrays.',{n:5,bg:'#0b1522',beam:'#ffcc66',mirror:'#fff0c2'}],
+  ['Cyber Optics Trial','💻','FPS / Shooting','Solve neon reflector circuits in a secure vault.',{n:7,bg:'#0a0a1c',beam:'#ff6b8a',mirror:'#6ee7ff'}],
+  ['Crystal Beam Puzzle','💎','Puzzle','Thread light through crystalline mirror tiles.',{n:6,bg:'#0d0d24',beam:'#c792ea',mirror:'#8fd8ff'}],
+  ['Museum Security Laser','🖼️','Police / Thief','Redirect the gallery alarm beam to its detector.',{n:6,bg:'#111322',beam:'#ff6b8a',mirror:'#ffcc66'}],
+  ['Factory Sensor Line','⚙️','Building / Sandbox','Guide an inspection laser across the assembly floor.',{n:7,bg:'#101622',beam:'#ff9f68',mirror:'#9fb0d6'}],
+  ['Alien Gate Beam','👽','FPS / Shooting','Align reflectors to power an alien portal.',{n:7,bg:'#081410',beam:'#57e389',mirror:'#c792ea'}]
+],
+flood:[
+  ['Color Territory','🎨','Puzzle','Capture the entire grid in as few color moves as possible.',{n:8,colors:5,maxMoves:22}],
+  ['Paint Banner','🖌️','Puzzle','Flood the banner with one uniform paint color.',{n:8,colors:4,maxMoves:20,palette:['#ff6b8a','#ffcc66','#57e389','#6ee7ff']}],
+  ['Ocean Capture','🌊','Boat Simulator','Spread your fleet color across the sea map.',{n:9,colors:5,maxMoves:24,palette:['#2f9fd6','#6ee7ff','#57e389','#ffcc66','#8b7bff']}],
+  ['Patchwork Quilt','🧵','Life Simulators','Claim every patch of the quilt for one thread.',{n:8,colors:6,maxMoves:24}],
+  ['Kingdom Expansion','🏰','Strategy / Tycoon','Unify the map under one royal banner.',{n:9,colors:5,maxMoves:24}],
+  ['Tile Takeover','🧩','Classic Arcade','Convert neighboring tiles to your color.',{n:7,colors:4,maxMoves:18}],
+  ['Rainbow Island','🏝️','Party / Social','Turn the whole island a single bright shade.',{n:8,colors:6,maxMoves:24}],
+  ['Stained Glass Grid','⛪','Puzzle','Unify the colored glass panes before moves run out.',{n:8,colors:5,maxMoves:22}],
+  ['Flag Conquest','🚩','Strategy / Tycoon','Expand your territory across the tactical grid.',{n:9,colors:6,maxMoves:26}],
+  ['Market District Colors','🏪','Simulators','Repaint the district into one coordinated scheme.',{n:7,colors:4,maxMoves:20}]
+],
+sokoban:[
+  ['Warehouse Crates','📦','Strategy / Tycoon','Push crates onto every loading mark.',{crate:'📦',worker:'🧑‍🏭',bg:'#0a1224'}],
+  ['Dockyard Cargo','⚓','Boat Simulator','Shuffle harbor cargo into the marked bays.',{crate:'🛢️',worker:'🧑‍✈️',bg:'#0a1626',wall:'#2e4a68'}],
+  ['Mars Supply Depot','🚀','Flight Simulator','Move supply pods into the colony slots.',{crate:'📦',worker:'👩‍🚀',bg:'#170d0c',wall:'#6b4234'}],
+  ['Toy Box Tidy','🧸','Party / Social','Push toy blocks into their storage spots.',{crate:'🧱',worker:'🧒',bg:'#151026',wall:'#4b3a6e'}],
+  ['Post Office Sorting','📮','Simulators','Slide mail carts onto the dispatch marks.',{crate:'📦',worker:'🧑‍✈️',bg:'#101826',wall:'#3a5478'}],
+  ['Mine Cart Shifts','⛏️','Simulators','Push ore carts to the mine exits.',{crate:'🪨',worker:'👷',bg:'#17120e',wall:'#5c452e'}],
+  ['Library Book Move','📚','Life Simulators','Return heavy book crates to their shelves.',{crate:'📚',worker:'🧑‍🏫',bg:'#14111f',wall:'#4a3e5e'}],
+  ['Hospital Supply Room','🏥','Simulators','Position medical crates in the marked bays.',{crate:'🧰',worker:'🧑‍⚕️',bg:'#0c1822',wall:'#32586b'}],
+  ['Space Cargo Bay','🛰️','Flight Simulator','Clean up the orbital storage deck.',{crate:'🛢️',worker:'🤖',bg:'#080e1c',wall:'#2f4572'}],
+  ['Garage Parts Puzzle','🔧','Building / Sandbox','Roll toolboxes into their service bays.',{crate:'🧰',worker:'🧑‍🔧',bg:'#101520',wall:'#3c4a60'}]
+],
+tetris:[
+  ['Neon Block Drop','🟦','Classic Arcade','Clear glowing lines in a neon well.',{colors:['#6ee7ff','#ff6b8a','#8b7bff','#57e389','#ffcc66','#ff9f68','#9fdcff'],bg:'#0a1020'}],
+  ['Space Freighter Stack','🚀','Flight Simulator','Pack cargo modules neatly in the hold.',{colors:['#8b7bff','#6ee7ff','#c8d7f5','#ff9f68','#57e389','#ffcc66','#ff6b8a'],bg:'#070b18'}],
+  ['Retro Brick Fall','🟩','Classic Arcade','Classic falling-block line clearing.',{colors:['#57e389','#ffcc66','#ff6b8a','#6ee7ff','#8b7bff','#ff9f68','#9fb0d6'],bg:'#0d1220'}],
+  ['Crystal Line Clear','💎','Puzzle','Fit gemstone blocks into complete rows.',{colors:['#8fd8ff','#c792ea','#6ee7ff','#57e389','#ff9fbf','#ffcc66','#9fdcff'],bg:'#0b0e20'}],
+  ['Factory Crate Stack','🏭','Building / Sandbox','Stack production crates without gaps.',{colors:['#ff9f68','#ffcc66','#9fb0d6','#57e389','#6ee7ff','#ff6b8a','#8b7bff'],bg:'#12141c'}],
+  ['Candy Block Cascade','🍬','Party / Social','Drop sweet blocks and clear candy rows.',{colors:['#ff9fbf','#ffcc66','#8fd8ff','#b7f08a','#c792ea','#ff9f68','#f2e8d5'],bg:'#160f1f'}],
+  ['Pixel Puzzle Fall','👾','Classic Arcade','Retro pixel shapes rain into the grid.',{colors:['#6ee7ff','#57e389','#ffcc66','#ff6b8a','#8b7bff','#ff9f68','#9fdcff'],bg:'#080d18'}],
+  ['Ocean Container Stack','📦','Boat Simulator','Balance shipping containers on deck.',{colors:['#57e389','#ff9f68','#6ee7ff','#ffcc66','#ff6b8a','#8b7bff','#9fb0d6'],bg:'#081522'}],
+  ['Arcade Tile Stack','🕹️','Classic Arcade','Chase a high score in the arcade well.',{colors:['#ff6b8a','#6ee7ff','#ffcc66','#8b7bff','#57e389','#ff9f68','#c792ea'],bg:'#0c0b1c'}],
+  ['Starship Cargo Fit','🛸','Flight Simulator','Pack starship freight into tidy rows.',{colors:['#9fdcff','#8b7bff','#6ee7ff','#ffcc66','#57e389','#ff6b8a','#c792ea'],bg:'#070d1c'}]
+],
+blackjack:[
+  ['Vegas Blackjack','♠️','Party / Social','Beat the dealer at the neon casino table.',{chips:200,bet:20}],
+  ['Riverboat 21','🃏','Party / Social','Play twenty-one aboard a river steamboat.',{chips:250,bet:25}],
+  ['Royal Casino Table','👑','Party / Social','High-stakes cards in an elegant hall.',{chips:300,bet:30}],
+  ['Pirate Card Duel','🏴‍☠️','Party / Social','Win pieces of eight from the crew.',{chips:180,bet:15}],
+  ['Space Station 21','🛸','Flight Simulator','Take on the station AI at the zero-g card table.',{chips:220,bet:20}],
+  ['Western Saloon Cards','🤠','Fighting','Test your nerve at the frontier table.',{chips:200,bet:20}],
+  ['Cruise Ship Blackjack','🚢','Boat Simulator','Play cards while crossing open waters.',{chips:250,bet:25}],
+  ['Underground Card Club','🕵️','Police / Thief','Bluff your way through a back-room game.',{chips:200,bet:20}],
+  ['Neon Strip 21','🌃','Party / Social','Hit the bright lights of the city tables.',{chips:300,bet:35}],
+  ['High Roller Table','💎','Strategy / Tycoon','Manage your chips wisely against the house.',{chips:400,bet:50}]
+],
+solitaire:[
+  ['Golf Card Clear','⛳','Party / Social','Clear the tableau by stepping one rank at a time.',{cols:7,rows:4,wrap:false}],
+  ['Desert Solitaire','🌵','Party / Social','Work through a sunny desert card table.',{cols:7,rows:4,wrap:true}],
+  ['Cabin Card Table','🪵','Life Simulators','A quiet fire-side game of patience.',{cols:6,rows:4,wrap:false}],
+  ['Library Patience','📚','Life Simulators','Sort every card in the reading room.',{cols:7,rows:4,wrap:true}],
+  ['Train Journey Cards','🚂','Train / Bus','Pass the time with a carriage card game.',{cols:6,rows:4,wrap:false}],
+  ['Cruise Deck Solitaire','⛴️','Boat Simulator','Play patience on the sunlit deck.',{cols:7,rows:4,wrap:true}],
+  ['Castle Card Room','🏰','Classic Arcade','Clear the royal solitaire tableau.',{cols:7,rows:5,wrap:false}],
+  ['Quiet Sunday Cards','☕','Life Simulators','Relaxing low-pressure card clearing.',{cols:5,rows:4,wrap:true}],
+  ['Campfire Card Game','🔥','Party / Social','Keep the cards moving by the fire.',{cols:6,rows:4,wrap:true}],
+  ['Airport Lounge Cards','✈️','Flight Simulator','Pass the layover with one more hand.',{cols:7,rows:4,wrap:false}]
+],
+domino:[
+  ['Domino Chain','🀄','Party / Social','Match tile ends to build a long chain.',{}],
+  ['Tile Match Line','🔢','Puzzle','Extend the numbered chain without a break.',{}],
+  ['Parlor Dominoes','🛋️','Party / Social','Classic parlor tile matching.',{}],
+  ['Beachfront Tiles','🏖️','Party / Social','Lay dominoes on a sunlit boardwalk.',{}],
+  ['Train Car Domino','🚂','Train / Bus','Link numbered rail cars end to end.',{}],
+  ['Wooden Tile Run','🪵','Classic Arcade','Build a long wooden domino run.',{}],
+  ['Museum Domino Hall','🏛️','Puzzle','Arrange exhibit tiles by matching numbers.',{}],
+  ['Cruise Domino Club','🚢','Boat Simulator','Join the evening domino table at sea.',{}],
+  ['Family Domino Night','🏠','Party / Social','A friendly chain-building challenge.',{}],
+  ['Grand Domino Chain','🏆','Strategy / Tycoon','Aim for the longest possible continuous chain.',{}]
+],
+wordsearch:[
+  ['Vehicle Word Hunt','🚗','Word / Quiz','Find hidden transport words in the letter grid.',{n:10,words:['TRAIN','BUS','BOAT','PLANE','CAR','TRUCK','TAXI','METRO']}],
+  ['Rescue Word Search','🚒','Rescue / Fire Truck','Locate emergency response terms.',{n:10,words:['FIRE','RESCUE','HOSE','LADDER','ALARM','AMBULANCE','HELMET']}],
+  ['Ocean Word Grid','🌊','Boat Simulator','Search for nautical words in all directions.',{n:10,words:['HARBOR','SAIL','ANCHOR','WAVE','CREW','DOCK','TIDE']}],
+  ['Space Word Find','🚀','Flight Simulator','Uncover astronomy terms hidden in the stars.',{n:10,words:['ROCKET','ORBIT','PLANET','COMET','GALAXY','MOON','STAR']}],
+  ['School Word Search','🎒','Life Simulators','Find classroom vocabulary in the grid.',{n:10,words:['STUDENT','TEACHER','BOOK','PENCIL','EXAM','LIBRARY','LESSON']}],
+  ['Animal Word Hunt','🦁','Word / Quiz','Spot hidden wildlife names.',{n:10,words:['LION','TIGER','WHALE','EAGLE','ZEBRA','SHARK','PANDA']}],
+  ['Music Word Grid','🎸','Music / Band','Find instruments and rhythm terms.',{n:10,words:['GUITAR','DRUMS','PIANO','TEMPO','MELODY','CHORD','BASS']}],
+  ['Cooking Word Find','🍳','Life Simulators','Search for kitchen and recipe words.',{n:10,words:['BAKE','CHEF','SOUP','BREAD','SPICE','OVEN','TASTE']}],
+  ['City Word Search','🏙️','Simulators','Locate urban landmarks and street terms.',{n:10,words:['BRIDGE','STATION','MARKET','TOWER','PARK','HOTEL','STREET']}],
+  ['Weather Word Hunt','🌦️','Word / Quiz','Find forecast words across the grid.',{n:10,words:['RAIN','SNOW','WIND','STORM','CLOUD','SUN','FOG']}]
+],
+cipher:[
+  ['Caesar Code Breaker','🔐','Puzzle','Shift the alphabet to reveal the secret phrase.',{phrases:['THE EARLY BIRD CATCHES THE WORM','PRACTICE MAKES PERFECT','KEEP YOUR EYES ON THE ROAD']}],
+  ['Spy Message Decode','🕵️','Police / Thief','Unscramble intercepted agent messages.',{phrases:['MEET AT THE HARBOR AT NOON','THE BLUE VAN IS THE DECOY','TRUST THE NIGHT WATCH']}],
+  ['Pirate Secret Note','🏴‍☠️','Boat Simulator','Decode a buccaneer treasure clue.',{phrases:['X MARKS THE HIDDEN COVE','FOLLOW THE NORTH STAR','GOLD LIES BENEATH THE PALM']}],
+  ['Robot Cipher','🤖','FPS / Shooting','Translate machine messages to stop the uprising.',{phrases:['SYSTEM OVERLOAD IN SECTOR SEVEN','REBOOT THE MAIN CORE','EVACUATE THE REACTOR ROOM']}],
+  ['Ancient Scroll Decode','📜','Puzzle','Decipher messages from an old archive.',{phrases:['WISDOM GROWS WITH EVERY QUESTION','THE ARCHIVE HOLDS THE KEY','BUILD BRIDGES NOT WALLS']}],
+  ['Radio Codebook','📻','Simulators','Decode short-wave transmissions.',{phrases:['SIGNAL CLEAR AT MIDNIGHT','STORM APPROACHING FROM THE WEST','HOLD POSITION UNTIL DAWN']}],
+  ['Detective Clue Cipher','🔎','Police / Thief','Crack the coded note left at the scene.',{phrases:['THE BUTLER WAS IN THE LIBRARY','CHECK THE TRAIN TIMETABLE','LOOK BEHIND THE PAINTING']}],
+  ['Space Signal Decode','🛸','Flight Simulator','Translate an alien broadcast.',{phrases:['WE COME IN PEACE','THE THIRD MOON IS A GATE','SEND THE COORDINATES']}],
+  ['Treasure Map Code','🗺️','Classic Arcade','Decode the hidden directions left by the mapmaker.',{phrases:['WALK TEN PACES NORTH','CROSS THE OLD STONE BRIDGE','DIG BESIDE THE OAK TREE']}],
+  ['School Secret Code','🎒','Word / Quiz','Solve class puzzle phrases.',{phrases:['READ EVERY CHAPTER TONIGHT','BRING YOUR SCIENCE PROJECT','THE EXAM IS ON FRIDAY']}]
+],
+balance:[
+  ['Market Weight Scale','⚖️','Simulators','Match the merchant target weight exactly.',{weights:[3,5,7,9,12,15,20,25]}],
+  ['Cargo Load Balance','📦','Strategy / Tycoon','Balance freight crates on the scale.',{weights:[4,6,8,10,14,18,22,30]}],
+  ['Bridge Weight Puzzle','🌉','Building / Sandbox','Find weights that keep the bridge level.',{weights:[2,5,8,11,13,17,21]}],
+  ['Kitchen Recipe Scale','🍲','Life Simulators','Measure ingredients to the target mass.',{weights:[1,2,3,5,8,10,15,20]}],
+  ['Lab Mass Balance','🧪','Simulators','Hit the exact gram target in the lab.',{weights:[2,3,5,7,11,13,17,19]}],
+  ['Farmer Grain Weigh','🌾','Simulators','Balance sacks of grain for market.',{weights:[5,10,15,20,25,30,40]}],
+  ['Pharmacy Dose Scale','💊','Simulators','Measure precise doses on the pharmacy scale.',{weights:[1,2,4,5,8,10,12,15]}],
+  ['Crane Load Balance','🏗️','Building / Sandbox','Distribute weights for a safe lift.',{weights:[6,9,12,15,18,24,30]}],
+  ['Treasure Scale','💰','Puzzle','Balance gold bars to open the vault.',{weights:[3,4,7,10,12,16,21,28]}],
+  ['Postal Weight Desk','📮','Simulators','Match parcel weights for dispatch.',{weights:[2,4,6,9,11,14,19,24]}]
+],
+clock:[
+  ['Train Timetable Clock','🚆','Train / Bus','Set the station clock to match departures.',{step:5}],
+  ['Doctor Appointment Desk','🩺','Simulators','Set appointment times for the clinic.',{step:5}],
+  ['School Bell Schedule','🔔','Life Simulators','Ring the school bell at the right hour.',{step:5}],
+  ['Airport Gate Clock','✈️','Flight Simulator','Adjust gate clocks for boarding calls.',{step:5}],
+  ['Bakery Opening Time','🥐','Life Simulators','Set the bakery clock before opening.',{step:15}],
+  ['Bus Departure Clock','🚌','Train / Bus','Match each bus timetable slot.',{step:5}],
+  ['Lighthouse Watch Clock','🗼','Boat Simulator','Keep watch schedules accurate at sea.',{step:10}],
+  ['Farm Milking Time','🐄','Simulators','Set the daily farm chore clock.',{step:15}],
+  ['Theater Curtain Clock','🎭','Party / Social','Cue the curtain at the exact time.',{step:5}],
+  ['Satellite Launch Clock','🛰️','Flight Simulator','Set the countdown clock for launch windows.',{step:1}]
+],
+elevator:[
+  ['Office Tower Lift','🏢','Simulators','Carry commuters between office floors.',{floors:6,rate:3.2,time:60}],
+  ['Hotel Elevator Shift','🛎️','Life Simulators','Deliver guests to their hotel rooms.',{floors:7,rate:3.0,time:65}],
+  ['Hospital Floor Dispatch','🏥','Simulators','Move staff and patients between wards.',{floors:6,rate:2.6,time:60}],
+  ['Apartment Lift Duty','🏠','Life Simulators','Keep residents moving smoothly.',{floors:5,rate:3.4,time:55}],
+  ['Mall Lift Dispatch','🛍️','Simulators','Serve shoppers across mall levels.',{floors:5,rate:2.8,time:60}],
+  ['Museum Gallery Lift','🖼️','Simulators','Escort visitors between exhibit floors.',{floors:6,rate:3.6,time:60}],
+  ['Parking Garage Lift','🅿️','Building / Sandbox','Run the garage lift between decks.',{floors:4,rate:2.6,time:55}],
+  ['Space Station Lift','🛰️','Flight Simulator','Operate the orbital habitat elevator.',{floors:7,rate:3.0,time:65}],
+  ['Skyscraper Rush Hour','🌆','Simulators','Handle the morning elevator rush.',{floors:8,rate:2.2,time:60}],
+  ['Campus Dorm Lift','🎓','Life Simulators','Help students reach their floors.',{floors:5,rate:3.2,time:55}]
+],
+bridge:[
+  ['River Bridge Builder','🌉','Building / Sandbox','Place supports so the truck crosses safely.',{span:12,maxGap:3,budget:8,vehicle:'🚚'}],
+  ['Canyon Span Engineer','🏔️','Building / Sandbox','Bridge a deep canyon with limited pillars.',{span:14,maxGap:3,budget:9,vehicle:'🚙'}],
+  ['Timber Trestle','🪵','Building / Sandbox','Support a wooden trestle for the wagon.',{span:11,maxGap:2,budget:9,vehicle:'🐴',color:'#e0b97a'}],
+  ['Railway Bridge Test','🚂','Train / Bus','Build a span strong enough for a locomotive.',{span:13,maxGap:3,budget:8,vehicle:'🚂',color:'#9fb0d6'}],
+  ['Mountain Viaduct','⛰️','Building / Sandbox','Stretch a viaduct across the valley.',{span:14,maxGap:4,budget:8,vehicle:'🚌'}],
+  ['Harbor Footbridge','⚓','Boat Simulator','Place pilings for a harbor crossing.',{span:10,maxGap:2,budget:8,vehicle:'🚶',color:'#8fd8ff'}],
+  ['Cargo Span Builder','📦','Strategy / Tycoon','Support heavy freight across the depot.',{span:12,maxGap:2,budget:10,vehicle:'🚛'}],
+  ['Flood Bridge Repair','🌊','Rescue / Fire Truck','Restore emergency crossings after a flood.',{span:11,maxGap:3,budget:7,vehicle:'🚑'}],
+  ['Forest Log Bridge','🌲','Simulators','Lay supports for a woodland road.',{span:11,maxGap:3,budget:8,vehicle:'🚗',color:'#b98552'}],
+  ['City Overpass','🏙️','Building / Sandbox','Engineer an elevated city roadway.',{span:14,maxGap:3,budget:9,vehicle:'🚕'}]
+],
+wildfire:[
+  ['Forest Firebreak','🌲','Rescue / Fire Truck','Cut firebreaks to save the woodland.',{n:10,ticks:28,spread:0.65,save:80}],
+  ['Wildfire Watch','🔥','Rescue / Fire Truck','Contain a fast-moving hillside blaze.',{n:10,ticks:26,spread:0.78,save:75}],
+  ['Park Ranger Containment','🧑‍🌾','Simulators','Protect the park from spreading flames.',{n:9,ticks:24,spread:0.6,save:80}],
+  ['Brush Fire Defense','🚒','Rescue / Fire Truck','Stop brush fires before they jump the trail.',{n:10,ticks:30,spread:0.55,save:82}],
+  ['Mountain Blaze Control','🏔️','Rescue / Fire Truck','Hold the line on a dry mountain slope.',{n:11,ticks:30,spread:0.7,save:78}],
+  ['Campground Safety Line','🏕️','Simulators','Keep campers safe by isolating the fire.',{n:9,ticks:26,spread:0.6,save:80}],
+  ['Woodland Fire Wall','🛡️','Rescue / Fire Truck','Build a clean break through the trees.',{n:10,ticks:28,spread:0.72,save:78}],
+  ['Dry Season Patrol','☀️','Simulators','Prepare firebreaks during dry season.',{n:10,ticks:32,spread:0.62,save:82}],
+  ['Prairie Firebreak','🌾','Simulators','Stop the grass fire from sweeping the plains.',{n:10,ticks:26,spread:0.8,save:75,fire:'#ff9f68',tree:'#6f8a3c'}],
+  ['Pine Ridge Rescue','🐦','Rescue / Fire Truck','Save the pine ridge habitat from the blaze.',{n:11,ticks:32,spread:0.68,save:80}]
+],
+billiards:[
+  ['Pool Hall Shots','🎱','Sports / Arcade','Pocket all the balls with accurate cue shots.',{balls:6,friction:0.985,felt:'#144a38'}],
+  ['Neon Billiards','🌃','Sports / Arcade','Glow-in-the-dark pool under neon lights.',{balls:7,friction:0.988,felt:'#15284f',colors:['#6ee7ff','#ff6b8a','#8b7bff','#57e389','#ffcc66','#c792ea','#ff9f68']}],
+  ['Pirate Tavern Pool','🏴‍☠️','Party / Social','Win the tavern table with clever bank shots.',{balls:6,friction:0.984,felt:'#3f3325'}],
+  ['Space Billiards','🛸','Flight Simulator','Pocket orbiting balls in low friction.',{balls:8,friction:0.993,felt:'#101a36'}],
+  ['Western Saloon Pool','🤠','Sports / Arcade','Show off your cue in the frontier saloon.',{balls:6,friction:0.985,felt:'#4a3522'}],
+  ['Cruise Lounge Billiards','🚢','Boat Simulator','Play pool in the ship lounge.',{balls:6,friction:0.986,felt:'#174a46'}],
+  ['Green Felt Classic','🟢','Sports / Arcade','Classic green-felt pocket practice.',{balls:7,friction:0.985,felt:'#145c3a'}],
+  ['Bank Shot Practice','🎯','Sports / Arcade','Hone your angles against the cushions.',{balls:5,friction:0.987,felt:'#164458'}],
+  ['Cue Club Challenge','🏆','Sports / Arcade','Clear the table in as few shots as possible.',{balls:8,friction:0.986,felt:'#1b3d5c'}],
+  ['Cargo Bay Billiards','📦','Simulators','An improvised pool table in the cargo bay.',{balls:6,friction:0.983,felt:'#2d3242'}]
+],
+curling:[
+  ['Winter Curling Sheet','🥌','Sports / Arcade','Slide stones toward the button on the ice.',{stones:5,friction:0.985,ice:'#16374d'}],
+  ['Ice Stone Draw','❄️','Sports / Arcade','Judge the ice and land your stone closest.',{stones:6,friction:0.988,ice:'#123149'}],
+  ['Arctic Curling Match','🐧','Sports / Arcade','Play a friendly match on arctic ice.',{stones:5,friction:0.986,ice:'#173d55'}],
+  ['Mountain Lodge Curling','🏔️','Sports / Arcade','Curl stones at the alpine lodge.',{stones:6,friction:0.984,ice:'#1a3a52'}],
+  ['Olympic Stone Slide','🏅','Sports / Arcade','Aim for the center rings in championship style.',{stones:7,friction:0.987,ice:'#14324c'}],
+  ['Frozen Lake Curling','⛸️','Sports / Arcade','Glide stones across a frozen lake.',{stones:5,friction:0.982,ice:'#16425c'}],
+  ['Clubhouse Curling','🏌️','Sports / Arcade','Practice your delivery at the club.',{stones:5,friction:0.985,ice:'#1b3c50'}],
+  ['Snowy Barn Curling','🏚️','Sports / Arcade','Indoor barn-sheet curling challenge.',{stones:6,friction:0.986,ice:'#18384c'}],
+  ['North Pole Stones','🎅','Party / Social','Deliver stones at the north pole rink.',{stones:5,friction:0.984,ice:'#1c415c'}],
+  ['Glacier Curling','🧊','Sports / Arcade','Sweep into the glacial target rings.',{stones:6,friction:0.989,ice:'#12455e'}]
+],
+darts:[
+  ['Pub Dartboard','🎯','Party / Social','Hit the rings before your darts run out.',{darts:9,speed:2.4}],
+  ['Neon Darts Club','🌃','Party / Social','Throw under glowing bar lights.',{darts:10,speed:2.9,bg:'#0c0a1c'}],
+  ['Bullseye Practice','🔴','Sports / Arcade','Focus on hitting the 50-point bullseye.',{darts:12,speed:2.1}],
+  ['Carnival Dart Throw','🎪','Party / Social','Test your aim at the fairground stall.',{darts:8,speed:2.5,bg:'#1a1026'}],
+  ['Craft Beer Darts','🍺','Party / Social','A relaxed round at the brewpub.',{darts:9,speed:2.2}],
+  ['Cabin Dart Night','🪵','Party / Social','Cosy cabin darts by the fire.',{darts:9,speed:2.3,bg:'#16100c'}],
+  ['Space Station Darts','🛸','Flight Simulator','Zero-gravity target practice.',{darts:10,speed:3.1,bg:'#070b18'}],
+  ['Pirate Tavern Darts','🏴‍☠️','Party / Social','Darts with a piratical crowd.',{darts:9,speed:2.6,bg:'#17100b'}],
+  ['Championship Darts','🏆','Sports / Arcade','Fast sweeping aim for high-score runs.',{darts:12,speed:3.4}],
+  ['Lounge Dart Match','🛋️','Party / Social','A quick match in the hotel lounge.',{darts:8,speed:2.0}]
+],
+mixlab:[
+  ['Potion Mixing Lab','🧪','Puzzle','Combine drops to match the requested potion.',{}],
+  ['Juice Blender Bar','🧃','Life Simulators','Mix fruit colors to fill smoothie orders.',{drops:[['🔴','Berry'],['🟡','Mango'],['🔵','Blueberry'],['⚪','Yogurt']],recipes:[['Sunset',['Berry','Berry','Mango'],'#ff9f68'],['Ocean',['Blueberry','Yogurt','Yogurt'],'#8fd8ff'],['Meadow',['Mango','Blueberry'],'#57e389']]}],
+  ['Perfume Formulas','🌸','Life Simulators','Blend fragrance notes to match the brief.',{drops:[['🌹','Rose'],['🍋','Citrus'],['🌲','Pine'],['🪵','Wood']],recipes:[['Floral',['Rose','Rose','Citrus'],'#ff9fbf'],['Fresh',['Citrus','Pine'],'#57e389'],['Warm',['Wood','Rose'],'#d8a070']]}],
+  ['Alchemist Colors','⚗️','Puzzle','Discover the right reagent combination.',{}],
+  ['Paint Mix Studio','🎨','Simulators','Mix primary pigments to match a swatch.',{}],
+  ['Smoothie Recipe Lab','🥤','Life Simulators','Follow drink color formulas for customers.',{}],
+  ['Chemistry Color Mix','🔬','Simulators','Combine reagents to hit the target hue.',{}],
+  ['Soda Fountain Mix','🥤','Party / Social','Create fizzy color blends at the counter.',{}],
+  ['Candy Dye Workshop','🍬','Building / Sandbox','Dye candy batches to the ordered color.',{}],
+  ['Herbal Tonic Lab','🌿','Simulators','Blend herbal extracts to complete remedies.',{drops:[['🌿','Mint'],['🍯','Honey'],['🫚','Ginger'],['💧','Water']],recipes:[['Soothing',['Mint','Honey','Water'],'#9fdcff'],['Spicy',['Ginger','Honey'],'#ffcc66'],['Fresh',['Mint','Water'],'#57e389']]}]
+],
+powergrid:[
+  ['City Power Grid','⚡','Building / Sandbox','Lay cable to light every city block.',{n:6,budget:14}],
+  ['Island Microgrid','🏝️','Simulators','Power two island towns with limited cable.',{n:6,budget:13}],
+  ['Solar Cable Network','☀️','Building / Sandbox','Connect solar output to the neighborhoods.',{n:7,budget:18,color:'#ffcc66'}],
+  ['Storm Restoration','🌧️','Rescue / Fire Truck','Restore electricity after the storm.',{n:6,budget:15,color:'#6ee7ff'}],
+  ['Space Station Power','🛰️','Flight Simulator','Route reactor power to both habitat rings.',{n:6,budget:14,color:'#8b7bff'}],
+  ['Village Electrification','🏡','Simulators','Bring light to remote village centers.',{n:5,budget:11}],
+  ['Hospital Backup Grid','🏥','Simulators','Keep critical wards on backup power.',{n:6,budget:14,color:'#57e389'}],
+  ['Harbor Shore Power','⚓','Boat Simulator','Connect shore power to dock facilities.',{n:6,budget:15,color:'#8fd8ff'}],
+  ['Mountain Hydro Grid','🏔️','Building / Sandbox','Channel hydro power down to the towns.',{n:7,budget:17,color:'#6ee7ff'}],
+  ['Festival Power Lines','🎪','Party / Social','Wire up both stages for the festival.',{n:6,budget:14,color:'#ff9f68'}]
+],
+rps:[
+  ['Rock Paper Scissors','✊','Party / Social','Outsmart an AI that learns your habits.',{rounds:9}],
+  ['Hand Duel Arena','🤼','Fighting','A best-of-nine hand-gesture duel.',{rounds:9}],
+  ['Playground RPS','🏫','Life Simulators','Classic recess showdown.',{rounds:7}],
+  ['Pirate Hand Duel','🏴‍☠️','Party / Social','Settle the dispute with three gestures.',{rounds:9}],
+  ['Robot Pattern Duel','🤖','FPS / Shooting','Beat a pattern-predicting machine.',{rounds:12}],
+  ['Student Recess RPS','🎒','Life Simulators','Quick rounds between classes.',{rounds:7}],
+  ['Casino Hand Match','🎲','Party / Social','Beat the house at gesture odds.',{rounds:11}],
+  ['Space Creature RPS','👽','Flight Simulator','Alien hand signals follow strange patterns.',{rounds:11}],
+  ['Office Breakroom Duel','☕','Life Simulators','Settle lunch decisions the classic way.',{rounds:7}],
+  ['Champion RPS Streak','🏆','Strategy / Tycoon','Long match against an adaptive rival.',{rounds:15}]
+]
+};
+
+/* ================= 50 More Original Game Variants (Batch I) ================= */
+const ENGINE_VARIANTS_MORE2 = {
+hangman:[
+  ['Word Rescue Hangman','🔤','Word / Quiz','Guess the hidden word before you run out of chances.',{words:['RESCUE','ENGINE','DOCTOR','BRIDGE','RACING','POLICE']}],
+  ['Space Word Guess','🚀','Word / Quiz','Decode space mission words letter by letter.',{words:['ROCKET','PLANET','ORBIT','GALAXY','COMET','ASTRO']}],
+  ['Animal Name Hangman','🦁','Word / Quiz','Guess the animal before the guesses are gone.',{words:['TIGER','PANDA','EAGLE','SHARK','ZEBRA','WHALE']}],
+  ['Music Word Hangman','🎸','Word / Quiz','Reveal band and music terms.',{words:['GUITAR','MELODY','RHYTHM','CHORDS','DRUMMER','SINGER']}],
+  ['School Spelling Rescue','🎒','Word / Quiz','Save the round by spelling the school word.',{words:['LESSON','PENCIL','TEACHER','SCIENCE','LIBRARY','HISTORY']}],
+  ['Pirate Word Guess','🏴‍☠️','Word / Quiz','Guess the pirate word before the plank.',{words:['ISLAND','CANNON','ANCHOR','SAILOR','TREASURE','CAPTAIN']}],
+  ['Food Word Hangman','🍕','Word / Quiz','Guess tasty words one letter at a time.',{words:['BURGER','PEPPER','ORANGE','BANANA','COOKIE','NOODLE']}],
+  ['City Word Hangman','🏙️','Word / Quiz','Reveal hidden city words.',{words:['STREET','MARKET','SUBWAY','BRIDGE','TUNNEL','STATION']}],
+  ['Sports Word Guess','🏅','Word / Quiz','Guess sports terms before time runs out.',{words:['SOCCER','TENNIS','HOCKEY','BOXING','RACING','DIVING']}],
+  ['Nature Word Hangman','🌿','Word / Quiz','Spell nature words to win the round.',{words:['FOREST','RIVER','FLOWER','JUNGLE','DESERT','MEADOW']}]
+],
+minesweeper:[
+  ['Minefield Sweep','💣','Puzzle','Clear the field without triggering a mine.',{n:8,mines:10,bg:'#0a1122'}],
+  ['Harbor Mine Sweep','⚓','Boat Simulator','Find safe sea tiles around hidden mines.',{n:8,mines:10,bg:'#081724'}],
+  ['Space Debris Scan','🛰️','Flight Simulator','Mark dangerous debris in the orbital grid.',{n:9,mines:12,bg:'#070b18'}],
+  ['Jungle Trap Finder','🌴','Puzzle','Reveal safe jungle tiles and flag traps.',{n:8,mines:10,bg:'#0c1a12'}],
+  ['Castle Dungeon Mines','🏰','Puzzle','Sweep the dungeon floor for hidden traps.',{n:9,mines:12,bg:'#141020'}],
+  ['Desert Mine Patrol','🏜️','Army / War','Clear a safe path through a mined desert.',{n:8,mines:11,bg:'#1a140e'}],
+  ['Robot Factory Scan','🤖','Building / Sandbox','Locate faulty explosive cells in the factory.',{n:9,mines:12,bg:'#101622'}],
+  ['Pirate Cove Mines','🏴‍☠️','Puzzle','Avoid buried powder kegs in the cove.',{n:8,mines:10,bg:'#14111a'}],
+  ['Arctic Ice Sweep','❄️','Puzzle','Find safe ice tiles around hidden cracks.',{n:8,mines:10,bg:'#0d1824'}],
+  ['City Bomb Squad Grid','🚓','Police / Thief','Flag danger zones and clear safe blocks.',{n:9,mines:13,bg:'#0d1322'}]
+],
+breakout:[
+  ['Neon Brick Breaker','🧱','Classic Arcade','Bounce the ball and clear every neon brick.',{cols:10,rows:5,colors:['#6ee7ff','#57e389','#ffcc66','#ff6b8a','#8b7bff']}],
+  ['Space Brick Blast','🚀','Classic Arcade','Smash asteroid bricks in orbit.',{cols:10,rows:5,colors:['#8b7bff','#6ee7ff','#c8d7f5','#ff9f68','#57e389'],felt:'#0c1330'}],
+  ['Candy Brick Pop','🍬','Party / Social','Break sweet candy bricks with your paddle.',{cols:9,rows:5,colors:['#ff9fbf','#ffcc66','#8fd8ff','#b7f08a','#c792ea'],felt:'#1a1230'}],
+  ['Pirate Brick Raid','🏴‍☠️','Classic Arcade','Blast pirate crates off the wall.',{cols:10,rows:5,colors:['#ff9f68','#ffcc66','#9fb0d6','#57e389','#ff6b8a'],felt:'#1a1820'}],
+  ['Ocean Breakout','🌊','Classic Arcade','Clear coral bricks beneath the waves.',{cols:10,rows:5,colors:['#57e389','#6ee7ff','#8fd8ff','#ffcc66','#8b7bff'],felt:'#0a2236'}],
+  ['Retro Breakout Lab','🕹️','Classic Arcade','Classic paddle-and-ball brick clearing.',{cols:10,rows:6,colors:['#57e389','#ffcc66','#ff6b8a','#6ee7ff','#8b7bff'],felt:'#101828'}],
+  ['Castle Wall Breaker','🏰','Classic Arcade','Knock down the castle wall brick by brick.',{cols:9,rows:5,colors:['#9fb0d6','#ffcc66','#ff9f68','#6ee7ff','#ff6b8a'],felt:'#181828'}],
+  ['Jungle Brick Bounce','🌴','Classic Arcade','Break through the jungle block wall.',{cols:10,rows:5,colors:['#57e389','#b7f08a','#ffcc66','#6ee7ff','#ff9f68'],felt:'#102018'}],
+  ['Ice Brick Smash','❄️','Classic Arcade','Shatter frozen bricks with precise rebounds.',{cols:10,rows:5,colors:['#8fd8ff','#9fdcff','#c8d7f5','#6ee7ff','#ffffff'],felt:'#0e1d30'}],
+  ['Fireworks Brick Burst','🎆','Classic Arcade','Pop colorful bricks in a festival burst.',{cols:10,rows:6,colors:['#ff6b8a','#ffcc66','#6ee7ff','#57e389','#8b7bff'],felt:'#160f24'}]
+],
+flappy:[
+  ['Flappy Bird Dash','🐦','Classic Arcade','Tap to flap through the pipe gaps.',{icon:'🐦',gap:130,speed:170,rate:1.6,sky:'#10253f',pipe:'#3a9d5f'}],
+  ['Rocket Flap','🚀','Flight Simulator','Thread a rocket through moving gates.',{icon:'🚀',gap:140,speed:180,rate:1.5,sky:'#070b1a',pipe:'#6e5cff'}],
+  ['Bat Cave Flight','🦇','Classic Arcade','Flap through a dark cave corridor.',{icon:'🦇',gap:125,speed:175,rate:1.5,sky:'#120e1e',pipe:'#5a4a6a'}],
+  ['Drone Tunnel Run','🛸','Flight Simulator','Guide a drone through narrow barriers.',{icon:'🛸',gap:135,speed:185,rate:1.45,sky:'#091422',pipe:'#4b7aa8'}],
+  ['Bee Garden Flight','🐝','Classic Arcade','Buzz through garden obstacles.',{icon:'🐝',gap:130,speed:165,rate:1.7,sky:'#18324a',pipe:'#7ab35a'}],
+  ['Santa Sleigh Flap','🎅','Party / Social','Keep Santa flying through chimney gaps.',{icon:'🎅',gap:135,speed:165,rate:1.6,sky:'#13203c',pipe:'#d06060'}],
+  ['Submarine Squeeze','🚤','Boat Simulator','Pilot a tiny sub through underwater gates.',{icon:'🚤',gap:130,speed:160,rate:1.7,sky:'#082034',pipe:'#2e7a8a'}],
+  ['Ghost Float','👻','Classic Arcade','Float a ghost through haunted pillars.',{icon:'👻',gap:130,speed:170,rate:1.6,sky:'#141028',pipe:'#7a6ab0'}],
+  ['Dragon Glide','🐉','Classic Arcade','Glide a dragon through rocky arches.',{icon:'🐉',gap:140,speed:175,rate:1.55,sky:'#1a1a2e',pipe:'#a06040'}],
+  ['Balloon Breeze','🎈','Party / Social','Keep the balloon afloat between obstacles.',{icon:'🎈',gap:145,speed:150,rate:1.8,sky:'#163a5a',pipe:'#ff9f68'}]
+],
+match3:[
+  ['Fruit Match 3','🍎','Puzzle','Swap fruits to make matches of three or more.',{icons:['🍎','🍋','🍇','🍓','🫐','🍊'],bg:'#101428'}],
+  ['Candy Crush Mini','🍬','Puzzle','Match sweet candies in a colorful grid.',{icons:['🍬','🍭','🍫','🍩','🧁','🍪'],bg:'#1a1026'}],
+  ['Jewel Match Quest','💎','Puzzle','Swap gems to clear sparkling combos.',{icons:['💎','🔷','🔶','💠','🟣','🟢'],bg:'#0d1024'}],
+  ['Ocean Match 3','🐚','Puzzle','Match sea treasures under the waves.',{icons:['🐚','🐟','🦀','🐙','⭐','🌊'],bg:'#081a2a'}],
+  ['Space Gem Swap','🪐','Puzzle','Match cosmic icons across the galaxy board.',{icons:['🪐','⭐','☄️','🌙','🚀','🛸'],bg:'#080c1c'}],
+  ['Farm Harvest Match','🌽','Puzzle','Match farm produce for a big harvest.',{icons:['🌽','🍅','🥕','🍆','🥔','🍄'],bg:'#141a10'}],
+  ['Monster Match','👾','Puzzle','Line up cute monsters to score points.',{icons:['👾','🤖','👻','🎃','🦄','🐲'],bg:'#140e22'}],
+  ['Safari Match 3','🦁','Puzzle','Match safari animals for combo points.',{icons:['🦁','🐯','🦓','🐘','🦒','🐵'],bg:'#18140e'}],
+  ['Sweet Bakery Match','🧁','Puzzle','Swap bakery treats to clear the board.',{icons:['🧁','🥐','🍰','🍞','🥨','🍪'],bg:'#1c1420'}],
+  ['Winter Match Fest','❄️','Puzzle','Match winter icons in a snowy puzzle.',{icons:['❄️','⛄','🎿','🧣','🎁','🌟'],bg:'#0e1826'}]
+]
+};
+
+/* ================= 20 Voice-Controlled Original Games ================= */
+const ENGINE_VARIANTS_MORE3 = {
+voicecmd:[
+  ['Voice Star Collector','🎙️','Voice Control','Say left, right, up, down, or stop to collect stars.',{commands:['left','right','up','down','stop'],speed:150,icon:'🎙️',bg:'#0a1224',playerColor:'#6ee7ff',targetColor:'#ffcc66'}],
+  ['Voice Maze Runner','🧭','Voice Control','Control the runner by voice commands to reach targets.',{commands:['left','right','up','down','stop','center'],speed:160,icon:'🧭',bg:'#0b1422',playerColor:'#57e389',targetColor:'#ff9f68'}],
+  ['Voice Space Pilot','🚀','Voice Control','Pilot your ship with spoken directions.',{commands:['left','right','up','down','stop'],speed:170,icon:'🚀',bg:'#070b18',playerColor:'#8b7bff',targetColor:'#6ee7ff'}],
+  ['Voice Boat Captain','🚤','Voice Control','Steer the boat by voice to collect buoys.',{commands:['left','right','up','down','stop'],speed:130,icon:'🚤',bg:'#082034',playerColor:'#6ee7ff',targetColor:'#ffcc66'}],
+  ['Voice Rescue Driver','🚑','Voice Control','Guide the rescue vehicle by voice to reach emergencies.',{commands:['left','right','up','down','stop'],speed:155,icon:'🚑',bg:'#111522',playerColor:'#ff6b8a',targetColor:'#57e389'}],
+  ['Voice Drone Scout','🛸','Voice Control','Fly a drone with voice commands.',{commands:['left','right','up','down','stop','center'],speed:175,icon:'🛸',bg:'#091422',playerColor:'#9fdcff',targetColor:'#ffcc66'}],
+  ['Voice Farm Tractor','🚜','Voice Control','Drive the tractor by voice around the field.',{commands:['left','right','up','down','stop'],speed:120,icon:'🚜',bg:'#121a10',playerColor:'#ffcc66',targetColor:'#57e389'}],
+  ['Voice Police Patrol','🚓','Voice Control','Patrol the city grid using voice commands.',{commands:['left','right','up','down','stop'],speed:165,icon:'🚓',bg:'#0c1322',playerColor:'#6ee7ff',targetColor:'#ff6b8a'}],
+  ['Voice Fire Truck','🚒','Voice Control','Steer the fire truck by voice to collect alarms.',{commands:['left','right','up','down','stop'],speed:150,icon:'🚒',bg:'#1a1010',playerColor:'#ff6b8a',targetColor:'#ffcc66'}],
+  ['Voice Treasure Hunter','🏴‍☠️','Voice Control','Say directions to move the hunter to treasure.',{commands:['left','right','up','down','stop','center'],speed:145,icon:'🧭',bg:'#14111a',playerColor:'#ffcc66',targetColor:'#6ee7ff'}]
+],
+voicesay:[
+  ['Voice Color Match','🎨','Voice Control','Say the color name shown on screen.',{items:['red','blue','green','yellow','orange','purple','white','black'],promptPrefix:'Say:',hint:'Say the color name. Buttons are available as fallback.'}],
+  ['Voice Number Call','🔢','Voice Control','Say the number shown on screen.',{items:['one','two','three','four','five','six','seven','eight','nine','ten'],promptPrefix:'Say:',hint:'Say the number word shown above.'}],
+  ['Voice Animal Sounds Name','🐾','Voice Control','Say the animal name shown on screen.',{items:['cat','dog','lion','tiger','bird','fish','horse','monkey'],promptPrefix:'Say:',hint:'Say the animal name.'}],
+  ['Voice Shape Speaker','🔷','Voice Control','Say the shape name you see.',{items:['circle','square','triangle','star','heart','diamond'],promptPrefix:'Say:',hint:'Say the shape name.'}],
+  ['Voice Fruit Name','🍎','Voice Control','Say the fruit name shown.',{items:['apple','banana','orange','grape','mango','peach','lemon'],promptPrefix:'Say:',hint:'Say the fruit name.'}],
+  ['Voice Action Word','🏃','Voice Control','Say the action word shown on screen.',{items:['jump','run','stop','go','turn','clap'],promptPrefix:'Say:',hint:'Say the action word.'}],
+  ['Voice Vehicle Name','🚗','Voice Control','Say the vehicle name shown.',{items:['car','bus','train','boat','plane','truck','bike'],promptPrefix:'Say:',hint:'Say the vehicle name.'}],
+  ['Voice Greeting Game','👋','Voice Control','Say the greeting word shown.',{items:['hello','hi','bye','thanks','please','sorry'],promptPrefix:'Say:',hint:'Say the greeting word.'}],
+  ['Voice Weather Word','🌦️','Voice Control','Say the weather word shown.',{items:['sunny','rainy','cloudy','windy','stormy','snowy'],promptPrefix:'Say:',hint:'Say the weather word.'}],
+  ['Voice Music Word','🎵','Voice Control','Say the music word shown.',{items:['music','song','drum','piano','guitar','sing'],promptPrefix:'Say:',hint:'Say the music word.'}]
+]
+};
+
+/* Merge the 160 new original variants before registration */
+Object.assign(ENGINE_VARIANTS, ENGINE_VARIANTS_EXTRA);
+
+/* Merge the 200 new original variants before registration */
+Object.assign(ENGINE_VARIANTS, ENGINE_VARIANTS_MORE);
+
+/* Merge the 50 new original variants before registration */
+Object.assign(ENGINE_VARIANTS, ENGINE_VARIANTS_MORE2);
+
+/* Merge the voice-controlled game variants before registration */
+Object.assign(ENGINE_VARIANTS, ENGINE_VARIANTS_MORE3);
+
+/* ================= Register 430 Original Games ================= */
+const QUIZ_BANKS = [
+  [ // General Knowledge
+    {q:'How many planets are in our solar system?', o:['7','8','9','10'], a:1},
+    {q:'Which ocean is the largest on Earth?', o:['Atlantic','Indian','Pacific','Arctic'], a:2},
+    {q:'What is the chemical symbol for gold?', o:['Ag','Au','Gd','Go'], a:1},
+    {q:'How many minutes are in a full day?', o:['1440','1200','1600','2400'], a:0},
+    {q:'Which instrument has 88 keys?', o:['Guitar','Harp','Piano','Organ'], a:2}
+  ],
+  [ // Vehicle Quiz
+    {q:'What powers a trolleybus instead of a diesel engine?', o:['Overhead wires','Steam boiler','Sail','Rocket motor'], a:0},
+    {q:'Which vehicle runs on rails and carries freight or passengers?', o:['Tram','Train','Ferry','Coach'], a:1},
+    {q:'What is the small boat that carries passengers to a larger ship called?', o:['Tender','Barge','Tug','Yacht'], a:0},
+    {q:'Which part of an aircraft produces lift?', o:['Wings','Tail fin','Landing gear','Propeller only'], a:0},
+    {q:'What does a bus lane on a road reserve for?', o:['Bicycles','Buses','Pedestrians','Trucks'], a:1}
+  ],
+  [ // Rescue Quiz
+    {q:'What is the first priority at a structure fire with people inside?', o:['Save belongings','Evacuate and life safety','Protect the roof','Extinguish immediately'], a:1},
+    {q:'Which device supplies breathable air to a firefighter?', o:['SCBA','AED','GPS','Taser'], a:0},
+    {q:'What does CPR stand for?', o:['Cardiopulmonary resuscitation','Central pulse recovery','Critical patient relief','Chest pressure rhythm'], a:0},
+    {q:'Which color typically marks a fire hydrant in many cities?', o:['Blue','Red or yellow','Green','White'], a:1},
+    {q:'When approaching an emergency scene, drivers should…', o:['Speed up to clear it','Slow down and move over','Stop in the lane','Honk continuously'], a:1}
+  ],
+  [ // Space Quiz
+    {q:'Which planet is closest to the Sun?', o:['Venus','Mercury','Mars','Earth'], a:1},
+    {q:'What force keeps planets in orbit?', o:['Magnetism','Gravity','Friction','Sound'], a:1},
+    {q:'What is a large system of stars, dust, and gas called?', o:['Galaxy','Comet','Meteor','Satellite'], a:0},
+    {q:'Which planet has the most prominent ring system?', o:['Mars','Saturn','Venus','Mercury'], a:1},
+    {q:'What do astronauts use to move freely in space?', o:['Jetpacks only','Thrusters and tethers','Wings','Parachutes'], a:1}
+  ],
+  [ // Chess & Board Quiz
+    {q:'In chess, which piece moves in an L-shape?', o:['Bishop','Rook','Knight','Queen'], a:2},
+    {q:'How many squares are on a standard chessboard?', o:['49','64','81','100'], a:1},
+    {q:'In Tic Tac Toe, how many cells are on the board?', o:['6','9','12','16'], a:1},
+    {q:'In Connect Four, how many discs in a row win?', o:['3','4','5','6'], a:1},
+    {q:'What is the opening arrangement called in chess?', o:['Checkmate','Starting position','Castling','Stalemate'], a:1}
+  ],
+  [ // School Quiz
+    {q:'What is 7 × 8?', o:['54','56','63','64'], a:1},
+    {q:'Which planet is known as the Red Planet?', o:['Venus','Mars','Jupiter','Saturn'], a:1},
+    {q:'What is the longest side of a right triangle called?', o:['Leg','Hypotenuse','Altitude','Base'], a:1},
+    {q:'How many sides does a hexagon have?', o:['5','6','7','8'], a:1},
+    {q:'What gas do plants absorb during photosynthesis?', o:['Oxygen','Carbon dioxide','Nitrogen','Helium'], a:1}
+  ],
+  [ // Building Quiz
+    {q:'Which material is most commonly used for reinforced concrete?', o:['Steel rebar','Wood chips','Glass fiber','Clay'], a:0},
+    {q:'What supports a bridge span at its ends?', o:['Piers and abutments','Curtains','Signs','Railings'], a:0},
+    {q:'What does HVAC stand for?', o:['Heating, ventilation, air conditioning','High voltage alternating current','Heavy vehicle access control','Hydraulic valve and cable'], a:0},
+    {q:'Which shape is strongest for an arch under compression?', o:['Square','Triangle','Curved arch','Flat slab'], a:2},
+    {q:'What is a foundation used for?', o:['Decorating walls','Transferring loads to the ground','Painting roofs','Wiring lights'], a:1}
+  ],
+  [ // Police Quiz
+    {q:'What is the primary purpose of community patrol?', o:['Deterrence and public safety','Speed enforcement only','Collecting tolls','Issuing permits'], a:0},
+    {q:'What should an officer document after an incident?', o:['Only names','An accurate, factual report','Personal opinions','Nothing'], a:1},
+    {q:'Which approach helps calm an upset witness?', o:['Shouting','Active listening','Ignoring them','Rushing them'], a:1},
+    {q:'Why is backup requested for a traffic stop?', o:['To save fuel','Officer safety','To block traffic forever','For publicity'], a:1},
+    {q:'What does due process protect?', o:['Fair legal treatment','Fastest possible arrest','Skipping court','Secret evidence'], a:0}
+  ],
+  [ // Music Quiz
+    {q:'How many strings does a standard guitar have?', o:['4','5','6','8'], a:2},
+    {q:'Which instrument is typically the rhythm backbone of a rock band?', o:['Drums','Flute','Violin','Harp'], a:0},
+    {q:'What is a sequence of notes played one after another called?', o:['Chord','Melody','Tempo','Timbre'], a:1},
+    {q:'What does BPM measure?', o:['Beats per minute','Bass pitch mode','Band member count','Broadcast power'], a:0},
+    {q:'Which band member usually sings lead vocals?', o:['Drummer','Vocalist','Bassist','Sound engineer'], a:1}
+  ],
+  [ // Animal Quiz
+    {q:'Which animal is the fastest land sprinter?', o:['Lion','Cheetah','Horse','Gazelle'], a:1},
+    {q:'What is a young frog called?', o:['Calf','Tadpole','Cub','Fry'], a:1},
+    {q:'Which mammal can truly fly?', o:['Bat','Penguin','Ostrich','Squirrel'], a:0},
+    {q:'How many legs does a spider have?', o:['6','8','10','12'], a:1},
+    {q:'Which ocean animal is known for high intelligence and tool use?', o:['Octopus','Jellyfish','Starfish','Coral'], a:0}
+  ]
+];
+
+(function(){
+  const originalRenderBuiltin = renderBuiltin;
+  const originalLaunchGame = launchGame;
+  launchGame = function(id){
+    const g = GAMES.find(x=>x.id===id);
+    if(g && typeof g.builtin==='string' && g.builtin.indexOf('ugl:')===0){ window.__uglGameCfg = g.cfg || {}; window.__uglGameRec = g; }
+    return originalLaunchGame(id);
+  };
+  renderBuiltin = function(name, host){
+    if(typeof name==='string' && name.indexOf('ugl:')===0){
+      const key = name.slice(4);
+      const fn = UGL_ENGINES[key];
+      if(fn){
+        const rec = window.__uglGameRec || {};
+        const cfg = Object.assign({}, window.__uglGameCfg || {});
+        if(cfg.icon === undefined) cfg.icon = rec.icon;
+        if(cfg.name === undefined) cfg.name = rec.name;
+        if(cfg.desc === undefined) cfg.desc = rec.desc;
+        window.__uglCurEngine = key; window.__uglCurCfg = cfg; return fn(host, cfg);
+      }
+    }
+    return originalRenderBuiltin(name, host);
+  };
+
+  const seenNames = new Set(GAMES.map(g=>g.name));
+  const seenIds = new Set(GAMES.map(g=>g.id));
+  let added = 0;
+  for(const key of Object.keys(ENGINE_VARIANTS)){
+    ENGINE_VARIANTS[key].forEach((v,i)=>{
+      const [name, icon, cat, desc, params] = v;
+      const id = 'ugl-'+key+'-'+(i+1);
+      if(seenNames.has(name) || seenIds.has(id)) return;
+      seenNames.add(name); seenIds.add(id);
+      const cfg = Object.assign({}, params||{});
+      if(key==='quiz') cfg.bank = QUIZ_BANKS[i] || QUIZ_BANKS[0];
+      GAMES.push({
+        id, name, cat, icon, desc,
+        builtin: 'ugl:'+key,
+        cfg,
+        hot: i===0 && ['shooter','drivestop','boat','landing','rhythm','role','bomb','merge','rescue'].includes(key),
+        tags: ['Original','Offline', cat]
+      });
+      added++;
+    });
+  }
+  window.__uglAdded = added;
+  CATEGORIES = ["All Games", ...Array.from(new Set(GAMES.map(g=>g.cat)))];
+})();
+
+/* ================= Online / Web Games ================= */
+(function(){
+  const ONLINE_GAMES = [
+    {id:'web-2048', name:'2048 (Web)', cat:'Online / Web', icon:'🔢', desc:'The classic 2048 number puzzle, loaded from the web.', url:'https://play2048.co/', embed:true, hot:true, tags:['Online','Puzzle','Web']},
+    {id:'web-hextris', name:'Hextris (Web)', cat:'Online / Web', icon:'⬡', desc:'Fast-paced hexagonal block puzzle, loaded from the web.', url:'https://hextris.io/', embed:true, hot:true, tags:['Online','Arcade','Web']},
+    {id:'web-flappy2048', name:'Flappy 2048 (Web)', cat:'Online / Web', icon:'🐤', desc:'A silly mashup of Flappy Bird and 2048.', url:'https://hczhcz.github.io/Flappy-2048/', embed:true, tags:['Online','Arcade','Web']},
+    {id:'web-tetris', name:'Tetris (Web)', cat:'Online / Web', icon:'🧱', desc:'Classic block-stacking in your browser.', url:'https://chvin.github.io/react-tetris/', embed:true, tags:['Online','Classic','Web']},
+    {id:'web-pacman', name:'Pac-Man (Web)', cat:'Online / Web', icon:'👻', desc:'A browser version of the arcade maze classic.', url:'https://freepacman.org/', embed:true, tags:['Online','Arcade','Web']},
+    {id:'web-snake', name:'Snake (Web)', cat:'Online / Web', icon:'🐍', desc:'Play Snake in a web version.', url:'https://playsnake.org/', embed:true, tags:['Online','Arcade','Web']},
+    {id:'web-chess', name:'Chess (Web)', cat:'Online / Web', icon:'♟️', desc:'Play chess online in your browser.', url:'https://play.chessbase.com/', embed:false, tags:['Online','Chess','Web']},
+    {id:'web-sudoku', name:'Sudoku (Web)', cat:'Online / Web', icon:'9️⃣', desc:'Solve Sudoku puzzles online.', url:'https://sudoku.com/', embed:false, tags:['Online','Puzzle','Web']},
+    {id:'web-minesweeper', name:'Minesweeper (Web)', cat:'Online / Web', icon:'💣', desc:'Classic minesweeper in a web version.', url:'https://minesweeper.online/', embed:false, tags:['Online','Puzzle','Web']},
+    {id:'web-solitaire', name:'Solitaire (Web)', cat:'Online / Web', icon:'🃏', desc:'Play solitaire online.', url:'https://www.solitr.com/', embed:false, tags:['Online','Cards','Web']},
+    {id:'web-agar', name:'Agar.io (Web)', cat:'Online / Web', icon:'⚪', desc:'Multiplayer cell-eating web game.', url:'https://agar.io/', embed:false, tags:['Online','Multiplayer','Web']},
+    {id:'web-krunker', name:'Krunker (Web)', cat:'Online / Web', icon:'🔫', desc:'Fast online FPS in the browser.', url:'https://krunker.io/', embed:false, hot:true, tags:['Online','FPS','Web']},
+    {id:'web-slither', name:'Slither.io (Web)', cat:'Online / Web', icon:'🐍', desc:'Multiplayer snake-style web game.', url:'https://slither.io/', embed:false, tags:['Online','Multiplayer','Web']},
+    {id:'web-linerider', name:'Line Rider (Web)', cat:'Online / Web', icon:'✏️', desc:'Draw tracks and ride them in the browser.', url:'https://www.linerider.com/', embed:true, tags:['Online','Creative','Web']},
+    {id:'web-dino', name:'Dino Game (Web)', cat:'Online / Web', icon:'🦖', desc:'The classic offline dino runner, web version.', url:'https://chromedino.com/', embed:true, tags:['Online','Arcade','Web']}
+  ];
+  const seen = new Set(GAMES.map(g=>g.id));
+  ONLINE_GAMES.forEach(g=>{ if(!seen.has(g.id)){ GAMES.push(g); seen.add(g.id); } });
+  window.__uglOnlineCount = ONLINE_GAMES.filter(g=>seen.has(g.id)).length;
+  // refresh categories/stats after late registration
+  if (typeof CATEGORIES !== 'undefined') {
+    CATEGORIES = ["All Games", ...Array.from(new Set(GAMES.map(g=>g.cat)))];
+  }
+  if (typeof renderCats === 'function') try { renderCats(); } catch(e) {}
+  if (typeof renderGames === 'function') try { renderGames(); } catch(e) {}
+})();
+
+/* bootstrap */
+render();
+
+  
+  var __actx = null;
+  function ensureAudio(){
+    if(__actx){ if(__actx.state === 'suspended') __actx.resume(); return __actx; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    __actx = new AC();
+    return __actx;
+  }
+  function playSound(name){
+    var c = ensureAudio(); if(!c) return;
+    var f = 660, d = 0.06;
+    if(name === 'click'){ f = 520; d = 0.05; }
+    else if(name === 'launch'){ f = 880; d = 0.12; }
+    else if(name === 'success'){ f = 990; d = 0.14; }
+    else if(name === 'back'){ f = 330; d = 0.08; }
+    else if(name === 'hover'){ f = 440; d = 0.03; }
+    else if(name === 'hit' || name === 'error'){ f = 200; d = 0.10; }
+    var t = c.currentTime;
+    var osc = c.createOscillator(), gain = c.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.18, t + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    osc.connect(gain); gain.connect(c.destination);
+    osc.start(t); osc.stop(t + d + 0.02);
+  }
+
+
+  var cfg = {"items": ["car", "bus", "train", "boat", "plane", "truck", "bike"], "promptPrefix": "Say:", "hint": "Say the vehicle name.", "icon": "🚗", "name": "Voice Vehicle Name", "desc": "Say the vehicle name shown."};
+  window.__uglCurEngine = "voicesay";
+  window.__uglCurCfg = cfg;
+  var host = document.getElementById('host');
+  try {
+    UGL_ENGINES["voicesay"](host, cfg);
+  } catch (e) {
+    window.__lastError = (e && e.stack) || String(e);
+    host.innerHTML = '<p>This game could not start: ' + (e && e.message ? e.message : e) + '</p>';
+  }
+  // speak the game's own state: its message line and its little HUD readout
+  var watched = host.querySelectorAll('#uglMsg, #uglHud');
+  var lastSpoken = '';
+  watched.forEach(function(el){
+    new MutationObserver(function(){
+      var text = '';
+      watched.forEach(function(w){ text += ' ' + (w.textContent || ''); });
+      text = text.replace(/\s+/g, ' ').trim().slice(0, 200);
+      if(text && text !== lastSpoken){ lastSpoken = text; announce(text); }
+    }).observe(el, {childList:true, subtree:true, characterData:true});
+  });
+})();
+</script>
+</body>
+</html>

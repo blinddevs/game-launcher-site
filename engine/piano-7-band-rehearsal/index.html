@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Band Rehearsal - Music / Band</title>
+<style>
+  body{background:#0d1219;color:#e9eff7;font:18px/1.5 system-ui,Segoe UI,sans-serif;max-width:820px;margin:0 auto;padding:16px}
+  h1{font-size:1.4em;margin:0 0 .2em}
+  .muted{color:#9db0c4}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  a{color:#8cc8ff}
+</style>
+</head>
+<body>
+<p class="muted"><a href="../index.html">All games</a></p>
+<h1>🎤 Band Rehearsal</h1>
+<p class="muted">Keep the whole band in sync on stage.</p>
+<p class="muted"><strong>Canvas game with a spoken readout.</strong> The score and state are announced as they change, and the game plays its own sounds, but it is drawn rather than played by ear - so do not expect an audio game.</p>
+<p class="muted">Keyboard only. Everything you need to hear is in the status area.</p>
+<div id="live" role="status" aria-live="polite" class="sr-only"></div>
+<div id="host"></div>
+<p class="muted">From his own launcher (Music / Band). Same game, on its own page.</p>
+<script>
+(function(){
+  'use strict';
+  var live = document.getElementById('live');
+  function announce(text){ live.textContent = ''; setTimeout(function(){ live.textContent = text; }, 20); }
+  window.__uglCleanups = [];
+  // the launcher's panel code wraps closeModal, so a page needs one of its own
+  function closeModal(){ try{ uglRunCleanups(); }catch(e){} }
+
+function uglCleanup(fn){ window.__uglCleanups.push(fn); }
+function uglRunCleanups(){
+  while(window.__uglCleanups.length){ try{ window.__uglCleanups.pop()(); }catch(e){} }
+}
+(function(){
+  const oldClose = closeModal;
+  closeModal = function(){ uglRunCleanups(); oldClose(); };
+})();
+
+function uglPanel(host, title, subtitle, extra){
+  host.innerHTML = `<div style="max-width:960px;width:100%;background:#121b31;border:1px solid #35507e;border-radius:18px;padding:20px">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <div><h2 style="margin:0 0 4px">${title}</h2><div style="color:#9fb0d6;font-size:13px">${subtitle}</div></div>
+      <div style="display:flex;gap:12px;color:#dce8ff;font-size:14px;flex-wrap:wrap" id="uglHud">${extra||''}</div>
+    </div>
+    <div id="uglStage" style="position:relative;background:#0a1224;border:1px solid #2d4168;border-radius:14px;overflow:hidden"></div>
+    <div id="uglMsg" style="margin-top:12px;min-height:22px;color:#9fb0d6"></div>
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="mbtn primary" id="uglRestart">Restart</button>
+      <span id="uglHint" style="color:#8ea2c9;font-size:12px;align-self:center"></span>
+    </div>
+  </div>`;
+  return {stage:host.querySelector('#uglStage'), hud:host.querySelector('#uglHud'), msg:host.querySelector('#uglMsg'), hint:host.querySelector('#uglHint'), restart:host.querySelector('#uglRestart')};
+}
+function uglCanvas(stage, w, h){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; c.style.cssText='display:block;width:100%;height:auto;max-height:60vh;margin:0 auto';
+  stage.appendChild(c); return {c, ctx:c.getContext('2d')};
+}
+function uglLoop(fn){
+  let raf=0, alive=true;
+  function tick(t){ if(!alive) return; fn(t); raf=requestAnimationFrame(tick); }
+  raf=requestAnimationFrame(tick);
+  uglCleanup(()=>{ alive=false; cancelAnimationFrame(raf); });
+  return ()=>{ alive=false; cancelAnimationFrame(raf); };
+}
+
+/* ---- Train Station Simulator ---- */
+function trainGame(host){
+  const ui=uglPanel(host,'🚆 Train Station Simulator','Hold Space / Click to brake. Stop inside each station zone before the timer ends.','<span>Speed: <b id="trSpd">0</b> km/h</span><span>Station: <b id="trSt">1</b>/5</span><span>Score: <b id="trScore">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,760,340);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); trainGame(host);};
+  let speed=160, pos=0, stations=[520,1120,1720,2320,2920], idx=0, score=0, braking=false, done=false, last=performance.now();
+  const stop=()=>{braking=false;};
+  const start=()=>{braking=true;};
+  ui.stage.addEventListener('pointerdown',start); window.addEventListener('pointerup',stop);
+  document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();braking=true;}});
+  document.addEventListener('keyup',e=>{if(e.code==='Space') braking=false;});
+  uglCleanup(()=>{window.removeEventListener('pointerup',stop);});
+  uglLoop(()=>{
+    const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!done){
+      speed += (braking ? -70 : 18)*dt;
+      speed = Math.max(0, Math.min(180, speed));
+      pos += speed*dt*3.2;
+      if(idx<stations.length && pos > stations[idx]+95){
+        score += 0; idx++;
+        if(idx>=stations.length){ done=true; ui.msg.innerHTML='<span style="color:#ff8aa3;font-weight:700">You missed the final station. Try again.</span>'; playSound('error'); }
+        else ui.msg.innerHTML='<span style="color:#ffcc88">Missed a station!</span>';
+      }
+    }
+    ctx.fillStyle='#0a1224'; ctx.fillRect(0,0,760,340);
+    // sky + hills
+    ctx.fillStyle='#12213c'; ctx.fillRect(0,0,760,220);
+    ctx.fillStyle='#1b3052';
+    for(let x=0;x<760;x+=120) ctx.beginPath(), ctx.arc(x,220,60,Math.PI,0), ctx.fill();
+    // ground
+    ctx.fillStyle='#1d2b3f'; ctx.fillRect(0,220,760,120);
+    // rails scrolling
+    const off = pos % 40;
+    ctx.fillStyle='#56657a'; ctx.fillRect(0,285,760,8);
+    for(let x=-off;x<760;x+=40) ctx.fillStyle='#7c5a3c', ctx.fillRect(x,285,22,22);
+    // stations
+    stations.forEach((s,i)=>{
+      const sx = 180 + (s - pos);
+      if(sx < -180 || sx > 900) return;
+      const isTarget = i===idx;
+      ctx.fillStyle = isTarget ? 'rgba(110,231,255,.16)' : 'rgba(255,255,255,.05)';
+      ctx.fillRect(sx-50,235,100,50);
+      ctx.strokeStyle = isTarget ? '#6ee7ff' : '#4a5f85'; ctx.lineWidth=2; ctx.strokeRect(sx-50,235,100,50);
+      ctx.fillStyle = isTarget ? '#6ee7ff' : '#9fb0d6'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('STATION '+(i+1), sx, 228);
+    });
+    // train
+    ctx.fillStyle='#4b8fe0'; ctx.fillRect(80,238,120,47);
+    ctx.fillStyle='#9fdcff'; ctx.fillRect(92,246,24,18); ctx.fillRect(124,246,24,18); ctx.fillRect(156,246,32,18);
+    ctx.fillStyle='#ffcc66'; ctx.fillRect(190,272,10,8);
+    ctx.fillStyle='#c9d7ef'; ctx.font='bold 13px sans-serif'; ctx.textAlign='left'; ctx.fillText('HOLD SPACE / CLICK TO BRAKE', 16, 322);
+    ui.hud.querySelector('#trSpd').textContent=Math.round(speed);
+    ui.hud.querySelector('#trSt').textContent=Math.min(idx+1,5);
+    ui.hud.querySelector('#trScore').textContent=score;
+    // check stop inside station
+    if(!done && idx<stations.length && speed<8 && Math.abs(pos-stations[idx])<50){
+      const acc = Math.round(Math.max(0, 100 - Math.abs(pos-stations[idx])*1.8));
+      score += acc; idx++; speed=60;
+      ui.msg.innerHTML=`<span style="color:#7bf0a8;font-weight:700">Perfect station stop!</span> Precision +${acc}`;
+      playSound('success');
+      if(idx>=stations.length){ done=true; ui.msg.innerHTML=`<span style="color:#7bf0a8;font-weight:800">Route complete! Total score: ${score}</span>`; }
+    }
+  });
+}
+
+/* ---- Boat Docking Simulator ---- */
+function boatGame(host){
+  const ui=uglPanel(host,'⛵ Boat Docking Simulator','Use A/D or Left/Right to steer, W/Up for throttle. Dock inside the green bay without crashing.','<span>Speed: <b id="btSpd">0</b> kn</span><span>Docks: <b id="btDocks">0</b>/3</span>');
+  const {ctx}=uglCanvas(ui.stage,760,420);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); boatGame(host);};
+  const keys={};
+  const kd=e=>{keys[e.code]=true;}; const ku=e=>{keys[e.code]=false;};
+  document.addEventListener('keydown',kd); document.addEventListener('keyup',ku);
+  uglCleanup(()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);});
+  let bx=380,by=360,ang=-Math.PI/2,spd=0,docks=0,done=false,last=performance.now();
+  const targets=[{x:180,y:110,ang:-Math.PI/2},{x:580,y:110,ang:-Math.PI/2},{x:380,y:70,ang:-Math.PI/2}];
+  let cur=0;
+  uglLoop(()=>{
+    const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!done){
+      if(keys['KeyA']||keys['ArrowLeft']) ang-=2.2*dt;
+      if(keys['KeyD']||keys['ArrowRight']) ang+=2.2*dt;
+      if(keys['KeyW']||keys['ArrowUp']) spd=Math.min(120,spd+70*dt);
+      if(keys['KeyS']||keys['ArrowDown']) spd=Math.max(-30,spd-90*dt);
+      spd*=Math.pow(0.45,dt);
+      bx+=Math.cos(ang)*spd*dt; by+=Math.sin(ang)*spd*dt;
+      if(bx<20||bx>740||by<20||by>400){ bx=380;by=360;spd=0;ui.msg.innerHTML='<span style="color:#ff8aa3">You ran aground. Reset.</span>'; playSound('error'); }
+      const t=targets[cur];
+      if(Math.hypot(bx-t.x,by-t.y)<34 && Math.abs(spd)<28){
+        docks++; playSound('success');
+        ui.msg.innerHTML=`<span style="color:#7bf0a8;font-weight:700">Docked!</span> (${docks}/3)`;
+        cur++; bx=380;by=360;ang=-Math.PI/2;spd=0;
+        if(cur>=targets.length){ done=true; ui.msg.innerHTML='<span style="color:#7bf0a8;font-weight:800">All boats docked. Captain!</span>'; }
+      }
+    }
+    ctx.fillStyle='#0d2b4a'; ctx.fillRect(0,0,760,420);
+    // waves
+    ctx.strokeStyle='rgba(110,231,255,.12)'; ctx.lineWidth=2;
+    for(let y=30;y<420;y+=36){ ctx.beginPath(); for(let x=0;x<760;x+=20) ctx.lineTo(x,y+Math.sin(x*0.03+now*0.002+y)*3); ctx.stroke(); }
+    // dock platform
+    targets.forEach((t,i)=>{
+      if(i<cur) return;
+      const active=i===cur;
+      ctx.fillStyle=active?'rgba(87,227,137,.22)':'rgba(255,255,255,.06)';
+      ctx.fillRect(t.x-42,t.y-22,84,44);
+      ctx.strokeStyle=active?'#57e389':'#4a5f85'; ctx.lineWidth=2; ctx.strokeRect(t.x-42,t.y-22,84,44);
+      if(active){ ctx.fillStyle='#8ff5b4'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center'; ctx.fillText('DOCK HERE',t.x,t.y+5); }
+    });
+    // boat
+    ctx.save(); ctx.translate(bx,by); ctx.rotate(ang+Math.PI/2);
+    ctx.fillStyle='#e8eefc'; ctx.beginPath(); ctx.moveTo(0,-24); ctx.lineTo(13,10); ctx.lineTo(-13,10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#6ee7ff'; ctx.fillRect(-9,-2,18,8);
+    ctx.restore();
+    ui.hud.querySelector('#btSpd').textContent=Math.round(Math.abs(spd));
+    ui.hud.querySelector('#btDocks').textContent=docks;
+    ui.hint.textContent='A/D or Arrows steer • W throttle • S reverse • slow down to dock';
+  });
+}
+
+/* ---- Flight Landing Simulator ---- */
+function flightGame(host){
+  const ui=uglPanel(host,'✈️ Flight Landing Simulator','Press W/S or Up/Down to adjust pitch and manage speed. Touch down gently on the runway.','<span>Altitude: <b id="flAlt">0</b> m</span><span>Speed: <b id="flSpd">0</b> kt</span><span>Landings: <b id="flL">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,760,340);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); flightGame(host);};
+  const keys={}; const kd=e=>{keys[e.code]=true;}; const ku=e=>{keys[e.code]=false;};
+  document.addEventListener('keydown',kd); document.addEventListener('keyup',ku);
+  uglCleanup(()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);});
+  let alt=220, spd=140, pitch=0, landings=0, done=false, last=performance.now();
+  uglLoop(()=>{
+    const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!done){
+      if(keys['KeyW']||keys['ArrowUp']) pitch-=1.6*dt;
+      if(keys['KeyS']||keys['ArrowDown']) pitch+=1.6*dt;
+      pitch=Math.max(-0.45,Math.min(0.45,pitch));
+      spd += (pitch*60 - 8)*dt; spd=Math.max(60,Math.min(200,spd));
+      alt -= (pitch*-40 + 8)*dt;
+      if(alt<=0){
+        alt=0; done=true;
+        const hard = Math.abs(pitch)>0.22 || spd>165;
+        if(hard){ ui.msg.innerHTML='<span style="color:#ff8aa3;font-weight:800">Hard landing! Reduce pitch and speed.</span>'; playSound('error'); }
+        else { landings++; ui.msg.innerHTML='<span style="color:#7bf0a8;font-weight:800">Smooth landing! Well flown.</span>'; playSound('success'); }
+      }
+    }
+    ctx.fillStyle='#0c1830'; ctx.fillRect(0,0,760,340);
+    // horizon / ground
+    ctx.fillStyle='#1b3048'; ctx.fillRect(0,285,760,55);
+    ctx.fillStyle='#4b5d73'; ctx.fillRect(240,290,280,10);
+    ctx.fillStyle='#ffffff'; for(let x=250;x<520;x+=40) ctx.fillRect(x,294,20,2);
+    // plane
+    const px=380, py=Math.max(40,Math.min(275,285-alt*0.85));
+    ctx.save(); ctx.translate(px,py); ctx.rotate(pitch);
+    ctx.fillStyle='#e8eefc'; ctx.beginPath(); ctx.moveTo(46,0); ctx.lineTo(-10,-8); ctx.lineTo(-28,-22); ctx.lineTo(-20,0); ctx.lineTo(-28,22); ctx.lineTo(-10,8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#6ee7ff'; ctx.fillRect(-6,-3,26,6);
+    ctx.restore();
+    ui.hud.querySelector('#flAlt').textContent=Math.round(alt);
+    ui.hud.querySelector('#flSpd').textContent=Math.round(spd);
+    ui.hud.querySelector('#flL').textContent=landings;
+    ui.hint.textContent='W/Up = nose up (climb/slow) • S/Down = nose down (descend/speed up)';
+  });
+}
+
+/* ---- City Builder Tycoon ---- */
+function cityGame(host){
+  const ui=uglPanel(host,'🏙️ City Builder Tycoon','Build houses, shops, and parks. Keep happiness up and collect tax income.','<span>Money: <b id="ctMoney">500</b></span><span>Pop: <b id="ctPop">0</b></span><span>Happy: <b id="ctHap">100%</b></span>');
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); cityGame(host);};
+  const tiles=Array.from({length:5*8},()=>null);
+  let money=500, sel='house', tickAcc=0;
+  const types={house:{cost:100,pop:10,hap:0,color:'#5ab2ff',label:'House'},shop:{cost:200,pop:0,hap:2,color:'#ffd86a',label:'Shop'},park:{cost:80,pop:0,hap:6,color:'#67e08a',label:'Park'}};
+  const toolbar=document.createElement('div'); toolbar.style.cssText='display:flex;gap:8px;padding:10px;flex-wrap:wrap';
+  Object.entries(types).forEach(([k,t])=>{
+    const b=document.createElement('button'); b.className='mbtn'+(sel===k?' primary':''); b.textContent=`${t.label} $${t.cost}`;
+    b.onclick=()=>{ sel=k; playSound('click'); toolbar.querySelectorAll('button').forEach(x=>x.classList.remove('primary')); b.classList.add('primary'); };
+    toolbar.appendChild(b);
+  });
+  ui.stage.insertBefore(toolbar, ui.stage.firstChild);
+  const c=uglCanvas(ui.stage,760,360);
+  function stats(){ const pop=tiles.filter(t=>t==='house').length*10; const shops=tiles.filter(t=>t==='shop').length; const parks=tiles.filter(t=>t==='park').length; const hap=Math.min(100,60+shops*5+parks*12); return {pop,hap,income:pop*0.5+shops*8}; }
+  function draw(){
+    const c2=c.ctx; c2.fillStyle='#10243a'; c2.fillRect(0,0,760,360);
+    const w=95,h=72;
+    for(let r=0;r<5;r++) for(let col=0;col<8;col++){
+      const x=col*w+5,y=r*h+5,i=r*8+col,t=tiles[i];
+      c2.fillStyle='#182e47'; c2.fillRect(x,y,w-10,h-10);
+      c2.strokeStyle='#2a4668'; c2.strokeRect(x,y,w-10,h-10);
+      if(t){ const ty=types[t]; c2.fillStyle=ty.color; c2.fillRect(x+18,y+16,w-46,h-30); c2.fillStyle='#0a1224'; c2.font='bold 11px sans-serif'; c2.textAlign='center'; c2.fillText(ty.label,x+w/2-5,y+h-22); }
+    }
+  }
+  c.c.onpointerdown=(e)=>{
+    const r=c.c.getBoundingClientRect(); const x=(e.clientX-r.left)*760/r.width, y=(e.clientY-r.top)*360/r.height;
+    const col=Math.floor(x/95), row=Math.floor(y/72); if(col<0||col>7||row<0||row>4) return;
+    const i=row*8+col, t=types[sel];
+    if(tiles[i]){ tiles[i]=null; money+=Math.round(t.cost/2); playSound('back'); draw(); return; }
+    if(money<t.cost){ ui.msg.innerHTML='<span style="color:#ff8aa3">Not enough money.</span>'; playSound('error'); return; }
+    money-=t.cost; tiles[i]=sel; playSound('click'); draw();
+  };
+  const stop=uglLoop((t)=>{
+    tickAcc++;
+    if(tickAcc>60){ tickAcc=0; const s=stats(); money+=Math.round(s.income*(s.hap/100)); }
+    const s=stats();
+    ui.hud.querySelector('#ctMoney').textContent=Math.round(money);
+    ui.hud.querySelector('#ctPop').textContent=s.pop;
+    ui.hud.querySelector('#ctHap').textContent=s.hap+'%';
+  });
+  draw();
+}
+
+/* ---- Farm Simulator ---- */
+function farmGame(host){
+  const ui=uglPanel(host,'🌾 Farm Simulator','Plant, water, and harvest crops. Press 1/2/3 or pick a crop.','<span>Day: <b id="fmDay">1</b></span><span>Coins: <b id="fmCoins">100</b></span><span>Harvests: <b id="fmHarv">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,760,340);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); farmGame(host);};
+  const crops=[{name:'Wheat',cost:10,sell:25,grow:3,color:'#ffd86a'},{name:'Carrot',cost:20,sell:50,grow:4,color:'#ff9a5a'},{name:'Tomato',cost:35,sell:90,grow:5,color:'#ff5a6a'}];
+  let sel=0, coins=100, day=1, harv=0, plots=Array.from({length:12},()=>null);
+  const bar=document.createElement('div'); bar.style.cssText='display:flex;gap:8px;padding:10px;flex-wrap:wrap';
+  crops.forEach((cr,i)=>{ const b=document.createElement('button'); b.className='mbtn'+(i===0?' primary':''); b.textContent=`${i+1}: ${cr.name} ($${cr.cost})`; b.onclick=()=>{sel=i;playSound('click');bar.querySelectorAll('button').forEach(x=>x.classList.remove('primary'));b.classList.add('primary');}; bar.appendChild(b); });
+  const nextDay=document.createElement('button'); nextDay.className='mbtn primary'; nextDay.textContent='Next Day'; nextDay.onclick=advanceDay; bar.appendChild(nextDay);
+  ui.stage.insertBefore(bar,ui.stage.firstChild);
+  const kd=e=>{ if(['Digit1','Digit2','Digit3'].includes(e.code)){ sel=Number(e.code.slice(-1))-1; playSound('click'); bar.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('primary',j===sel)); } };
+  document.addEventListener('keydown',kd); uglCleanup(()=>document.removeEventListener('keydown',kd));
+  function advanceDay(){ day++; plots.forEach(p=>{ if(p&&p.stage<p.crop.grow) p.stage++; }); playSound('notify'); draw(); }
+  function draw(){
+    ctx.fillStyle='#162b3a'; ctx.fillRect(0,0,760,340);
+    ctx.fillStyle='#2a4a34'; ctx.fillRect(0,0,760,120);
+    for(let i=0;i<12;i++){
+      const col=i%6,row=Math.floor(i/6),x=col*122+12,y=132+row*96,p=plots[i];
+      ctx.fillStyle='#4b3625'; ctx.fillRect(x,y,110,82);
+      ctx.strokeStyle='#6b4d35'; ctx.strokeRect(x,y,110,82);
+      if(p){
+        const ratio=p.stage/p.crop.grow;
+        ctx.fillStyle=p.crop.color;
+        ctx.beginPath(); ctx.arc(x+55,y+55,8+ratio*18,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#e8eefc'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
+        ctx.fillText(p.stage>=p.crop.grow?'READY':`${p.crop.name} ${p.stage}/${p.crop.grow}`, x+55,y+22);
+      } else { ctx.fillStyle='#8ea2c9'; ctx.font='12px sans-serif'; ctx.textAlign='center'; ctx.fillText('Empty',x+55,y+48); }
+    }
+    ui.hud.querySelector('#fmDay').textContent=day;
+    ui.hud.querySelector('#fmCoins').textContent=coins;
+    ui.hud.querySelector('#fmHarv').textContent=harv;
+  }
+  const c2 = ui.stage.querySelector('canvas');
+  c2.onpointerdown=(e)=>{
+    const r=c2.getBoundingClientRect(); const x=(e.clientX-r.left)*760/r.width, y=(e.clientY-r.top)*340/r.height;
+    const col=Math.floor(x/122), row=Math.floor(y-132>=0?(y-132)/96:-1);
+    if(col<0||col>5||row<0||row>1) return;
+    const i=row*6+col, p=plots[i], cr=crops[sel];
+    if(p && p.stage>=p.crop.grow){ coins+=p.crop.sell; harv++; plots[i]=null; playSound('success'); ui.msg.innerHTML=`<span style="color:#7bf0a8">Harvested ${p.crop.name} for $${p.crop.sell}.</span>`; }
+    else if(!p){ if(coins<cr.cost){ ui.msg.innerHTML='<span style="color:#ff8aa3">Not enough coins.</span>'; playSound('error'); return; } coins-=cr.cost; plots[i]={crop:cr,stage:0}; playSound('click'); ui.msg.innerHTML=`Planted ${cr.name}.`; }
+    else { p.stage++; playSound('notify'); ui.msg.innerHTML='Watered!'; }
+    draw();
+  };
+  draw();
+}
+
+/* ---- Classic Snake ---- */
+function snakeGame(host){
+  const ui=uglPanel(host,'🐍 Snake Arcade','Arrow keys or WASD to steer. Eat food, avoid walls and yourself.','<span>Score: <b id="snScore">0</b></span><span>Best: <b id="snBest">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,640,400);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); snakeGame(host);};
+  let snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}], dx=1,dy=0, food={x:18,y:10}, score=0, best=Number(localStorage.getItem('ugl_snake_best')||0), over=false, acc=0;
+  function place(){ let ok=false; while(!ok){ food={x:Math.floor(Math.random()*32),y:Math.floor(Math.random()*20)}; ok=!snake.some(s=>s.x===food.x&&s.y===food.y); } }
+  const kd=e=>{ const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]}; if(m[e.code]){ e.preventDefault(); const [nx,ny]=m[e.code]; if(nx!==-dx||ny!==-dy){dx=nx;dy=ny;} } };
+  document.addEventListener('keydown',kd); uglCleanup(()=>document.removeEventListener('keydown',kd));
+  uglLoop(()=>{
+    acc++;
+    if(!over && acc>=6){
+      acc=0;
+      const head={x:snake[0].x+dx,y:snake[0].y+dy};
+      if(head.x<0||head.x>31||head.y<0||head.y>19||snake.some((s,i)=>i<snake.length-1&&s.x===head.x&&s.y===head.y)){
+        over=true; playSound('error'); ui.msg.innerHTML=`<span style="color:#ff8aa3;font-weight:700">Game over! Score ${score}.</span>`;
+      } else {
+        snake.unshift(head);
+        if(head.x===food.x&&head.y===food.y){ score+=10; playSound('success'); place(); if(score>best){best=score;localStorage.setItem('ugl_snake_best',best);} }
+        else snake.pop();
+      }
+    }
+    ctx.fillStyle='#0a1224'; ctx.fillRect(0,0,640,400);
+    ctx.fillStyle='#57e389'; snake.forEach((s,i)=>{ ctx.fillRect(s.x*20+2,s.y*20+2,16,16); if(i===0){ctx.fillStyle='#d8ffe7';ctx.fillRect(s.x*20+10,s.y*20+6,3,3);ctx.fillStyle='#57e389';} });
+    ctx.fillStyle='#ff6b8a'; ctx.beginPath(); ctx.arc(food.x*20+10,food.y*20+10,8,0,Math.PI*2); ctx.fill();
+    ui.hud.querySelector('#snScore').textContent=score; ui.hud.querySelector('#snBest').textContent=best;
+  });
+}
+
+/* ---- Offline 2048 ---- */
+function game2048(host){
+  const ui=uglPanel(host,'🔢 2048 Puzzle','Use arrow keys or WASD. Combine matching tiles to reach 2048.','<span>Score: <b id="g48Score">0</b></span><span>Best: <b id="g48Best">0</b></span>');
+  const gridEl=document.createElement('div'); gridEl.style.cssText='display:grid;grid-template-columns:repeat(4,90px);gap:8px;justify-content:center;padding:16px';
+  ui.stage.appendChild(gridEl);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); game2048(host);};
+  let board=Array(16).fill(0), score=0, best=Number(localStorage.getItem('ugl_2048_best')||0), over=false;
+  const colors={0:'#182747',2:'#223a66',4:'#2b4d80',8:'#3d6aa8',16:'#4f88cc',32:'#5fa2e0',64:'#6ee7ff',128:'#ffd86a',256:'#ffb85a',512:'#ff8a5a',1024:'#ff6b8a',2048:'#57e389'};
+  function spawn(){ const e=board.map((v,i)=>v===0?i:null).filter(v=>v!==null); if(!e.length) return; board[e[Math.floor(Math.random()*e.length)]]=Math.random()<0.9?2:4; }
+  function draw(){ gridEl.innerHTML=board.map(v=>`<div style="width:90px;height:90px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:${v>999?24:30}px;background:${colors[v]||'#57e389'};color:${v<8?'#dce8ff':'#08101f'}">${v||''}</div>`).join(''); ui.hud.querySelector('#g48Score').textContent=score; ui.hud.querySelector('#g48Best').textContent=best; }
+  function move(dir){
+    if(over) return;
+    let moved=false;
+    for(let r=0;r<4;r++){
+      const line=[0,1,2,3].map(c=>board[r*4+c]);
+      const vals=line.filter(v=>v!==0); let out=[];
+      for(let i=0;i<vals.length;i++){ if(i+1<vals.length&&vals[i]===vals[i+1]){ out.push(vals[i]*2); score+=vals[i]*2; i++; } else out.push(vals[i]); }
+      while(out.length<4) out.push(0);
+      const res = dir==='left'?out:dir==='right'?out.reverse():out;
+      for(let c=0;c<4;c++){ const idx = dir==='up'||dir==='down' ? c*4+r : r*4+c; if(board[idx]!==res[c]) moved=true; board[idx]=res[c]; }
+    }
+    if(moved){ spawn(); playSound('click'); if(score>best){best=score;localStorage.setItem('ugl_2048_best',best);} draw();
+      if(!board.includes(0)){ over=true; playSound('error'); ui.msg.innerHTML='<span style="color:#ff8aa3">Board full!</span>'; }
+      if(board.includes(2048)) ui.msg.innerHTML='<span style="color:#7bf0a8;font-weight:800">You reached 2048!</span>';
+    }
+  }
+  const kd=e=>{ const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down'}; if(m[e.code]){ e.preventDefault(); move(m[e.code]); } };
+  document.addEventListener('keydown',kd); uglCleanup(()=>document.removeEventListener('keydown',kd));
+  spawn(); spawn(); draw();
+}
+
+/* ---- Boxing Duel ---- */
+function boxingGame(host){
+  const ui=uglPanel(host,'🥊 Boxing Duel','Press J = jab, K = heavy, L = block. Watch opponent tells and counter.','<span>You: <b id="bxP">100</b></span><span>Rival: <b id="bxE">100</b></span><span>Wins: <b id="bxW">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,760,320);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); boxingGame(host);};
+  let p=100,e=100,wins=0,state='idle', stateT=1.2, blocking=false, hitFx=0, over=false;
+  const kd=e2=>{ if(e2.code==='KeyL') blocking=true; if(over) return;
+    if(e2.code==='KeyJ') { if(state==='windup'){ e-=12; playSound('success'); ui.msg.innerHTML='<span style="color:#7bf0a8">Counter jab!</span>'; } else { e-=6; playSound('click'); } }
+    if(e2.code==='KeyK') { if(state==='windup'){ e-=22; playSound('success'); ui.msg.innerHTML='<span style="color:#7bf0a8">Counter haymaker!</span>'; } else { e-=11; playSound('launch'); } }
+    check();
+  };
+  const ku=e2=>{ if(e2.code==='KeyL') blocking=false; };
+  document.addEventListener('keydown',kd); document.addEventListener('keyup',ku);
+  uglCleanup(()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);});
+  function check(){ if(e<=0){ over=true; wins++; playSound('success'); ui.msg.innerHTML='<span style="color:#7bf0a8;font-weight:800">KNOCKOUT! You win.</span>'; } if(p<=0){ over=true; playSound('error'); ui.msg.innerHTML='<span style="color:#ff8aa3;font-weight:800">You were knocked out.</span>'; } }
+  uglLoop(()=>{
+    stateT-=0.016;
+    if(!over && stateT<=0){
+      if(state==='idle'){ state='windup'; stateT=0.7; }
+      else if(state==='windup'){ state='strike'; stateT=0.25; }
+      else {
+        const dmg = blocking ? 3 : 14;
+        p=Math.max(0,p-dmg); hitFx=0.3; playSound(blocking?'click':'error');
+        ui.msg.innerHTML = blocking ? '<span style="color:#9fdcff">Blocked!</span>' : '<span style="color:#ff8aa3">You got hit!</span>';
+        state='idle'; stateT=1.1; check();
+      }
+    }
+    if(hitFx>0) hitFx-=0.016;
+    ctx.fillStyle='#101a30'; ctx.fillRect(0,0,760,320);
+    // ring
+    ctx.strokeStyle='#3a4f7a'; ctx.lineWidth=6; ctx.strokeRect(20,20,720,280);
+    // player
+    ctx.fillStyle='#6ee7ff'; ctx.beginPath(); ctx.arc(240,160,46,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#08101f'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('YOU',240,240);
+    // enemy
+    ctx.fillStyle= state==='windup' ? '#ffcc66' : '#ff6b8a'; ctx.beginPath(); ctx.arc(520,160,46,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#08101f'; ctx.fillText(state==='windup'?'WINDUP!':(state==='strike'?'STRIKE!':'RIVAL'),520,240);
+    if(blocking){ ctx.strokeStyle='#9fdcff'; ctx.lineWidth=6; ctx.beginPath(); ctx.arc(240,160,58,Math.PI*0.6,Math.PI*1.4); ctx.stroke(); }
+    if(hitFx>0){ ctx.fillStyle='rgba(255,107,138,.25)'; ctx.fillRect(0,0,760,320); }
+    ctx.fillStyle='#9fb0d6'; ctx.font='12px sans-serif'; ctx.fillText('J jab • K heavy • L block • Counter during WINDUP for bonus damage',380,290);
+    ui.hud.querySelector('#bxP').textContent=Math.round(p);
+    ui.hud.querySelector('#bxE').textContent=Math.round(e);
+    ui.hud.querySelector('#bxW').textContent=wins;
+  });
+}
+
+/* ---- Space Shooter / Asteroids ---- */
+function spaceGame(host){
+  const ui=uglPanel(host,'🚀 Space Defender','Move with A/D or arrows, Space to fire. Survive waves of asteroids and enemy ships.','<span>Score: <b id="spScore">0</b></span><span>Lives: <b id="spLives">3</b></span><span>Wave: <b id="spWave">1</b></span>');
+  const {ctx}=uglCanvas(ui.stage,760,420);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); spaceGame(host);};
+  let px=380, bullets=[], foes=[], score=0, lives=3, wave=1, over=false, fireCd=0, spawnCd=0, last=performance.now();
+  const keys={}; const kd=e=>{keys[e.code]=true;}; const ku=e=>{keys[e.code]=false;};
+  document.addEventListener('keydown',kd); document.addEventListener('keyup',ku);
+  uglCleanup(()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);});
+  function spawn(){ foes.push({x:40+Math.random()*680,y:-30,vy:55+wave*12+Math.random()*40,r:14+Math.random()*10,hp:1+Math.floor(wave/3)}); }
+  uglLoop(()=>{
+    const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!over){
+      if(keys['KeyA']||keys['ArrowLeft']) px-=320*dt;
+      if(keys['KeyD']||keys['ArrowRight']) px+=320*dt;
+      px=Math.max(20,Math.min(740,px));
+      fireCd-=dt; if((keys['Space']||keys['KeyW']||keys['ArrowUp']) && fireCd<=0){ bullets.push({x:px,y:380}); fireCd=0.18; playSound('hover'); }
+      spawnCd-=dt; if(spawnCd<=0){ spawn(); spawnCd=Math.max(0.35,1.1-wave*0.08); }
+      bullets.forEach(b=>b.y-=520*dt); bullets=bullets.filter(b=>b.y>-10);
+      foes.forEach(f=>f.y+=f.vy*dt);
+      foes.forEach(f=>{
+        if(f.y>440) return;
+        if(Math.hypot(f.x-px,f.y-390)<f.r+16){ lives--; f.y=500; playSound('error');
+          if(lives<=0){ over=true; ui.msg.innerHTML=`<span style="color:#ff8aa3;font-weight:800">Game over! Score ${score}.</span>`; }
+        }
+        bullets.forEach(b=>{ if(!b.dead && Math.hypot(b.x-f.x,b.y-f.y)<f.r+6){ b.dead=true; f.hp--; if(f.hp<=0){ f.y=500; score+=10*wave; playSound('click'); } } });
+      });
+      bullets=bullets.filter(b=>!b.dead);
+      foes=foes.filter(f=>f.y<440);
+      if(score>0 && Math.floor(score/150)+1>wave){ wave=Math.floor(score/150)+1; ui.msg.innerHTML=`<span style="color:#9fdcff">Wave ${wave}!</span>`; }
+    }
+    ctx.fillStyle='#050912'; ctx.fillRect(0,0,760,420);
+    ctx.fillStyle='#dce8ff'; for(let i=0;i<40;i++){ const sx=(i*97)%760, sy=(i*61+now*0.02)%420; ctx.fillRect(sx,sy,1.5,1.5); }
+    foes.forEach(f=>{ ctx.fillStyle='#ff8a5a'; ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#ffd86a'; ctx.stroke(); });
+    bullets.forEach(b=>{ ctx.fillStyle='#6ee7ff'; ctx.fillRect(b.x-2,b.y-12,4,14); });
+    if(!over){ ctx.fillStyle='#9fdcff'; ctx.beginPath(); ctx.moveTo(px,368); ctx.lineTo(px-14,402); ctx.lineTo(px+14,402); ctx.closePath(); ctx.fill(); }
+    ui.hud.querySelector('#spScore').textContent=score;
+    ui.hud.querySelector('#spLives').textContent=Math.max(0,lives);
+    ui.hud.querySelector('#spWave').textContent=wave;
+    ui.hint.textContent='A/D or arrows move • Space fires';
+  });
+}
+
+/* ---- typing speed trainer ---- */
+function typingGame(host){
+  const words=['speed','rocket','harbor','engine','rescue','firetruck','student','teacher','puzzle','chess','bomb','defuse','victory','keyboard','launch','mission','travel','planet','garden','market'];
+  const ui=uglPanel(host,'⌨️ Typing Speed Trainer','Type the word shown before time runs out. Build WPM and combo.','<span>WPM: <b id="tyWpm">0</b></span><span>Combo: <b id="tyCombo">0</b></span><span>Time: <b id="tyTime">30</b>s</span>');
+  const box=document.createElement('div'); box.style.cssText='padding:30px;text-align:center;font-size:38px;font-weight:800;color:#6ee7ff;letter-spacing:2px';
+  const input=document.createElement('input'); input.className='search'; input.style.cssText='display:block;margin:0 auto;width:min(500px,90%);text-align:center;font-size:20px'; input.placeholder='Type here...'; input.autocomplete='off';
+  ui.stage.appendChild(box); ui.stage.appendChild(input);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); typingGame(host);};
+  let word=words[Math.floor(Math.random()*words.length)], correct=0, combo=0, time=30, over=false;
+  const timer=setInterval(()=>{ if(over) return; time--; ui.hud.querySelector('#tyTime').textContent=time; if(time<=0){ over=true; ui.msg.innerHTML=`<span style="color:#7bf0a8;font-weight:800">Done! ${Math.round(correct*12)} WPM, ${correct} words.</span>`; playSound('success'); } },1000);
+  uglCleanup(()=>clearInterval(timer));
+  box.textContent=word; setTimeout(()=>input.focus(),50);
+  input.addEventListener('input',()=>{
+    if(over) return;
+    const v=input.value.trim().toLowerCase();
+    if(v===word){ correct++; combo++; word=words[Math.floor(Math.random()*words.length)]; box.textContent=word; input.value=''; playSound('success'); ui.hud.querySelector('#tyCombo').textContent=combo; ui.hud.querySelector('#tyWpm').textContent=Math.round(correct*12); }
+  });
+}
+
+/* ---- Doctor Triage Simulator ---- */
+function doctorGame(host){
+  const cases=[
+    {symptom:'Fever, cough, sore throat', correct:'rest', opts:[['Rest + fluids','rest'],['Surgery','surgery'],['Ignore','ignore']]},
+    {symptom:'Broken arm after a fall', correct:'cast', opts:[['Cast + X-ray','cast'],['Candy','candy'],['Rest + fluids','rest']]},
+    {symptom:'Severe chest pain, trouble breathing', correct:'emergency', opts:[['Emergency 911','emergency'],['Band-aid','bandaid'],['Sleep','rest']]},
+    {symptom:'Minor paper cut', correct:'bandaid', opts:[['Band-aid + clean','bandaid'],['Emergency 911','emergency'],['Surgery','surgery']]},
+    {symptom:'Stomach ache after bad food', correct:'rest', opts:[['Rest + fluids','rest'],['Cast','cast'],['Surgery','surgery']]}
+  ];
+  let idx=0,score=0,healed=0;
+  function draw(){
+    if(idx>=cases.length){
+      host.innerHTML=`<div style="max-width:700px;width:100%;background:#121b31;border:1px solid #35507e;border-radius:18px;padding:28px;text-align:center">
+        <div style="font-size:46px">🩺</div><h2 style="margin:8px 0">Shift Complete</h2>
+        <div style="font-size:20px;color:#7bf0a8;font-weight:800;margin-bottom:8px">${healed}/${cases.length} patients treated correctly • Score ${score}</div>
+        <p style="color:#9fb0d6">Good bedside manner matters as much as the right treatment.</p>
+        <button class="mbtn primary" id="docAgain">New Shift</button></div>`;
+      playSound('success');
+      host.querySelector('#docAgain').onclick=()=>{playSound('click');idx=0;score=0;healed=0;draw();};
+      return;
+    }
+    const cs=cases[idx];
+    host.innerHTML=`<div style="max-width:760px;width:100%;background:#121b31;border:1px solid #35507e;border-radius:18px;padding:22px">
+      <h2 style="margin:0 0 6px">🩺 Doctor Triage Simulator</h2>
+      <div style="color:#9fb0d6;margin-bottom:16px">Patient ${idx+1} of ${cases.length} • Correct: ${healed} • Score: ${score}</div>
+      <div style="padding:16px;background:#0d1528;border:1px solid #2d4168;border-radius:12px;margin-bottom:14px">
+        <div style="color:#9fb0d6;font-size:12px;text-transform:uppercase;margin-bottom:6px">Reported symptoms</div>
+        <div style="font-size:19px;font-weight:700">${cs.symptom}</div>
+      </div>
+      <div style="display:grid;gap:10px" id="docOpts">
+        ${cs.opts.map(([label],i)=>`<button data-i="${i}" style="padding:14px 16px;border-radius:12px;border:1px solid #3a4f7a;background:#182747;color:#fff;text-align:left;cursor:pointer">${label}</button>`).join('')}
+      </div>
+      <div id="docMsg" style="margin-top:14px;min-height:24px;color:#9fb0d6"></div>
+    </div>`;
+    host.querySelectorAll('[data-i]').forEach(btn=>btn.onclick=()=>{
+      const ok=cs.opts[Number(btn.dataset.i)][1]===cs.correct;
+      if(ok){ healed++; score+=100; playSound('success'); host.querySelector('#docMsg').innerHTML='<span style="color:#7bf0a8">Correct diagnosis & treatment!</span>'; }
+      else { playSound('error'); host.querySelector('#docMsg').innerHTML='<span style="color:#ff8aa3">Not the best choice. Check the symptoms carefully.</span>'; }
+      host.querySelectorAll('[data-i]').forEach(b=>b.disabled=true);
+      setTimeout(()=>{ idx++; draw(); }, 850);
+    });
+  }
+  draw();
+}
+
+/* ---- Thief Heist Stealth ---- */
+function thiefGame(host){
+  const ui=uglPanel(host,'🦹 Thief Heist Stealth','Grab all gold without entering a guard vision cone. Use WASD / arrows.','<span>Gold: <b id="thGold">0</b>/5</span><span>Alarms: <b id="thAlarm">0</b></span>');
+  const {ctx}=uglCanvas(ui.stage,640,400);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); thiefGame(host);};
+  const cell=40, cols=16, rows=10;
+  const walls=new Set();
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ if(r===0||r===rows-1||c===0||c===cols-1) walls.add(r+','+c); }
+  [[2,3],[2,4],[3,4],[6,6],[6,7],[7,7],[4,11],[5,11],[8,3],[8,4]].forEach(([r,c])=>walls.add(r+','+c));
+  let px=1.5,py=1.5, gold=[[3,2],[7,2],[2,8],[8,8],[5,13]].map(([r,c])=>({x:c+0.5,y:r+0.5,taken:false}));
+  let guards=[{x:5.5,y:4.5,dx:1,dy:0,t:0},{x:11.5,y:8.5,dx:-1,dy:0,t:0}];
+  let alarms=0, done=false,last=performance.now();
+  const keys={}; const kd=e=>{keys[e.code]=true;}; const ku=e=>{keys[e.code]=false;};
+  document.addEventListener('keydown',kd); document.addEventListener('keyup',ku);
+  uglCleanup(()=>{document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);});
+  function blocked(x,y){ const c=Math.floor(x),r=Math.floor(y); return walls.has(r+','+c); }
+  uglLoop(()=>{
+    const now=performance.now(), dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!done){
+      let vx=0,vy=0;
+      if(keys['KeyA']||keys['ArrowLeft']) vx=-1;
+      if(keys['KeyD']||keys['ArrowRight']) vx=1;
+      if(keys['KeyW']||keys['ArrowUp']) vy=-1;
+      if(keys['KeyS']||keys['ArrowDown']) vy=1;
+      if(!blocked(px+vx*2.2*dt,py)) px+=vx*2.2*dt;
+      if(!blocked(px,py+vy*2.2*dt)) py+=vy*2.2*dt;
+      guards.forEach(g=>{
+        g.t+=dt; if(g.t>2.2){ g.t=0; g.dx=-g.dx; }
+        g.x+=g.dx*1.1*dt;
+        if(blocked(g.x+g.dx*0.4,g.y)) g.dx=-g.dx;
+        // cone check
+        const dist=Math.hypot(px-g.x,py-g.y);
+        const ahead=(px-g.x)*g.dx;
+        if(dist<3.2 && ahead>0.3 && Math.abs(py-g.y)<1.3){
+          if(alarms===0 || now-(window.__thLast||0)>1800){ alarms++; window.__thLast=now; playSound('error'); ui.msg.innerHTML='<span style="color:#ff8aa3">Spotted! Alarm triggered.</span>'; px=1.5;py=1.5; }
+        }
+      });
+      gold.forEach(g=>{ if(!g.taken && Math.hypot(px-g.x,py-g.y)<0.6){ g.taken=true; const n=gold.filter(x=>x.taken).length; playSound('success'); ui.msg.innerHTML=`<span style="color:#7bf0a8">Gold stolen! ${n}/5</span>`; if(n===5){ done=true; ui.msg.innerHTML='<span style="color:#7bf0a8;font-weight:800">Heist complete! Clean getaway.</span>'; } } });
+    }
+    ctx.fillStyle='#0d1628'; ctx.fillRect(0,0,640,400);
+    walls.forEach(w=>{ const [r,c]=w.split(',').map(Number); ctx.fillStyle='#2a3f63'; ctx.fillRect(c*cell,r*cell,cell,cell); });
+    gold.forEach(g=>{ if(g.taken) return; ctx.fillStyle='#ffd86a'; ctx.beginPath(); ctx.arc(g.x*cell,g.y*cell,7,0,Math.PI*2); ctx.fill(); });
+    guards.forEach(g=>{
+      // vision cone
+      ctx.fillStyle='rgba(255,107,138,.18)'; ctx.beginPath(); ctx.moveTo(g.x*cell,g.y*cell);
+      const ex=g.x*cell+g.dx*130;
+      ctx.lineTo(ex,g.y*cell-45); ctx.lineTo(ex,g.y*cell+45); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#ff6b8a'; ctx.beginPath(); ctx.arc(g.x*cell,g.y*cell,10,0,Math.PI*2); ctx.fill();
+    });
+    ctx.fillStyle='#6ee7ff'; ctx.beginPath(); ctx.arc(px*cell,py*cell,9,0,Math.PI*2); ctx.fill();
+    ui.hud.querySelector('#thGold').textContent=gold.filter(g=>g.taken).length;
+    ui.hud.querySelector('#thAlarm').textContent=alarms;
+  });
+}
+
+
+
+
+
+
+
+
+
+
+
+/* =====================================================================
+   848 ORIGINAL OFFLINE GAMES - 86 Custom Game Engines + 15 Online Web Games
+   Built-ins playable offline inside this single HTML file
+   ===================================================================== */
+/* ================= UGL Original Engine Suite ================= */
+function uglKeys(){
+  const k={}; const d=e=>{k[e.code]=true;}; const u=e=>{k[e.code]=false;};
+  document.addEventListener('keydown',d); document.addEventListener('keyup',u);
+  uglCleanup(()=>{document.removeEventListener('keydown',d);document.removeEventListener('keyup',u);});
+  return k;
+}
+function uglPick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function uglTimer(fn,ms){ const id=setTimeout(fn,ms); uglCleanup(()=>clearTimeout(id)); return id; }
+function uglCtxt(host,title,sub,hud){
+  const ui=uglPanel(host,title,sub,hud);
+  ui.restart.onclick=()=>{playSound('click'); uglRunCleanups(); UGL_ENGINES[window.__uglCurEngine](host,window.__uglCurCfg);};
+  return ui;
+}
+function uglNum(ui,id,val){ const el=ui.hud.querySelector('#'+id); if(el) el.textContent=val; }
+function uglMsg(ui,html){ ui.msg.innerHTML=html; }
+
+  var UGL_ENGINES = {};
+UGL_ENGINES.piano=(host,cfg)=>{
+  const P=cfg||{}; const lanes=P.lanes||4,keys=['KeyD','KeyF','KeyJ','KeyK','KeyA','KeyS','KeyL','Key;'];
+  const colors=P.colors||['#6ee7ff','#8b7bff','#57e389','#ffcc66','#ff6b8a','#ff9f68','#9fdcff','#c792ea'];
+  const icons=P.icons||['🎵','🎶','🥁','🎸','🎹','🎤','🎷','🎺'];
+  const lw=Math.floor(620/lanes),ox=50;
+  const ui=uglCtxt(host,cfg.icon+' '+cfg.name,cfg.desc,'<span>Notes: <b id="pnHit">0</b></span><span>Combo: <b id="pnCombo">0</b></span><span>Misses: <b id="pnMiss">0</b></span>');
+  const {c,ctx}=uglCanvas(ui.stage,720,420);
+  let notes=[],hit=0,miss=0,combo=0,sp=0,last=performance.now(),over=false,spd=P.speed||155;
+  const hitY=355;
+  function press(i){
+    if(over)return;
+    const n=notes.find(n=>n.lane===i&&Math.abs(n.y-hitY)<46);
+    if(n){n.dead=true;hit++;combo++;playSound(['click','hover','success'][combo%3]);uglMsg(ui,'<span style="color:#7bf0a8">Nice!</span>');}
+    else{combo=0;miss++;playSound('error');}
+    uglNum(ui,'pnHit',hit);uglNum(ui,'pnCombo',combo);uglNum(ui,'pnMiss',miss);
+  }
+  const onKey=e=>{const i=keys.indexOf(e.code);if(i>=0&&i<lanes){e.preventDefault();press(i);}};
+  document.addEventListener('keydown',onKey);uglCleanup(()=>document.removeEventListener('keydown',onKey));
+  c.onclick=e=>{const r=c.getBoundingClientRect(),mx=(e.clientX-r.left)*720/r.width;press(Math.floor((mx-ox)/lw));};
+  uglLoop(()=>{
+    const now=performance.now(),dt=Math.min(0.05,(now-last)/1000);last=now;
+    if(!over){
+      sp-=dt;if(sp<=0){notes.push({lane:Math.floor(Math.random()*lanes),y:-30});sp=(P.beat||0.62)*(1-Math.min(0.45,hit/120));}
+      notes.forEach(n=>{n.y+=spd*dt;if(!n.dead&&n.y>hitY+46){n.dead=true;miss++;combo=0;playSound('error');uglNum(ui,'pnMiss',miss);uglNum(ui,'pnCombo',combo);}});
+      notes=notes.filter(n=>!n.dead&&n.y<460);
+    }
+    ctx.fillStyle=P.bg||'#0a1022';ctx.fillRect(0,0,720,420);
+    for(let i=0;i<lanes;i++){
+      const x=ox+i*lw;
+      ctx.fillStyle=i%2?'#131d36':'#111a30';ctx.fillRect(x,0,lw-4,420);
+      ctx.fillStyle=colors[i%colors.length];ctx.globalAlpha=.25;ctx.fillRect(x,hitY-22,lw-4,44);ctx.globalAlpha=1;
+      ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillStyle='#dce8ff';ctx.fillText(keys[i].replace('Key',''),x+lw/2,402);
+    }
+    notes.forEach(n=>{ctx.font='26px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icons[n.lane%icons.length],ox+n.lane*lw+lw/2,n.y);});
+    uglNum(ui,'pnHit',hit);uglNum(ui,'pnCombo',combo);uglNum(ui,'pnMiss',miss);
+    ui.hint.textContent='Press D F J K (or click a lane) as notes reach the glowing bar';
+  });
+};
+
+/* 53. Follow-the-recipe order puzzle */
+
+  
+  var __actx = null;
+  function ensureAudio(){
+    if(__actx){ if(__actx.state === 'suspended') __actx.resume(); return __actx; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    __actx = new AC();
+    return __actx;
+  }
+  function playSound(name){
+    var c = ensureAudio(); if(!c) return;
+    var f = 660, d = 0.06;
+    if(name === 'click'){ f = 520; d = 0.05; }
+    else if(name === 'launch'){ f = 880; d = 0.12; }
+    else if(name === 'success'){ f = 990; d = 0.14; }
+    else if(name === 'back'){ f = 330; d = 0.08; }
+    else if(name === 'hover'){ f = 440; d = 0.03; }
+    else if(name === 'hit' || name === 'error'){ f = 200; d = 0.10; }
+    var t = c.currentTime;
+    var osc = c.createOscillator(), gain = c.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.18, t + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    osc.connect(gain); gain.connect(c.destination);
+    osc.start(t); osc.stop(t + d + 0.02);
+  }
+
+
+  var cfg = {"lanes": 5, "speed": 165, "beat": 0.58, "icons": ["🎸", "🥁", "🎹", "🎤", "🎷"], "colors": ["#6ee7ff", "#8b7bff", "#57e389", "#ffcc66", "#ff6b8a"], "icon": "🎤", "name": "Band Rehearsal", "desc": "Keep the whole band in sync on stage."};
+  window.__uglCurEngine = "piano";
+  window.__uglCurCfg = cfg;
+  var host = document.getElementById('host');
+  try {
+    UGL_ENGINES["piano"](host, cfg);
+  } catch (e) {
+    window.__lastError = (e && e.stack) || String(e);
+    host.innerHTML = '<p>This game could not start: ' + (e && e.message ? e.message : e) + '</p>';
+  }
+  // speak the game's own state: its message line and its little HUD readout
+  var watched = host.querySelectorAll('#uglMsg, #uglHud');
+  var lastSpoken = '';
+  watched.forEach(function(el){
+    new MutationObserver(function(){
+      var text = '';
+      watched.forEach(function(w){ text += ' ' + (w.textContent || ''); });
+      text = text.replace(/\s+/g, ' ').trim().slice(0, 200);
+      if(text && text !== lastSpoken){ lastSpoken = text; announce(text); }
+    }).observe(el, {childList:true, subtree:true, characterData:true});
+  });
+})();
+</script>
+</body>
+</html>
