@@ -136,11 +136,28 @@
     btn = document.createElement('button');
     btn.id = 'srModeBtn';
     btn.type = 'button';
+    /* never in the tab order and never focused by default: Enter and Space belong to the game */
+    btn.tabIndex = -1;
+    btn.setAttribute('aria-keyshortcuts', TOGGLE.toUpperCase());
     btn.textContent = label();
     btn.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483646;font:16px system-ui,sans-serif;' +
       'padding:8px 12px;border-radius:8px;border:1px solid #4a6ea8;background:#16203a;color:#e9eff7;cursor:pointer';
-    btn.addEventListener('click', function () { toggle(); });
+    btn.addEventListener('click', function () { toggle(); btn.blur(); });
+    /* if focus ever lands on it (a screen reader's first-element jump does this),
+       Enter and Space must not fire the toggle - they go back to the game */
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.blur();
+        var target = document.querySelector('canvas') || document.body;
+        try {
+          target.dispatchEvent(new KeyboardEvent('keydown', {key: e.key, code: e.code, bubbles: true, cancelable: true}));
+        } catch (err) {}
+      }
+    }, true);
     document.body.appendChild(btn);
+    try { btn.blur(); } catch (e) {}
   }
 
   function apply() {
@@ -170,6 +187,8 @@
   function boot() {
     ensureLive();
     makeButton();
+    /* some browsers and screen readers land on the first focusable element */
+    setTimeout(function () { try { if (document.activeElement === btn) btn.blur(); } catch (e) {} }, 0);
     apply();
     document.addEventListener('keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
