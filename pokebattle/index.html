@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokemon Battle RPG</title>
+</head>
+<body>
+    <h1>Pokemon Battle RPG</h1>
+    <div id="game-area" aria-live="polite">
+        <button id="start-game" aria-label="Start new game">Start New Game</button>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const startButton = document.getElementById('start-game');
+        let playerPokemon, enemyPokemon;
+
+        startButton.addEventListener('click', startGame);
+
+        async function startGame() {
+            gameArea.innerHTML = '<p>Loading game...</p>';
+            
+            try {
+                playerPokemon = await fetchRandomPokemon();
+                enemyPokemon = await fetchRandomPokemon();
+                
+                await displayBattleScreen();
+            } catch (error) {
+                gameArea.innerHTML = '<p>Error loading game. Please try again.</p>';
+            }
+        }
+
+        async function fetchRandomPokemon() {
+            const randomId = Math.floor(Math.random() * 898) + 1;
+            const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${randomId}`);
+            const data = await response.json();
+            return {
+                name: data.name,
+                hp: data.stats.find(stat => stat.stat.name === 'hp').base_stat * 3,
+                attack: data.stats.find(stat => stat.stat.name === 'attack').base_stat,
+                moves: data.moves.slice(0, 4).map(move => move.move.name),
+                cry: data.cries.latest
+            };
+        }
+
+        async function displayBattleScreen() {
+            gameArea.innerHTML = `
+                <h2>Battle Start!</h2>
+                <div id="player-pokemon">
+                    <h3>Your Pokemon: ${playerPokemon.name}</h3>
+                    <p>HP: <span id="player-hp">${playerPokemon.hp}</span></p>
+                </div>
+                <div id="enemy-pokemon">
+                    <h3>Enemy Pokemon: ${enemyPokemon.name}</h3>
+                    <p>HP: <span id="enemy-hp">${enemyPokemon.hp}</span></p>
+                </div>
+                <button id="attack-button" aria-label="Attack enemy Pokemon">Attack</button>
+                <div id="battle-log" aria-live="polite"></div>
+            `;
+
+            document.getElementById('attack-button').addEventListener('click', performAttack);
+
+            // Play Pokemon cries when sent out
+            await playPokemonCry(playerPokemon.cry);
+            await playPokemonCry(enemyPokemon.cry);
+        }
+
+        async function performAttack() {
+            const battleLog = document.getElementById('battle-log');
+            const playerMove = getRandomMove(playerPokemon.moves);
+            const enemyMove = getRandomMove(enemyPokemon.moves);
+
+            const playerAttack = Math.floor(Math.random() * (playerPokemon.attack / 2)) + 1;
+            const enemyAttack = Math.floor(Math.random() * (enemyPokemon.attack / 2)) + 1;
+
+            enemyPokemon.hp -= playerAttack;
+            playerPokemon.hp -= enemyAttack;
+
+            updateHP();
+
+            battleLog.innerHTML = `
+                <p>Your ${playerPokemon.name} used ${playerMove} and dealt ${playerAttack} damage!</p>
+                <p>Enemy ${enemyPokemon.name} used ${enemyMove} and dealt ${enemyAttack} damage!</p>
+            `;
+
+            if (playerPokemon.hp <= 0 || enemyPokemon.hp <= 0) {
+                await endBattle();
+            }
+        }
+
+        function getRandomMove(moves) {
+            return moves[Math.floor(Math.random() * moves.length)];
+        }
+
+        function updateHP() {
+            document.getElementById('player-hp').textContent = Math.max(0, playerPokemon.hp);
+            document.getElementById('enemy-hp').textContent = Math.max(0, enemyPokemon.hp);
+        }
+
+        async function endBattle() {
+            const winner = playerPokemon.hp > 0 ? 'You' : 'Enemy';
+            const faintedPokemon = playerPokemon.hp <= 0 ? playerPokemon : enemyPokemon;
+            
+            // Play fainted Pokemon's cry
+            await playPokemonCry(faintedPokemon.cry);
+
+            gameArea.innerHTML = `
+                <h2>Battle End!</h2>
+                <p>${winner} won the battle!</p>
+                <button id="restart-game" aria-label="Start a new game">Play Again</button>
+            `;
+            document.getElementById('restart-game').addEventListener('click', startGame);
+        }
+
+        function playPokemonCry(cryUrl) {
+            return new Promise((resolve) => {
+                const audio = new Audio(cryUrl);
+                audio.onended = resolve;
+                audio.play().catch((error) => {
+                    console.error("Error playing Pokemon cry:", error);
+                    resolve(); // Resolve even if there's an error, to prevent hanging
+                });
+            });
+        }
+    </script>
+</body>
+</html>

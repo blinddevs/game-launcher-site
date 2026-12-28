@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flooded Station</title>
+<style>
+  :root { --bg:#0b1116; --panel:#141d25; --text:#eef4f7; --muted:#a9bac6; --lamp:#ffc14d; --water:#12495c; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font:18px/1.55 "Segoe UI", system-ui, sans-serif; }
+  #flood { position:fixed; left:0; right:0; bottom:0; height:0; background:var(--water); transition:height .6s linear; z-index:0; }
+  main { position:relative; z-index:1; max-width:44rem; margin:0 auto; padding:2rem 1.2rem 3rem; }
+  h1 { font-size:2.2rem; line-height:1.1; margin:0 0 .4rem; }
+  h2 { font-size:1.3rem; margin:1.4rem 0 .4rem; }
+  p { margin:.4rem 0; }
+  .muted { color:var(--muted); }
+  button { display:block; width:100%; text-align:left; margin:.5rem 0; padding:.8rem 1rem; font:inherit; font-weight:600;
+    color:var(--text); background:var(--panel); border:2px solid #3a4b59; border-radius:6px; cursor:pointer; }
+  button:hover { border-color:var(--lamp); }
+  button:focus-visible, #game:focus-visible { outline:3px solid var(--lamp); outline-offset:3px; }
+  #game { background:var(--panel); border-radius:8px; padding:1.2rem; }
+  #msg { font-size:1.35rem; min-height:4.2em; }
+  #stats { color:var(--muted); }
+  #touch { position:fixed; inset:0; z-index:2; display:flex; flex-direction:column; justify-content:center; gap:1rem; padding:1.5rem; text-align:center;
+    touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; overscroll-behavior:none; }
+  #touchMain { font-size:1.7rem; line-height:1.25; font-weight:600; }
+  body.phone { overflow:hidden; }
+  body.phone main { display:none; }
+  [hidden] { display:none !important; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  @media (prefers-reduced-motion:reduce) { #flood { transition:none; } }
+</style>
+</head>
+<body>
+<div id="flood" aria-hidden="true"></div>
+<div id="touch" role="button" tabindex="0" hidden>
+  <p id="touchMain">Flooded Station. Turn off your screen reader, then tap anywhere.</p>
+  <p id="touchSub" class="muted">Use headphones. Turn the sound up.</p>
+</div>
+<main>
+  <section id="menu">
+    <h1 id="title" tabindex="-1">Flooded Station</h1>
+    <p>2 a.m., power cut, water rising. Five passengers are ringing bells in the dark. Find them by ear, then find the way out.</p>
+    <p class="muted">Use headphones. Ordered by Muse, built by Claude.</p>
+    <h2>Play</h2>
+    <button type="button" data-start="calm">Calm, about 5 minutes of air</button>
+    <button type="button" data-start="normal">Normal, about 4 minutes of air</button>
+    <button type="button" data-start="storm">Storm, about 2 and a half minutes of air</button>
+    <h2>Before you play</h2>
+    <button type="button" id="toSounds">Learn the sounds</button>
+    <button type="button" id="toHelp">How to play</button>
+  </section>
+
+  <section id="sounds" hidden>
+    <h1 id="soundsTitle" tabindex="-1">Learn the sounds</h1>
+    <p>You always face north. Press a button to hear it.</p>
+    <div id="soundList"></div>
+    <button type="button" class="back">Back to menu</button>
+  </section>
+
+  <section id="help" hidden>
+    <h1 id="helpTitle" tabindex="-1">How to play</h1>
+    <p>The station is a grid of platforms, five by five. You start in the middle and always face north.</p>
+    <h2>Keys</h2>
+    <ul>
+      <li>Arrow keys: walk. Up is north, down is south.</li>
+      <li>Enter: shout. The nearest passenger rings again.</li>
+      <li>Space: throw a rope on the platform where you stand.</li>
+      <li>S: status. P: pause. Escape: back to the menu.</li>
+    </ul>
+    <h2>On a phone</h2>
+    <p>Turn off your screen reader and tap. The game talks and takes gestures anywhere on the screen: swipe to walk, tap for the rope, two fingers to shout, hold for status, three fingers to pause.</p>
+    <h2>Reading a bell</h2>
+    <ul>
+      <li>Left or right ear: the passenger is west or east of you.</li>
+      <li>Clear and bright: north of you. Muffled: south of you.</li>
+      <li>Higher pitch: closer. Two rings in a row mean they are on your platform.</li>
+    </ul>
+    <h2>Winning and losing</h2>
+    <ul>
+      <li>Rescue all five, then follow the dry, echoing drip to the exit.</li>
+      <li>Every rescue raises the water a little. So does a rope thrown at nobody.</li>
+      <li>You lose if the water reaches your neck, or if you waste three ropes in deep water. Deep water sounds low and heavy.</li>
+      <li>One passenger is a parrot. Once per round it copies the rescue sound from the wrong place. Do not trust it.</li>
+    </ul>
+    <button type="button" class="back">Back to menu</button>
+  </section>
+
+  <section id="play" hidden>
+    <h1 class="sr">Game in progress</h1>
+    <div id="game" role="application" tabindex="0" aria-label="Flooded Station">
+      <p id="msg"></p>
+      <p id="stats"></p>
+    </div>
+  </section>
+
+  <section id="end" hidden>
+    <h1 id="endTitle" tabindex="-1"></h1>
+    <p id="endText"></p>
+    <button type="button" id="again">Play again</button>
+    <button type="button" class="back">Back to menu</button>
+  </section>
+</main>
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const SIZE = 5;
+  const LEVELS = { calm: 330, normal: 250, storm: 155 };
+  const NAMES = ['The night guard', 'A tired student', 'The violinist', 'A lost tourist', 'The parrot'];
+  const PARROT = 4;
+
+  // ---------- audio ----------
+  let ctx, master, wet, white, brown, rain, water;
+  function initAudio() {
+    if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
+    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} }  // iPhone: ignore the mute switch
+    buildAudio(new (window.AudioContext || window.webkitAudioContext)());
+    if (ctx.state !== 'running') ctx.resume();
+  }
+  function buildAudio(c) {
+    ctx = c;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.2;
+    master = ctx.createGain(); master.gain.value = 0.8;
+    master.connect(comp); comp.connect(ctx.destination);
+    const n = ctx.sampleRate * 4;
+    white = ctx.createBuffer(1, n, ctx.sampleRate); brown = ctx.createBuffer(1, n, ctx.sampleRate);
+    const w = white.getChannelData(0), br = brown.getChannelData(0);
+    let acc = 0;
+    for (let i = 0; i < n; i++) { w[i] = Math.random() * 2 - 1; acc = (acc + 0.02 * w[i]) / 1.02; br[i] = acc * 3.5; }
+    for (let i = 0; i < 2000; i++) { const k = i / 2000; br[i] = br[i] * k + br[n - 2000 + i] * (1 - k); }  // smooth loop point
+    // tiled station: a few early slaps, then a tail that darkens as it fades
+    const len = Math.floor(ctx.sampleRate * 2.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch); let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / len, k = 0.75 * Math.pow(1 - t, 2) + 0.05;
+        lp += k * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - t, 3.2) * 0.7;
+      }
+      for (const [ms, v] of [[23 + ch * 5, 0.6], [41 - ch * 6, 0.45], [67 + ch * 9, 0.3]]) d[Math.floor(ms / 1000 * ctx.sampleRate)] += v;
+    }
+    const conv = ctx.createConvolver(); conv.buffer = ir;
+    wet = ctx.createGain(); wet.gain.value = 0.5;
+    wet.connect(conv); conv.connect(master);
+    rain = bed(white, 'highpass', 3800, 0.4);
+    water = bed(brown, 'lowpass', 700, 0.7);
+    const lfo = ctx.createOscillator(), amt = ctx.createGain();   // slow lapping
+    lfo.frequency.value = 0.23; amt.gain.value = 160; lfo.connect(amt); amt.connect(water.f.frequency); lfo.start();
+  }
+  function bed(buf, type, freq, q) {
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+    return { f, g };
+  }
+  function setBeds(on, depth) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    rain.g.gain.setTargetAtTime(on ? 0.012 : 0, t, 0.3);
+    water.g.gain.setTargetAtTime(on ? 0.06 + 0.05 * depth : 0, t, 0.25);
+    water.f.frequency.setTargetAtTime(1500 / (1 + depth * 1.6), t, 0.25);
+  }
+  // One positioned sound: dx east, dy south. Level, delay and shadow per ear, so headphones hear a direction.
+  function place(dx, dy, send, amp = 1) {
+    const input = ctx.createBiquadFilter(); input.type = 'lowpass'; input.Q.value = 0.5;
+    input.frequency.value = dy > 0 ? 900 : dy === 0 ? 5000 : 14000;
+    const p = Math.sign(dx) * [0, 0.55, 0.78, 0.9, 1][Math.min(4, Math.abs(dx))];
+    const merge = ctx.createChannelMerger(2), out = ctx.createGain(); out.gain.value = amp;
+    for (const ear of [0, 1]) {
+      const away = Math.max(0, ear === 0 ? p : -p), near = Math.max(0, ear === 0 ? -p : p);
+      const d = ctx.createDelay(0.01), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      d.delayTime.value = away * 0.00065;
+      f.type = 'lowpass'; f.frequency.value = 16000 * Math.pow(0.12, away);
+      g.gain.value = 0.75 + near * 0.25 - away * 0.68;
+      input.connect(d); d.connect(f); f.connect(g); g.connect(merge, 0, ear);
+    }
+    merge.connect(out); out.connect(master);
+    if (send) { const g = ctx.createGain(); g.gain.value = send; out.connect(g); g.connect(wet); }
+    return input;
+  }
+  function env(g, t, vol, attack, dur) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + dur);
+  }
+  function tone(out, freq, t, dur, vol, type = 'sine', glide, attack = 0.004) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (glide) o.frequency.exponentialRampToValueAtTime(glide, t + attack + dur);
+    env(g, t, vol, attack, dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + attack + dur + 0.03);
+  }
+  function hiss(out, t, dur, vol, freq, glide, type = 'bandpass', buf = white, attack = 0.008, q = 0.8) {
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf; src.loop = true; f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(freq, t);
+    if (glide) f.frequency.exponentialRampToValueAtTime(glide, t + attack + dur);
+    env(g, t, vol, attack, dur);
+    src.connect(f); f.connect(g); g.connect(out);
+    src.start(t, Math.random() * 3); src.stop(t + attack + dur + 0.03);
+  }
+  // a bubble is a short sine that slides upwards
+  function bubble(out, t, freq, vol, dur = 0.06) { tone(out, freq, t, dur, vol, 'sine', freq * 1.9, 0.003); }
+
+  // Every passenger has a bell of their own. Each entry: [frequency ratio, level, ring time]
+  const BELLS = [
+    { amp: 0.8, modes: [[1, 1, 1.5], [2.0, 0.5, 0.9], [3.01, 0.28, 0.5], [4.2, 0.18, 0.25]], hits: [0] },                  // brass hand bell
+    { amp: 2.2, modes: [[1, 1, 0.5], [2.76, 0.45, 0.3], [5.4, 0.2, 0.12]], hits: [0, 0.075, 0.15, 0.225] },                 // bicycle bell
+    { amp: 1.05, modes: [[1, 1, 1.9], [2.32, 0.4, 1.1], [4.25, 0.2, 0.5]], hits: [0] },                                     // glass
+    { amp: 1.25, modes: [[1, 1, 0.35], [1.48, 0.7, 0.28], [2.6, 0.3, 0.12]], hits: [0, 0.2] },                               // cow bell
+    { amp: 1.6, modes: [[1, 0.9, 0.4], [1.93, 0.6, 0.3], [3.4, 0.3, 0.15]], hits: [0, 0.09, 0.27] }                         // cage bell, uneven
+  ];
+  function bell(dx, dy, kind) {
+    const d = Math.abs(dx) + Math.abs(dy), freq = 1180 * Math.pow(0.855, d);
+    const b = BELLS[kind], muffle = dy > 0 ? 1 + 0.5 * Math.min(1, Math.max(0, (freq - 500) / 600)) : 1;
+    const out = place(dx, dy, 0.25 + d * 0.07, b.amp * muffle), t = ctx.currentTime + 0.01;
+    const vol = 0.3 * Math.pow(0.88, d) / Math.sqrt(b.hits.length);
+    const strike = (at, v) => {
+      // north keeps a bright shimmer, south only the dull hum, at any distance
+      const shine = dy < 0 ? 1.9 : dy > 0 ? 0.08 : 1;
+      for (const [ratio, level, ring] of b.modes) {
+        tone(out, freq * ratio, at, ring, v * level * (ratio === 1 ? 1 : shine));
+        if (ratio === 1) tone(out, freq * 1.003, at, ring * 0.8, v * 0.35);   // slight beating keeps it alive
+      }
+      hiss(out, at, 0.02, v * 0.5 * shine, Math.min(9000, freq * 5), null, 'bandpass', white, 0.002);
+    };
+    b.hits.forEach((h, i) => strike(t + h, vol * (i ? 0.85 : 1)));
+    if (d === 0) b.hits.forEach(h => strike(t + 0.42 + h, vol));              // rings twice when it is right here
+  }
+  function drip(dx, dy) {
+    const d = Math.abs(dx) + Math.abs(dy), f = 1250 * Math.pow(0.87, d), t = ctx.currentTime + 0.01;
+    const out = place(dx, dy, 1.0, 3);
+    for (let i = 0; i < 5; i++) {
+      const v = 0.42 * Math.pow(0.52, i), at = t + i * 0.21;
+      tone(out, f, at, 0.05, v, 'sine', f * 1.8, 0.002); tone(out, f * 2.1, at + 0.045, 0.07, v * 0.5, 'sine', f * 2.6, 0.002);
+      if (d === 0) tone(out, f * 1.5, at + 0.1, 0.05, v * 0.6, 'sine', f * 2.4, 0.002);
+    }
+  }
+  function rescueSound(dx = 0, dy = 0) {
+    const out = place(dx, dy, 0.35, 1.6), t = ctx.currentTime + 0.02;
+    [392, 494, 587, 784].forEach((f, i) => {
+      tone(out, f, t + i * 0.09, 0.7, 0.17, 'triangle'); tone(out, f * 2, t + i * 0.09, 0.35, 0.05);
+    });
+  }
+  function ghop(dx = 0, dy = 0) {
+    const out = place(dx, dy, 0.25, 3), t = ctx.currentTime + 0.02;
+    for (let i = 0; i < 2; i++) {
+      const at = t + i * 0.34, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(330, at); o.frequency.linearRampToValueAtTime(410, at + 0.05); o.frequency.exponentialRampToValueAtTime(210, at + 0.21);
+      env(g, at, 0.55, 0.02, 0.2);
+      for (const [f1, f2, v] of [[480, 720, 1], [1500, 1000, 0.55], [2700, 2500, 0.3]]) {   // mouth shape of "gho-p"
+        const f = ctx.createBiquadFilter(), m = ctx.createGain(); f.type = 'bandpass'; f.Q.value = 7; m.gain.value = v * 1.6;
+        f.frequency.setValueAtTime(f1, at); f.frequency.linearRampToValueAtTime(f2, at + 0.08);
+        o.connect(f); f.connect(m); m.connect(g);
+      }
+      g.connect(out); o.start(at); o.stop(at + 0.26);
+      hiss(out, at, 0.03, 0.12, 900); hiss(out, at + 0.23, 0.02, 0.2, 1100, null, 'bandpass', white, 0.002);
+    }
+    for (let i = 0; i < 7; i++) hiss(out, t + 0.85 + i * 0.085, 0.06, 0.4 * Math.pow(0.82, i), 500, 1100, 'bandpass', white, 0.015);   // wings
+  }
+  function step(depth) {
+    const t = ctx.currentTime, out = place(0, -1, 0.18, depth < 0.3 ? 5 : 2.8 - Math.min(1, depth / 3) * 1.5);
+    if (depth < 0.3) { hiss(out, t, 0.05, 0.6, 320, 160, 'lowpass', brown, 0.003); hiss(out, t, 0.025, 0.16, 2400, null, 'bandpass', white, 0.002); tone(out, 120, t, 0.06, 0.25, 'sine', 70); return; }
+    const deep = Math.min(1, depth / 3);
+    hiss(out, t, 0.12 + deep * 0.35, 0.3, 2200 - deep * 1500, 700 - deep * 480, 'bandpass', white, 0.01 + deep * 0.05, 0.6);
+    if (deep > 0.4) hiss(out, t + 0.04, 0.4, 0.7 * deep, 260, 120, 'lowpass', brown, 0.05);
+    const n = 2 + Math.round(deep * 4);
+    for (let i = 0; i < n; i++) bubble(out, t + 0.06 + Math.random() * (0.1 + deep * 0.3), 900 - deep * 600 + Math.random() * 300, 0.1);
+  }
+  function wall() { const o = place(0, 0, 0.3, 2), t = ctx.currentTime; hiss(o, t, 0.1, 0.9, 300, 120, 'lowpass', brown, 0.003); tone(o, 95, t, 0.14, 0.5, 'sine', 55); }
+  function rope() { const o = place(0, -1, 0.2, 5), t = ctx.currentTime; hiss(o, t, 0.22, 0.32, 450, 2400, 'bandpass', white, 0.06, 1.5); }
+  function plop() { const o = place(0, 0, 0.3), t = ctx.currentTime + 0.24; tone(o, 260, t, 0.09, 0.4, 'sine', 620); bubble(o, t + 0.11, 480, 0.18); bubble(o, t + 0.2, 640, 0.12); }
+  function strikeSound() {
+    const o = place(0, 0, 0.35), t = ctx.currentTime + 0.22;
+    hiss(o, t, 0.7, 0.8, 500, 90, 'lowpass', brown, 0.03);
+    tone(o, 196, t, 0.28, 0.3, 'triangle', 185); tone(o, 139, t + 0.27, 0.6, 0.34, 'triangle', 131);
+  }
+  function shoutSound() {
+    const o = place(0, 0, 0.8, 4.5), t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(190, t); osc.frequency.linearRampToValueAtTime(240, t + 0.08); osc.frequency.linearRampToValueAtTime(165, t + 0.28);
+    env(g, t, 0.45, 0.03, 0.26);
+    for (const [f0, v] of [[620, 1], [1080, 0.6], [2500, 0.2]]) { const f = ctx.createBiquadFilter(), m = ctx.createGain(); f.type = 'bandpass'; f.Q.value = 6; f.frequency.value = f0; m.gain.value = v * 1.3; osc.connect(f); f.connect(m); m.connect(g); }
+    g.connect(o); osc.start(t); osc.stop(t + 0.32);
+  }
+  function thunder() {
+    const o = place(0, -1, 0.7), t = ctx.currentTime;
+    for (const [at, v, d] of [[0, 0.7, 0.9], [0.35, 0.95, 1.2], [1.0, 0.6, 1.8]]) hiss(o, t + at, d, v, 260, 60, 'lowpass', brown, 0.12);
+  }
+  function heartbeat() { const o = place(0, -1, 0), t = ctx.currentTime; tone(o, 78, t, 0.12, 0.6, 'sine', 48); tone(o, 66, t + 0.2, 0.14, 0.45, 'sine', 42); }
+  function powerDown() { const o = place(0, 0, 0.5, 1.6), t = ctx.currentTime; tone(o, 120, t, 1.3, 0.2, 'sawtooth', 24, 0.02); tone(o, 240, t, 1.1, 0.12, 'triangle', 40, 0.02); hiss(o, t, 0.05, 0.4, 1800, null, 'bandpass', white, 0.002); }
+  function winSound() {
+    const o = place(0, -1, 0.5), t = ctx.currentTime + 0.05;
+    [392, 494, 587, 784, 988, 1175].forEach((f, i) => tone(o, f, t + i * 0.13, 0.9, 0.15, 'triangle'));
+    [392, 494, 587, 784].forEach(f => tone(o, f, t + 0.85, 1.8, 0.1, 'triangle', null, 0.05));
+  }
+  function loseSound() {
+    const o = place(0, 0, 0.6), t = ctx.currentTime;
+    [294, 277, 262, 196].forEach((f, i) => tone(o, f, t + i * 0.28, i === 3 ? 1.6 : 0.5, 0.22, 'triangle'));
+    hiss(o, t, 2.6, 0.9, 900, 70, 'lowpass', brown, 0.4);
+    for (let i = 0; i < 9; i++) bubble(o, t + 1.1 + i * 0.14 + Math.random() * 0.08, 260 + Math.random() * 260, 0.14, 0.08);
+  }
+  function tick2(up) { const o = place(0, 0, 0), t = ctx.currentTime; tone(o, up ? 660 : 520, t, 0.05, 0.16, 'triangle'); }
+  function chooseSound() { const o = place(0, 0, 0.1), t = ctx.currentTime; tone(o, 520, t, 0.07, 0.18, 'triangle'); tone(o, 780, t + 0.07, 0.12, 0.18, 'triangle'); }
+
+  // ---------- screens and speech ----------
+  let flip = false;
+  const phone = matchMedia('(pointer: coarse)').matches;
+  function speak(text) {
+    if (!phone || !window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 1.25; speechSynthesis.speak(u);
+  }
+  function buzz(pattern) { if (phone && navigator.vibrate) navigator.vibrate(pattern); }
+  function say(text) {
+    $('msg').textContent = text;
+    if (phone) { $('touchMain').textContent = text; speak(text); }
+    flip = !flip;                       // makes a repeated message count as new
+    $('live').textContent = text + (flip ? '\u00a0' : '');
+  }
+  function show(id, focusId) {
+    for (const s of ['menu', 'sounds', 'help', 'play', 'end']) $(s).hidden = s !== id;
+    if (id !== 'play') { $('live').textContent = ''; setBeds(false, 0); }
+    if (focusId) $(focusId).focus();
+  }
+
+  // ---------- game ----------
+  let g = null, level = 'normal';
+  const key = (x, y) => x + ',' + y;
+  const dist = p => Math.abs(p.x - g.x) + Math.abs(p.y - g.y);
+  const waiting = () => g.people.filter(p => !p.safe);
+  const at = () => waiting().find(p => p.x === g.x && p.y === g.y);
+  const depth = () => Math.max(0, g.water / 100 * 4 - g.floor[g.y][g.x]);
+  const isDeep = () => depth() >= 1.5;
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function freeCells(minDist) {
+    const used = new Set(waiting().map(p => key(p.x, p.y))), out = [];
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++)
+      if (!used.has(key(x, y)) && Math.abs(x - g.x) + Math.abs(y - g.y) >= minDist) out.push({ x, y });
+    return shuffle(out);
+  }
+  function start(lv) {
+    level = lv; initAudio();
+    g = { x: 2, y: 2, water: 0, time: 0, strikes: 0, people: [], decoy: null, tricked: false, exit: null, paused: false,
+      ringAt: 3, turn: 0, warned: 0, beat: 0, storm: 12, mimicAt: 0,
+      floor: Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => Math.random() * 1.6)) };
+    const cells = freeCells(2);
+    g.people = NAMES.map((name, id) => ({ id, name, ...cells[id], safe: false }));
+    g.mimicAt = LEVELS[lv] * (0.18 + Math.random() * 0.12);
+    menu = null; show('play', 'game');
+    powerDown(); setTimeout(() => { if (g) thunder(); }, 900);
+    say('The lights die. Five bells in the dark. You face north.');
+    last = performance.now(); stats();
+  }
+  function stats() {
+    if (!g) return;
+    const line = 'Rescued ' + g.people.filter(p => p.safe).length + ' of 5. Water ' + Math.floor(g.water) + ' percent. Ropes lost in deep water ' + g.strikes + ' of 3.';
+    $('stats').textContent = line; if (phone && !g.paused) $('touchSub').textContent = line;
+    $('flood').style.height = g.water + '%';
+  }
+  function ring(p) { bell(p.x - g.x, p.y - g.y, p.id); }
+  function ringExit() { drip(g.exit.x - g.x, g.exit.y - g.y); }
+
+  function move(dx, dy) {
+    const nx = g.x + dx, ny = g.y + dy;
+    if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) { wall(); buzz(20); if (!phone) say('Wall.'); return; }
+    g.x = nx; g.y = ny;
+    step(depth()); setBeds(true, depth());
+    if (g.exit && nx === g.exit.x && ny === g.exit.y) { finish(true); return; }
+    const near = g.exit ? dist(g.exit) : Math.min(...waiting().map(dist));
+    if (near === 0) buzz([60, 50, 60]); else if (near === 1) buzz(30);
+    const p = at();
+    if (p) { g.ringAt = Math.max(g.ringAt, g.time + 1.4); setTimeout(() => { if (g && !g.paused && at() === p) ring(p); }, 170); }
+  }
+  function shout() {
+    shoutSound();
+    setTimeout(() => {
+      if (!g || g.paused) return;
+      if (g.exit) { ringExit(); return; }
+      const near = waiting().sort((a, b) => dist(a) - dist(b))[0];
+      if (near) { ring(near); g.ringAt = g.time + 1.6; }
+    }, 280);
+  }
+  function throwRope() {
+    if (g.exit) { say('Everyone is safe. Follow the drip to the exit.'); return; }
+    rope();
+    const p = at();
+    if (p) {
+      p.safe = true; g.water += 4;
+      setTimeout(() => { if (ctx) rescueSound(); }, 200);
+      const left = waiting().length;
+      g.ringAt = g.time + 2.6;
+      if (p.id === PARROT) g.decoy = null;
+      if (left) say(p.name + ' is safe. ' + left + ' left.');
+      else openExit(p);
+    } else if (g.decoy && g.decoy.x === g.x && g.decoy.y === g.y) {
+      g.decoy = null; g.ringAt = g.time + 2.6;
+      const bird = g.people[PARROT], c = freeCells(2)[0];
+      bird.x = c.x; bird.y = c.y;
+      setTimeout(() => { if (ctx) ghop(); }, 200);
+      say('Ghop ghop! It was the parrot. It flies off to another platform.');
+    } else if (isDeep()) {
+      g.strikes++; g.water += 2; strikeSound(); buzz(250);
+      if (g.strikes >= 3) { finish(false, 'ropes'); return; }
+      say('Nobody here. The deep water takes the rope. ' + (3 - g.strikes) + (g.strikes === 2 ? ' chance left.' : ' chances left.'));
+    } else { g.water += 2; plop(); say('Nobody here.'); }
+    stats();
+  }
+  function openExit(p) {
+    const edge = freeCells(3).filter(c => c.x === 0 || c.y === 0 || c.x === SIZE - 1 || c.y === SIZE - 1);
+    g.exit = edge[0]; g.decoy = null; g.ringAt = g.time + 3.4;
+    say(p.name + ' is safe. That is all five! Now follow the dry, echoing drip to the exit.');
+  }
+  function mimic() {
+    const bird = g.people[PARROT];
+    g.tricked = true;
+    if (bird.safe) return;
+    // wrong direction: as far from the real parrot as possible, not on top of the player
+    const c = freeCells(1).sort((a, b) => (Math.abs(b.x - bird.x) + Math.abs(b.y - bird.y)) - (Math.abs(a.x - bird.x) + Math.abs(a.y - bird.y)))[0];
+    g.decoy = c; g.ringAt = g.time + 2;
+    rescueSound(c.x - g.x, c.y - g.y);
+  }
+  function status() {
+    const col = ['far west', 'west', 'middle', 'east', 'far east'][g.x], row = ['far north', 'north', 'middle', 'south', 'far south'][g.y];
+    const place = col === 'middle' && row === 'middle' ? 'centre' : row === 'middle' ? col : col === 'middle' ? row : row + ', ' + col;
+    say('Water ' + Math.floor(g.water) + ' percent. ' + (g.exit ? 'All safe, find the exit. ' : waiting().length + ' left. ') + 'You are ' + place + ', in ' + (isDeep() ? 'deep' : 'shallow') + ' water.');
+  }
+  function pause(on) {
+    if (!g || g.paused === on) return;
+    g.paused = on; setBeds(!on, depth());
+    if (on) { if (phone) openMenu('pause'); else say('Paused. Press P to continue.'); } else { last = performance.now(); say('Back in the water.'); }
+  }
+  function finish(won, why) {
+    const secs = Math.round(g.time), saved = g.people.filter(p => p.safe).length, w = Math.min(100, Math.floor(g.water));
+    g = null; setBeds(false, 0);
+    if (won) winSound(); else loseSound();
+    $('endTitle').textContent = won ? 'You made it out' : 'The station wins';
+    $('endText').textContent = won
+      ? 'All five rescued, parrot included, in ' + Math.floor(secs / 60) + ' minutes ' + secs % 60 + ' seconds. The water was at ' + w + ' percent.'
+      : (why === 'ropes' ? 'Three ropes lost in deep water. ' : 'The water reached your neck. ') + 'You rescued ' + saved + ' of 5.';
+    show('end', 'endTitle');
+    if (phone) setTimeout(() => openMenu('end', $('endTitle').textContent + '. ' + $('endText').textContent), 900);
+  }
+  const WARN = [[25, 'Water at your ankles.'], [50, 'Water at your waist.'], [75, 'Water at your chest. Hurry.'], [90, 'Almost at your neck.']];
+  let last = 0;
+  function tick(now) {
+    if (!g || g.paused) return;
+    const dt = Math.min(0.5, (now - last) / 1000); last = now;
+    g.time += dt; g.water += dt * 100 / LEVELS[level];
+    if (g.water >= 100) { finish(false, 'water'); return; }
+    setBeds(true, depth());
+    if (g.warned < WARN.length && g.water >= WARN[g.warned][0]) { say(WARN[g.warned][1]); g.warned++; }
+    if (!g.tricked && !g.exit && g.time >= g.mimicAt) mimic();
+    if (g.time >= g.ringAt) {
+      if (g.exit) { ringExit(); g.ringAt = g.time + 1.9; }
+      else { const w = waiting(); ring(w[g.turn++ % w.length]); g.ringAt = g.time + 1.5; }
+    }
+    if (g.water > 75 && g.time >= g.beat) { heartbeat(); g.beat = g.time + (g.water > 90 ? 0.75 : 1.2); }
+    if (g.time >= g.storm) { thunder(); g.storm = g.time + 25 + Math.random() * 25; }
+    stats();
+  }
+  setInterval(() => tick(performance.now()), 50);
+
+  // ---------- input ----------
+  $('game').addEventListener('keydown', e => {
+    if (!g || e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key.toLowerCase();
+    const acts = { arrowup: () => move(0, -1), arrowdown: () => move(0, 1), arrowleft: () => move(-1, 0), arrowright: () => move(1, 0),
+      enter: shout, ' ': throwRope, s: status };
+    if (k === 'escape') { e.preventDefault(); g = null; $('flood').style.height = 0; show('menu', 'title'); return; }
+    if (k === 'p') { e.preventDefault(); pause(!g.paused); return; }
+    if (!acts[k]) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (g.paused) { say('Paused. Press P to continue.'); return; }
+    acts[k]();
+  });
+  if (!phone) window.addEventListener('blur', () => pause(true));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+  document.querySelectorAll('[data-start]').forEach(b => b.addEventListener('click', () => start(b.dataset.start)));
+  document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => { $('flood').style.height = 0; show('menu', 'title'); }));
+  $('again').addEventListener('click', () => start(level));
+  $('toHelp').addEventListener('click', () => show('help', 'helpTitle'));
+  $('toSounds').addEventListener('click', () => show('sounds', 'soundsTitle'));
+  const SOUNDS = [
+    ['Bell far to the west', () => bell(-4, 0, 0)],
+    ['Bell one platform west', () => bell(-1, 0, 0)],
+    ['Bell one platform east', () => bell(1, 0, 0)],
+    ['Bell north of you, clear', () => bell(0, -2, 0)],
+    ['Bell south of you, muffled', () => bell(0, 2, 0)],
+    ['Bell on your platform, throw the rope now', () => bell(0, 0, 0)],
+    ['Rescue', () => rescueSound()],
+    ['The parrot, when it fools you', () => ghop()],
+    ['A step in shallow water', () => step(0.6)],
+    ['A step in deep water', () => step(3)],
+    ['Rope lost in deep water', () => strikeSound()],
+    ['The exit, a dry echoing drip', () => drip(0, -1)]
+  ];
+  SOUNDS.forEach(([name, fn]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = name;
+    b.addEventListener('click', () => { initAudio(); fn(); });
+    $('soundList').append(b);
+  });
+
+  // ---------- phone: no buttons, the whole screen listens ----------
+  const HELP = [
+    'You are in a flooded station, a grid of five by five platforms. You always face north.',
+    'Swipe up, down, left or right to walk one platform.',
+    'Tap once to throw the rope where you stand.',
+    'Tap with two fingers to shout. The nearest passenger rings again.',
+    'Hold one finger to hear your status.',
+    'Tap with three fingers to pause.',
+    'A bell in your left ear is west. In your right ear, east. Clear is north. Muffled is south.',
+    'The higher the bell, the closer it is. If it rings twice and the phone buzzes twice, throw the rope.',
+    'Rescue all five, then follow the echoing drip to the exit.',
+    'Lose three ropes in deep water, or let the water reach your neck, and it is over.',
+    'One passenger is a parrot. It copies the rescue sound from the wrong place. Do not trust it.'
+  ];
+  const ORDER = ['calm', 'normal', 'storm'];
+  const back = ['Back', () => openMenu('main')];
+  const MENUS = {
+    main: () => [
+      ['Play', () => start(level)],
+      ['Difficulty, ' + level, () => { level = ORDER[(ORDER.indexOf(level) + 1) % 3]; refresh(); }],
+      ['Learn the sounds', () => openMenu('sounds')],
+      ['How to play', () => openMenu('help')]
+    ],
+    sounds: () => [...SOUNDS.map(([name, fn]) => [name, fn, true]), back],
+    help: () => [...HELP.map(t => [t, null]), back],
+    pause: () => [['Continue', () => { menu = null; pause(false); }], ['Quit to menu', () => { g = null; $('flood').style.height = 0; openMenu('main'); }]],
+    end: () => [['Play again', () => start(level)], ['Menu', () => { $('flood').style.height = 0; openMenu('main'); }]]
+  };
+  const INTRO = {
+    main: 'Flooded Station. Swipe up or down to move, double tap to choose. ', sounds: 'Sounds. Double tap to hear one. ',
+    help: 'How to play. Swipe down for the next line. ', pause: 'Paused. ', end: ''
+  };
+  let menu = null, items = [], pos = 0, ready = false, lastTap = 0;
+  function tell(text) { $('touchMain').textContent = text; $('live').textContent = text; speak(text); }
+  function openMenu(name, intro) {
+    menu = name; items = MENUS[name](); pos = 0; lastTap = 0;
+    $('touchSub').textContent = 'Swipe up or down, double tap to choose';
+    tell((intro ? intro + ' ' : INTRO[name]) + items[0][0] + '.');
+  }
+  function refresh() { items = MENUS[menu](); tell(items[pos][0] + '.'); }
+  function browse(d) {
+    pos = (pos + d + items.length) % items.length; lastTap = 0;
+    tick2(d < 0); buzz(12); tell(items[pos][0] + '.');
+  }
+  function choose() {
+    const [, fn, quiet] = items[pos];
+    if (!fn) { browse(1); return; }
+    buzz(25);
+    if (quiet) { if (window.speechSynthesis) speechSynthesis.cancel(); } else chooseSound();
+    fn();
+  }
+  function wake() {          // first touch: audio and speech may only start inside a real touch
+    ready = true; initAudio(); chooseSound();
+    $('touch').setAttribute('role', 'application'); $('touch').setAttribute('aria-label', 'Flooded Station');
+    openMenu('main');
+  }
+  function onSwipe(dir) {
+    if (menu) { if (dir === 'up') browse(-1); else if (dir === 'down') browse(1); return; }
+    if (!g) return;
+    move(...{ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir]);
+  }
+  function onTap(fingers) {
+    if (menu) {
+      if (menu === 'pause' && fingers === 3) { menu = null; pause(false); return; }
+      if (fingers !== 1) return;
+      const now = performance.now();
+      if (now - lastTap < 400) { lastTap = 0; choose(); } else lastTap = now;
+      return;
+    }
+    if (!g) return;
+    if (fingers === 1) throwRope(); else if (fingers === 2) shout(); else pause(true);
+  }
+  function onHold() { if (menu) refresh(); else if (g) status(); }
+
+  if (phone) {
+    document.body.classList.add('phone');
+    const el = $('touch'); el.hidden = false;
+    let from = null, fingers = 0, moved = 0, held = false, timer = 0;
+    const read = t => { const dx = t.clientX - from.x, dy = t.clientY - from.y; return { dx, dy, d: Math.hypot(dx, dy) }; };
+    el.addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (!from) {
+        const t = e.changedTouches[0];
+        from = { id: t.identifier, x: t.clientX, y: t.clientY, swipe: null }; fingers = 0; moved = 0; held = false;
+        timer = setTimeout(() => { if (from && ready && fingers === 1 && moved < 20) { held = true; buzz(15); onHold(); } }, 550);
+      }
+      fingers = Math.max(fingers, e.touches.length);
+    }, { passive: false });
+    el.addEventListener('touchmove', e => {
+      e.preventDefault();
+      if (!from) return;
+      for (const t of e.changedTouches) if (t.identifier === from.id) { const m = read(t); moved = Math.max(moved, m.d); from.last = m; }
+    }, { passive: false });
+    el.addEventListener('touchend', e => {
+      e.preventDefault();
+      if (!from || e.touches.length) return;          // wait until every finger is up
+      clearTimeout(timer);
+      const m = from.last, n = Math.min(3, fingers), wasHeld = held; from = null;
+      if (!ready) { wake(); return; }
+      if (ctx.state !== 'running') ctx.resume();
+      if (wasHeld) return;
+      if (n === 1 && m && m.d >= 35) onSwipe(Math.abs(m.dx) > Math.abs(m.dy) ? (m.dx > 0 ? 'right' : 'left') : (m.dy > 0 ? 'down' : 'up'));
+      else if (moved < 35 || n > 1) onTap(n);
+    }, { passive: false });
+    el.addEventListener('touchcancel', () => { clearTimeout(timer); from = null; });
+    el.addEventListener('click', () => { if (!ready) wake(); });     // screen reader still on: its double tap arrives as a click
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+})();
+</script>
+</body>
+</html>

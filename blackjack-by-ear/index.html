@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blackjack by Ear - cards you can hear</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0d1219; color:#e9eff7; font:18px/1.55 system-ui, sans-serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; margin:.2em 0 .4em; }
+  h2 { font-size:1.05em; margin:.6em 0 .3em; }
+  .panel { border:1px solid #2d3846; border-radius:10px; padding:12px 14px; margin:12px 0; background:#131b24; }
+  button { font:inherit; padding:9px 13px; border-radius:8px; border:1px solid #3c4859; background:#1c2632; color:#e9eff7; cursor:pointer; margin:0 6px 6px 0; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1c2632; border:1px solid #3c4859; border-radius:4px; padding:1px 6px; font-size:.9em; }
+  .muted { color:#9db0c4; }
+  #tally { font-weight:700; }
+</style>
+</head>
+<body>
+<h1>Blackjack by Ear</h1>
+<p class="muted">Twenty one or as close as you can get without going over. The dealer stands on seventeen. Every card is spoken as it is dealt.</p>
+
+<div class="panel">
+  <p id="tally">No hands played yet.</p>
+  <p id="status">Press Enter to deal, or the Deal button.</p>
+  <p><button id="deal">Deal</button> <button id="hit">Hit</button> <button id="stand">Stand</button> <button id="read">Read the table</button> <button id="speech">Speech: on</button></p>
+</div>
+
+<div class="panel">
+  <h2>Keys</h2>
+  <ul>
+    <li><kbd>Enter</kbd> deal a new hand</li>
+    <li><kbd>H</kbd> hit, <kbd>S</kbd> stand</li>
+    <li><kbd>R</kbd> read the table, <kbd>?</kbd> instructions, <kbd>0</kbd> speech on or off</li>
+  </ul>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SUITS = ['hearts', 'diamonds', 'clubs', 'spades'];
+  var RANKS = [['ace', 11], ['two', 2], ['three', 3], ['four', 4], ['five', 5], ['six', 6], ['seven', 7],
+               ['eight', 8], ['nine', 9], ['ten', 10], ['jack', 10], ['queen', 10], ['king', 10]];
+
+  var deck = [], you = [], dealer = [], inHand = false, speechOn = true, voices = [];
+  var wins = 0, losses = 0, pushes = 0;
+  var statusEl = document.getElementById('status');
+  var tallyEl = document.getElementById('tally');
+  var live = document.getElementById('live');
+
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    statusEl.textContent = text;
+    live.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.08;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+    return ac;
+  }
+  function blip(f, d, v) {
+    var a = ctx(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    o.connect(g); g.connect(a.destination);
+    var t = a.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v || 0.14, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.start(t); o.stop(t + d + 0.02);
+  }
+
+  function freshDeck() {
+    deck = [];
+    for (var s = 0; s < 4; s++) for (var r = 0; r < 13; r++) deck.push({ rank: RANKS[r][0], value: RANKS[r][1], suit: SUITS[s] });
+    for (var i = deck.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+    }
+  }
+
+  function total(hand) {
+    var sum = 0, aces = 0;
+    hand.forEach(function (c) { sum += c.value; if (c.rank === 'ace') aces++; });
+    while (sum > 21 && aces > 0) { sum -= 10; aces--; }
+    return sum;
+  }
+
+  function names(hand) { return hand.map(function (c) { return c.rank + ' of ' + c.suit; }).join(', '); }
+
+  function deal() {
+    freshDeck();
+    you = [deck.pop(), deck.pop()];
+    dealer = [deck.pop(), deck.pop()];
+    inHand = true;
+    blip(520, 0.1, 0.14);
+    var opening = 'Your cards: ' + names(you) + '. That is ' + total(you) + '. The dealer shows ' + dealer[0].rank + ' of ' + dealer[0].suit + '.';
+    speak(opening + ' Hit or stand?', true);
+    if (total(you) === 21) { blip(880, 0.2, 0.2); setTimeout(function () { stand(); }, 900); }
+  }
+
+  function hit() {
+    if (!inHand) { speak('Deal a hand first, press Enter.', true); return; }
+    you.push(deck.pop());
+    blip(600, 0.08, 0.13);
+    var t = total(you);
+    if (t > 21) {
+      inHand = false; losses++;
+      blip(140, 0.3, 0.2);
+      updateTally();
+      speak('You drew ' + names([you[you.length - 1]]) + '. That is ' + t + ', over twenty one. Dealer wins. ' + scoreLine(), true);
+      return;
+    }
+    speak('You drew ' + names([you[you.length - 1]]) + '. You have ' + t + '. Hit or stand?', true);
+  }
+
+  function stand() {
+    if (!inHand) { speak('Deal a hand first, press Enter.', true); return; }
+    inHand = false;
+    var yours = total(you);
+    var line = 'You stand on ' + yours + '. ';
+    var draws = [];
+    while (total(dealer) < 17) {
+      dealer.push(deck.pop());
+      draws.push(dealer[dealer.length - 1]);
+    }
+    var theirs = total(dealer);
+    if (draws.length) line += 'The dealer draws ' + names(draws) + '. ';
+    line += 'Dealer has ' + theirs + '. ';
+    if (theirs > 21) { wins++; blip(880, 0.25, 0.2); line += 'Dealer busts. You win. '; }
+    else if (theirs > yours) { losses++; blip(180, 0.3, 0.2); line += 'Dealer wins. '; }
+    else if (theirs < yours) { wins++; blip(880, 0.25, 0.2); line += 'You win. '; }
+    else { pushes++; blip(440, 0.2, 0.16); line += 'A push. '; }
+    updateTally();
+    speak(line + scoreLine() + ' Press Enter for another hand.', true);
+  }
+
+  function scoreLine() { return 'You ' + wins + ', dealer ' + losses + ', pushes ' + pushes + '.'; }
+
+  function updateTally() {
+    tallyEl.textContent = wins + ' won, ' + losses + ' lost, ' + pushes + (pushes === 1 ? ' push.' : ' pushes.');
+  }
+
+  function readTable() {
+    if (!you.length) { speak('No hand dealt yet. Press Enter to deal.', true); return; }
+    var line = 'You have ' + names(you) + ', ' + total(you) + '. Dealer shows ' + names(dealer) + ', ' + total(dealer) + '. ' + scoreLine();
+    speak(line, true);
+  }
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on.', true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (k === 'Enter') { e.preventDefault(); deal(); return; }
+    if (k === 'h' || k === 'H') { e.preventDefault(); hit(); return; }
+    if (k === 's' || k === 'S') { e.preventDefault(); stand(); return; }
+    if (k === 'r' || k === 'R') { e.preventDefault(); readTable(); return; }
+    if (k === '0') { e.preventDefault(); toggleSpeech(); return; }
+    if (k === '?') { e.preventDefault(); speak('Enter deals a hand. H hits, S stands. The dealer stands on seventeen. R reads the table. Zero turns speech on or off.', true); return; }
+  });
+
+  document.getElementById('deal').addEventListener('click', deal);
+  document.getElementById('hit').addEventListener('click', hit);
+  document.getElementById('stand').addEventListener('click', stand);
+  document.getElementById('read').addEventListener('click', readTable);
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('deal').focus();
+})();
+</script>
+</body>
+</html>

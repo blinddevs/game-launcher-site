@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aero-Sonic 8 Master Build - Composite Edition</title>
+    <style>
+        body { background: #000; color: gold; font-family: sans-serif; text-align: center; padding: 20px; touch-action: manipulation; }
+        .hidden { display: none !important; }
+        button { 
+            width: 90%; max-width: 450px; padding: 18px; margin: 8px; 
+            font-size: 1.2rem; background: #1a1a1a; color: gold; 
+            border: 3px solid #444; border-radius: 12px; cursor: pointer;
+        }
+        button:active { background: gold; color: #000; }
+        .eng-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 450px; margin: 0 auto; }
+        .eng-btn { width: 100%; padding: 15px; font-size: 1rem; border-color: #552; }
+        .hud { border: 2px solid #333; padding: 15px; margin: 15px; color: #0f0; font-family: monospace; font-size: 1.3rem; }
+        #readme-box { 
+            background: #0a0a0a; border: 1px solid #444; padding: 15px; 
+            margin: 20px auto; max-width: 450px; text-align: left; font-size: 0.9rem;
+            height: 140px; overflow-y: scroll; color: #888; border-radius: 8px;
+        }
+        #log-container { 
+            margin-top: 30px; height: 130px; overflow-y: auto; 
+            background: #050505; border: 1px solid #222; 
+            padding: 10px; font-family: monospace; font-size: 0.8rem; text-align: left;
+        }
+        .log-entry { color: #555; margin-bottom: 2px; }
+        .log-special { color: gold; font-weight: bold; border-bottom: 1px solid #222; padding-bottom: 4px; margin-bottom: 4px; }
+        .log-error { color: #f55; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="sc-hangar">
+        <h1 style="font-size: 3rem;">AERO-SONIC 8</h1>
+        <div id="readme-box">
+            <strong>MANUAL_REDMI.txt</strong><br><br>
+            - <strong>SAFETY:</strong> Engines cannot shutdown if Throttle > 0%.<br>
+            - B: Battery (Req for systems).<br>
+            - M: Master Ignition Toggle (Start/Stop All).<br>
+            - L: Lock Doors (Tiger Sound).<br>
+            - Engines: 1-8 (Composite Waves Enabled).
+        </div>
+        <button onclick="firstClick()">ENTER AIRPLANE</button>
+    </div>
+
+    <div id="sc-cabin" class="hidden">
+        <h2>PASSENGER CABIN</h2>
+        <button onclick="nav('sc-cockpit')">ENTER COCKPIT</button>
+        <button onclick="nav('sc-hangar')">EXIT TO HANGAR</button>
+    </div>
+
+    <div id="sc-cockpit" class="hidden">
+        <div class="hud">ALT: <span id="ui-alt">0</span> FT | THR: <span id="ui-thr">0</span>%</div>
+        <div id="door-indicator" style="color: #f00; font-weight: bold; margin-bottom: 10px;">DOORS: UNLOCKED</div>
+        
+        <button onclick="toggleBattery()">BATTERY (B)</button>
+        <button onclick="masterIgnition()" style="border-color: #f80; background: #210;">MASTER TOGGLE (M)</button>
+
+        <div class="eng-grid">
+            <button class="eng-btn" id="btn-e0" onclick="toggleEngine(0)">ENG 1 (1)</button>
+            <button class="eng-btn" id="btn-e1" onclick="toggleEngine(1)">ENG 2 (2)</button>
+            <button class="eng-btn" id="btn-e2" onclick="toggleEngine(2)">ENG 3 (3)</button>
+            <button class="eng-btn" id="btn-e3" onclick="toggleEngine(3)">ENG 4 (4)</button>
+            <button class="eng-btn" id="btn-e4" onclick="toggleEngine(4)">ENG 5 (5)</button>
+            <button class="eng-btn" id="btn-e5" onclick="toggleEngine(5)">ENG 6 (6)</button>
+            <button class="eng-btn" id="btn-e6" onclick="toggleEngine(6)">ENG 7 (7)</button>
+            <button class="eng-btn" id="btn-e7" onclick="toggleEngine(7)">ENG 8 (8)</button>
+        </div>
+        
+        <button onclick="toggleDoors()" id="btn-doors">LOCK DOORS (L)</button>
+        <button onclick="toggleSB()">SEATBELTS (K)</button>
+        <button onclick="toggleVent()">VENTILATION (V)</button>
+        
+        <div style="display: flex; justify-content: center;">
+            <button onclick="adjThr(1)" style="width: 45%;">THR+ (W)</button>
+            <button onclick="adjThr(-1)" style="width: 45%;">THR- (S)</button>
+        </div>
+
+        <button id="master-tk" onclick="armTakeoff()">ARM TAKEOFF (T)</button>
+        <input type="range" id="pitch-slider" min="0" max="100" value="0" oninput="handleFlight(this.value)" style="width:90%; height:40px;">
+        <button onclick="nav('sc-cabin')" style="color: #f55; margin-top: 15px;">LEAVE COCKPIT</button>
+    </div>
+
+    <div id="log-container">
+        <div id="live-logs"></div>
+    </div>
+
+<script>
+    let ctx, master, engineBus, batteryBus, ventBus;
+    const FREQS = { C1: 32.70, C2: 65.41, C3: 130.81, G3: 196.00, B3: 246.94, C4: 261.63, D4: 293.66, E4: 329.63, G4: 392.00, C5: 523.25, E5: 659.25, G5: 783.99, B5: 987.77, C6: 1046.50 };
+    const engineNotes = [FREQS.C4, FREQS.E4, FREQS.G4, FREQS.C5, FREQS.E5, FREQS.G5, FREQS.B5, FREQS.C6];
+    const scale = [{f:1.0}, {f:1.12}, {f:1.25}, {f:1.41}, {f:1.58}, {f:1.78}, {f:2.0}];
+    let state = { pwr: false, engs: new Array(8).fill(false), thrIdx: 0, sb: false, vent: false, armed: false, alt: 0, doorsLocked: false, curSc: 'hangar' };
+    let engineNodes = new Array(8).fill(null), batteryNode = null, ventNode = null;
+
+    function addLog(msg, type = 'normal') {
+        const logBox = document.getElementById('live-logs');
+        const entry = document.createElement('div');
+        entry.className = type === 'special' ? 'log-special' : type === 'error' ? 'log-error' : 'log-entry';
+        entry.innerText = `[${new Date().toLocaleTimeString().split(' ')[0]}] ${msg}`;
+        logBox.prepend(entry);
+    }
+
+    function playToggleSound(isOn) {
+        if(!ctx) return;
+        const seq = isOn ? [FREQS.C3, FREQS.C4, FREQS.C3, FREQS.C4] : [FREQS.C4, FREQS.C3];
+        seq.forEach((f, i) => {
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.type = 'square'; o.frequency.setValueAtTime(f, ctx.currentTime + (i * 0.1));
+            g.gain.setValueAtTime(0.05, ctx.currentTime + (i * 0.1));
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (i * 0.1) + 0.1);
+            o.connect(g).connect(master); o.start(ctx.currentTime + (i * 0.1)); o.stop(ctx.currentTime + (i * 0.1) + 0.12);
+        });
+    }
+
+    function playMasterIgnitionSound(isStarting) {
+        if(!ctx) return;
+        const seq = isStarting ? [FREQS.C1, FREQS.C2, FREQS.C3, FREQS.C4, FREQS.C5, FREQS.C6] : [FREQS.C6, FREQS.C4, FREQS.C2, FREQS.C1];
+        seq.forEach((f, i) => {
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(f, ctx.currentTime + (i * 0.1));
+            g.gain.setValueAtTime(0.1, ctx.currentTime + (i * 0.1));
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (i * 0.1) + 0.3);
+            o.connect(g).connect(master); o.start(ctx.currentTime + (i * 0.1)); o.stop(ctx.currentTime + (i * 0.1) + 0.35);
+        });
+    }
+
+    function playArp(notes) {
+        notes.forEach((f, i) => {
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(f, ctx.currentTime + (i * 0.08));
+            g.gain.setValueAtTime(0.1, ctx.currentTime + (i * 0.08));
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (i * 0.08) + 0.3);
+            o.connect(g).connect(master); o.start(ctx.currentTime + (i * 0.08)); o.stop(ctx.currentTime + (i * 0.08) + 0.4);
+        });
+    }
+
+    function firstClick() {
+        if (!ctx) {
+            ctx = new (window.AudioContext || window.webkitAudioContext)();
+            master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination);
+            engineBus = ctx.createGain(); engineBus.gain.value = 0.025; engineBus.connect(master);
+            batteryBus = ctx.createGain(); batteryBus.gain.value = 0.08; batteryBus.connect(master);
+            ventBus = ctx.createGain(); ventBus.gain.value = 0.02; ventBus.connect(master);
+            for(let i=1; i<=30; i++) addLog(i + ". System Integrity Verified...");
+            addLog("31. COMPOSITE ENGINES LOADED", 'special');
+        }
+        nav('sc-cabin');
+    }
+
+    function nav(id) {
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        if (state.curSc === 'sc-hangar' && id === 'sc-cabin') playArp([FREQS.G3, FREQS.B3, FREQS.D4, FREQS.G4]); 
+        if (state.curSc === 'sc-cabin' && id === 'sc-cockpit') playArp([FREQS.C4, FREQS.E4, FREQS.G4, FREQS.C5]); 
+        if (id === 'sc-hangar' && (state.engs.some(e=>e) || state.doorsLocked)) { playWarning(); return; }
+        document.querySelectorAll('body > div').forEach(div => { if(div.id && div.id !== 'log-container') div.classList.add('hidden'); });
+        document.getElementById(id).classList.remove('hidden');
+        state.curSc = id;
+    }
+
+    function masterIgnition() {
+        if (!state.pwr) { playWarning(); return; }
+        const anyEngOn = state.engs.some(e => e);
+        if (anyEngOn) {
+            if (state.thrIdx > 0) { playWarning(); addLog("ERR: IDLE THROTTLE REQ", 'error'); return; }
+            playMasterIgnitionSound(false);
+            for (let i = 0; i < 8; i++) { if (state.engs[i]) toggleEngine(i, true); }
+        } else {
+            playMasterIgnitionSound(true);
+            for (let i = 0; i < 8; i++) { if (!state.engs[i]) toggleEngine(i, true); }
+        }
+    }
+
+    function toggleEngine(i, silent = false) {
+        if (!state.pwr) { playWarning(); return; }
+        if (state.engs[i] && state.thrIdx > 0) { playWarning(); return; }
+        state.engs[i] = !state.engs[i];
+        if(!silent) playToggleSound(state.engs[i]);
+        const btn = document.getElementById('btn-e' + i);
+        if (state.engs[i]) {
+            btn.style.background = "#050";
+            const types = ['sawtooth', 'square', 'triangle'];
+            engineNodes[i] = types.map(t => {
+                const o = ctx.createOscillator(); o.type = t;
+                o.frequency.setValueAtTime(20, ctx.currentTime);
+                o.frequency.exponentialRampToValueAtTime(engineNotes[i], ctx.currentTime + 6);
+                o.connect(engineBus); o.start(); return o;
+            });
+        } else if (engineNodes[i]) {
+            btn.style.background = "#1a1a1a";
+            engineNodes[i].forEach(o => { o.frequency.exponentialRampToValueAtTime(20, ctx.currentTime + 4); o.stop(ctx.currentTime + 4.1); });
+            engineNodes[i] = null;
+        }
+    }
+
+    function toggleDoors() {
+        if (state.alt > 0) { playWarning(); return; }
+        state.doorsLocked = !state.doorsLocked;
+        const tiger = state.doorsLocked ? [FREQS.C4, FREQS.C3, FREQS.C4, FREQS.C4, FREQS.C3] : [FREQS.C3, FREQS.C4, FREQS.C4, FREQS.C3, FREQS.C4];
+        tiger.forEach((f, i) => {
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.type = 'square'; o.frequency.setValueAtTime(f, ctx.currentTime + (i * 0.12));
+            g.gain.setValueAtTime(0.06, ctx.currentTime + (i * 0.12));
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (i * 0.12) + 0.15);
+            o.connect(g).connect(master); o.start(ctx.currentTime + (i * 0.12)); o.stop(ctx.currentTime + (i * 0.12) + 0.2);
+        });
+        document.getElementById('door-indicator').innerText = "DOORS: " + (state.doorsLocked ? "LOCKED" : "UNLOCKED");
+        document.getElementById('door-indicator').style.color = state.doorsLocked ? "#0f0" : "#f00";
+    }
+
+    function toggleBattery() {
+        state.pwr = !state.pwr;
+        playToggleSound(state.pwr);
+        if (state.pwr) {
+            batteryNode = ctx.createOscillator(); batteryNode.type = 'sine';
+            batteryNode.frequency.setValueAtTime(98, ctx.currentTime);
+            batteryNode.frequency.exponentialRampToValueAtTime(196, ctx.currentTime + 3);
+            batteryNode.connect(batteryBus); batteryNode.start();
+        } else if (batteryNode) {
+            batteryNode.frequency.exponentialRampToValueAtTime(98, ctx.currentTime + 2);
+            batteryNode.stop(ctx.currentTime + 2.1); batteryNode = null;
+        }
+    }
+
+    function toggleVent() { 
+        state.vent = !state.vent; playToggleSound(state.vent);
+        if (state.vent) { const buf = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate), data = buf.getChannelData(0); for (let i=0; i<buf.length; i++) data[i] = Math.random()*2-1; ventNode = ctx.createBufferSource(); ventNode.buffer = buf; ventNode.loop = true; ventNode.connect(ventBus); ventNode.start(); } else if (ventNode) { ventNode.stop(); ventNode = null; } 
+    }
+    
+    function toggleSB() { state.sb = !state.sb; playToggleSound(state.sb); addLog("SEATBELTS: " + (state.sb?"ON":"OFF")); }
+    function playWarning() { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'square'; o.frequency.value = 80; g.gain.setValueAtTime(0.2, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2); o.connect(g).connect(master); o.start(); o.stop(ctx.currentTime + 0.2); }
+    
+    function adjThr(v) { 
+        if (!state.sb || !state.engs.some(e=>e)) { playWarning(); return; } 
+        state.thrIdx = Math.max(0, Math.min(scale.length - 1, state.thrIdx + v)); 
+        engineNodes.forEach((node, i) => { if (node) node.forEach(osc => osc.frequency.setTargetAtTime(engineNotes[i] * scale[state.thrIdx].f, ctx.currentTime, 0.2)); }); 
+        document.getElementById('ui-thr').innerText = Math.round((state.thrIdx/6)*100); 
+    }
+    
+    function armTakeoff() { if (!state.sb || !state.engs.every(e=>e) || state.thrIdx < 3 || !state.doorsLocked) { playWarning(); return; } state.armed = true; document.getElementById('master-tk').style.background = "#050"; }
+    function handleFlight(v) { if (!state.armed) return; state.alt = v * 100; document.getElementById('ui-alt').innerText = state.alt; }
+
+    window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'b') toggleBattery(); if (k === 'm') masterIgnition(); if (k === 'l') toggleDoors();
+        if (k === 'v') toggleVent(); if (k === 'k') toggleSB(); if (k === 'w') adjThr(1);
+        if (k === 's') adjThr(-1); if (k === 't') armTakeoff(); if (k >= '1' && k <= '8') toggleEngine(parseInt(k)-1);
+    });
+</script>
+</body>
+</html>

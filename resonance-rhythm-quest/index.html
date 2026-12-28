@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resonance Rhythm Quest</title>
+<style>
+  :root{
+    --bg:#0b0b12; --fg:#f5f5f7; --accent:#7fd3ff; --accent2:#ffd27f; --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);
+    font-family:'Segoe UI',Arial,sans-serif;height:100%;}
+  #app{max-width:720px;margin:0 auto;padding:24px 20px 60px;min-height:100vh;
+    display:flex;flex-direction:column;justify-content:center;}
+  .screen{display:none;}
+  .screen.active{display:block;animation:fadein .3s ease;}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  h1{font-size:1.8rem;margin-bottom:.3em;}
+  h2{font-size:1.4rem;color:var(--accent);}
+  p{line-height:1.5;}
+  button{
+    font-size:1.1rem;padding:16px 20px;margin:8px 0;width:100%;
+    background:#1b1b2a;color:var(--fg);border:2px solid #333349;border-radius:10px;
+    cursor:pointer;text-align:left;
+  }
+  button:hover,button:focus{border-color:var(--accent);outline:3px solid var(--accent);outline-offset:2px;}
+  button.primary{background:#233a52;border-color:var(--accent);}
+  button.danger-note{border-color:var(--danger);}
+  .big-target{
+    width:100%;min-height:220px;font-size:1.4rem;display:flex;
+    align-items:center;justify-content:center;text-align:center;border-radius:16px;
+    background:#151522;border:3px solid #333349;
+  }
+  .big-target:focus,.big-target.armed{border-color:var(--accent2);outline:4px solid var(--accent2);}
+  #live{position:absolute;left:-9999px;}
+  #liveVisible{margin-top:14px;min-height:1.4em;color:var(--accent);font-weight:600;}
+  .stagelist button{display:flex;justify-content:space-between;}
+  .badge{font-size:.8rem;color:#9a9ab0;}
+  .setuprow{display:flex;align-items:center;justify-content:space-between;
+    background:#151522;border-radius:10px;padding:12px 16px;margin:8px 0;}
+  .setuprow label{flex:1;}
+  .setuprow input[type=range]{flex:1;margin-left:12px;}
+  footer.hint{color:#8a8aa0;font-size:.9rem;margin-top:18px;}
+  .center{text-align:center;}
+  .logo-word{font-size:1.6rem;letter-spacing:.05em;opacity:0;transition:opacity .6s;}
+  .logo-word.show{opacity:1;}
+  .flash{animation:flashfx .5s ease;}
+  @keyframes flashfx{0%{background:#fff2}50%{background:#ffffff33}100%{background:transparent}}
+  #skipLogo{position:fixed;bottom:16px;right:16px;width:auto;padding:10px 14px;font-size:.9rem;}
+  .score{font-size:2.2rem;color:var(--accent2);text-align:center;margin:20px 0;}
+</style>
+</head>
+<body>
+<div id="live" aria-live="assertive" role="status"></div>
+<div id="app">
+
+  <!-- BOOT -->
+  <section id="screen-boot" class="screen active">
+    <h1>Resonance Rhythm Quest</h1>
+    <p>An audio-first rhythm game designed for blind and low-vision players. Everything important is spoken and cued with sound &mdash; visuals are optional.</p>
+    <button class="primary" id="btnBoot">Tap or press Enter to start audio</button>
+    <footer class="hint">Your browser requires a tap before sound can play. This only happens once.</footer>
+  </section>
+
+  <!-- LOGO -->
+  <section id="screen-logo" class="screen">
+    <div class="center">
+      <div class="logo-word" id="logoWord1">RESONANCE INTERACTIVE</div>
+      <div class="logo-word" id="logoWord2">proudly presents</div>
+    </div>
+    <button id="skipLogo">Skip intro</button>
+  </section>
+
+  <!-- WELCOME / SETUP -->
+  <section id="screen-welcome" class="screen">
+    <h1>Welcome</h1>
+    <p>This game is built to be played entirely by ear. Every menu is read aloud, every action has its own sound cue, and timing windows are generous by default.</p>
+    <div class="setuprow">
+      <label for="rateSlider">Narration speed</label>
+      <input type="range" id="rateSlider" min="0.6" max="1.6" step="0.1" value="1">
+    </div>
+    <div class="setuprow">
+      <label for="verboseToggle">Extra spoken detail (recommended for first play)</label>
+      <input type="checkbox" id="verboseToggle" checked>
+    </div>
+    <div class="setuprow">
+      <label for="assistToggle">Wider hit windows (easier timing)</label>
+      <input type="checkbox" id="assistToggle" checked>
+    </div>
+    <p class="badge">Tip: this game responds to Space/Enter and screen taps. Arrow keys move through menus.</p>
+    <button class="primary" id="btnToTitle">Continue to title screen</button>
+  </section>
+
+  <!-- TITLE -->
+  <section id="screen-title" class="screen">
+    <h1>Resonance Rhythm Quest</h1>
+    <p>Title music is playing. Press Begin when you're ready.</p>
+    <button class="primary" id="btnBegin">Begin Game</button>
+    <button id="btnResetup">Back to setup</button>
+  </section>
+
+  <!-- WARNING DIALOG -->
+  <section id="screen-warning" class="screen">
+    <h2>Before you play</h2>
+    <div id="warningText" class="big-target" tabindex="0" role="button"></div>
+    <p class="badge" id="warningProgress"></p>
+    <footer class="hint">Press Space, Enter, or tap to continue.</footer>
+  </section>
+
+  <!-- STAGE SELECT -->
+  <section id="screen-select" class="screen">
+    <h1>Stage Select</h1>
+    <div class="stagelist" id="stageList"></div>
+    <button id="btnEndlessGames" style="margin-top:14px;">Endless Games (demo)</button>
+    <footer class="hint">Use Up/Down to move, Enter or tap to choose. Each stage has a spoken tutorial before you play.</footer>
+  </section>
+
+  <!-- ENDLESS GAMES MENU -->
+  <section id="screen-endless-menu" class="screen">
+    <h1>Endless Games</h1>
+    <p class="badge" id="endlessDemoNote">This corner of the game is just a demo — Building Blocks is the only endless game here so far. More are on the way.</p>
+    <div id="endlessList"></div>
+    <button id="btnEndlessBack">Back to stage select</button>
+  </section>
+
+  <!-- TUTORIAL EXPLAIN -->
+  <section id="screen-tut-explain" class="screen">
+    <h2 id="tutTitle"></h2>
+    <div id="tutText" class="big-target" tabindex="0" role="button"></div>
+    <p class="badge" id="tutProgress"></p>
+    <footer class="hint">Press Space, Enter, or tap to continue.</footer>
+  </section>
+
+  <!-- TUTORIAL DEMO -->
+  <section id="screen-tut-demo" class="screen">
+    <h2>Practice &mdash; no score yet</h2>
+    <div id="demoTarget" class="big-target" tabindex="0" role="button">Get ready&hellip;</div>
+    <div id="liveVisible"></div>
+    <button id="btnSkipDemo">Skip practice, go to the real thing</button>
+  </section>
+
+  <!-- GAME -->
+  <section id="screen-game" class="screen">
+    <h2 id="gameTitle"></h2>
+    <div id="gameTarget" class="big-target" tabindex="0" role="button">Get ready&hellip;</div>
+    <div id="liveVisible2"></div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="screen-results" class="screen">
+    <h1 id="resultsTitle">Stage complete</h1>
+    <div class="score" id="resultsScore"></div>
+    <p id="resultsDetail"></p>
+    <button class="primary" id="btnBackToSelect">Back to stage select</button>
+  </section>
+
+</div>
+
+<script>
+/* =========================================================
+   AUDIO ENGINE
+========================================================= */
+let actx=null, master=null;
+function initAudio(){
+  if(actx) return;
+  actx = new (window.AudioContext||window.webkitAudioContext)();
+  master = actx.createGain();
+  master.gain.value = 0.85;
+  master.connect(actx.destination);
+}
+function now(){ return actx.currentTime; }
+
+function tone(freq,time,dur,type,gain){
+  type=type||'sine'; gain=gain==null?0.3:gain;
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,time);
+  o.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.linearRampToValueAtTime(gain,time+Math.min(0.006,dur*0.3));
+  g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  o.start(time); o.stop(time+dur+0.05);
+}
+function noiseBurst(time,dur,gain,hp){
+  gain=gain==null?0.3:gain;
+  const n=Math.max(1,Math.floor(actx.sampleRate*dur));
+  const buf=actx.createBuffer(1,n,actx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const g=actx.createGain();
+  let node=src;
+  if(hp){ const f=actx.createBiquadFilter(); f.type='highpass'; f.frequency.value=hp; src.connect(f); node=f; }
+  node.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.linearRampToValueAtTime(gain,time+Math.min(0.004,dur*0.3));
+  g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  src.start(time); src.stop(time+dur+0.05);
+}
+function kick(time){
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(150,time);
+  o.frequency.exponentialRampToValueAtTime(42,time+0.12);
+  o.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.linearRampToValueAtTime(0.9,time+0.003);
+  g.gain.exponentialRampToValueAtTime(0.001,time+0.16);
+  o.start(time); o.stop(time+0.2);
+}
+function snare(time){ noiseBurst(time,0.14,0.45,900); tone(190,time,0.1,'triangle',0.25); }
+function hihat(time,open){ noiseBurst(time,open?0.28:0.05,0.18,7000); }
+function crash(time,gain){ noiseBurst(time,1.6,gain==null?0.55:gain,2800); tone(1200,time,1.4,'sine',0.08); }
+function guitarPluck(freq,time,dur,gain){
+  dur=dur||0.4; gain=gain==null?0.22:gain;
+  const o=actx.createOscillator(), o2=actx.createOscillator(), g=actx.createGain(), f=actx.createBiquadFilter();
+  o.type='sawtooth'; o2.type='triangle'; o2.detune.value=6;
+  f.type='lowpass'; f.frequency.setValueAtTime(3200,time); f.frequency.exponentialRampToValueAtTime(500,time+dur);
+  o.frequency.value=freq; o2.frequency.value=freq;
+  o.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.linearRampToValueAtTime(gain,time+Math.min(0.005,dur*0.3));
+  g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  o.start(time); o2.start(time); o.stop(time+dur+0.1); o2.stop(time+dur+0.1);
+}
+function bassNote(freq,time,dur,gain){
+  dur=dur||0.3; gain=gain==null?0.35:gain;
+  const o=actx.createOscillator(), o2=actx.createOscillator(), g=actx.createGain();
+  o.type='triangle'; o2.type='sine'; o.frequency.value=freq; o2.frequency.value=freq/2;
+  const g2=actx.createGain(); g2.gain.value=0.4;
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.linearRampToValueAtTime(gain,time+Math.min(0.008,dur*0.3));
+  g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  o.start(time); o2.start(time); o.stop(time+dur+0.05); o2.stop(time+dur+0.05);
+}
+function strings(freqs,time,dur,gain){
+  dur=Math.max(dur||1.0, 0.08); gain=gain==null?0.13:gain;
+  const attack=Math.min(0.18, dur*0.3);
+  const release=Math.min(0.25, dur*0.3);
+  const sustainEnd = Math.max(time+attack, time+dur-release);
+  freqs.forEach(fq=>{
+    const o=actx.createOscillator(), g=actx.createGain(), filt=actx.createBiquadFilter();
+    o.type='sawtooth'; o.frequency.value=fq; filt.type='lowpass'; filt.frequency.value=2200;
+    o.connect(filt); filt.connect(g); g.connect(master);
+    g.gain.setValueAtTime(0.0001,time);
+    g.gain.linearRampToValueAtTime(gain,time+attack);
+    g.gain.setValueAtTime(gain,sustainEnd);
+    g.gain.linearRampToValueAtTime(0.0001,time+dur);
+    o.start(time); o.stop(time+dur+0.1);
+  });
+}
+function chordHit(freqs,time,dur,gain){
+  dur=dur||0.5; gain=gain==null?0.2:gain;
+  freqs.forEach(fq=>guitarPluck(fq,time,dur,gain/Math.sqrt(freqs.length)));
+}
+function beep(freq,time,dur,gain){ tone(freq,time,dur||0.08,'sine',gain==null?0.4:gain); }
+function bombSound(time){
+  noiseBurst(time,0.6,0.65,150);
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.type='sawtooth'; o.frequency.setValueAtTime(110,time); o.frequency.exponentialRampToValueAtTime(20,time+0.5);
+  o.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.linearRampToValueAtTime(0.55,time+0.005);
+  g.gain.exponentialRampToValueAtTime(0.001,time+0.6);
+  o.start(time); o.stop(time+0.7);
+}
+function whoosh(time,dur){
+  dur=dur||0.3;
+  const n=Math.floor(actx.sampleRate*dur);
+  const buf=actx.createBuffer(1,n,actx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='bandpass';
+  f.frequency.setValueAtTime(400,time); f.frequency.exponentialRampToValueAtTime(2200,time+dur);
+  f.Q.value=1.2;
+  const g=actx.createGain();
+  src.connect(f); f.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.linearRampToValueAtTime(0.4,time+0.008);
+  g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  src.start(time); src.stop(time+dur+0.1);
+}
+function punchHit(time){ tone(700,time,0.08,'square',0.3); noiseBurst(time,0.06,0.25,2000); }
+function footstep(time){ noiseBurst(time,0.09,0.18,500); }
+function whistle(freq,time,dur,gain){
+  dur=dur||0.3; gain=gain==null?0.3:gain;
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(freq,time);
+  const lfo=actx.createOscillator(), lfoGain=actx.createGain();
+  lfo.frequency.value=6; lfoGain.gain.value=freq*0.012;
+  lfo.connect(lfoGain); lfoGain.connect(o.frequency);
+  o.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.linearRampToValueAtTime(gain,time+0.03);
+  g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  lfo.start(time); lfo.stop(time+dur+0.15);
+  o.start(time); o.stop(time+dur+0.15);
+}
+function bell(freq,time,dur,gain){
+  dur=dur||0.5; gain=gain==null?0.22:gain;
+  const o=actx.createOscillator(), o2=actx.createOscillator(), g=actx.createGain();
+  o.type='sine'; o2.type='sine'; o.frequency.value=freq; o2.frequency.value=freq*2.01;
+  const g2=actx.createGain(); g2.gain.value=0.35;
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.linearRampToValueAtTime(gain,time+0.008);
+  g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  o.start(time); o2.start(time); o.stop(time+dur+0.1); o2.stop(time+dur+0.1);
+}
+function pianoNote(freq,time,dur,gain){
+  dur=Math.max(dur||0.6, 0.05); gain=gain==null?0.3:gain;
+  const o=actx.createOscillator(), o2=actx.createOscillator(), g=actx.createGain(), f=actx.createBiquadFilter();
+  o.type='triangle'; o2.type='sine'; o.frequency.value=freq; o2.frequency.value=freq*2;
+  f.type='lowpass'; f.frequency.setValueAtTime(4200,time); f.frequency.exponentialRampToValueAtTime(Math.max(650,4200*0.15),time+dur);
+  o.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.linearRampToValueAtTime(gain,time+Math.min(0.015,dur*0.3));
+  g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  o.start(time); o2.start(time); o.stop(time+dur+0.1); o2.stop(time+dur+0.1);
+}
+/* Shared music-bed builder used by every game. `replica` = quiet/simplified
+   version for tutorial practice rounds; full version plays during real play. */
+function musicBar(barStart, beat, chord, melodyNotes, replica){
+  if(replica){
+    bassNote(chord[0]/2, barStart, beat*3.5, 0.13);
+    const step = beat/melodyNotes.length;
+    melodyNotes.forEach((n,i)=>{ if(n) bell(n, barStart+i*step, step*0.9, 0.09); });
+  } else {
+    chordHit(chord, barStart, beat*3.4, 0.11);
+    bassNote(chord[0]/2, barStart, beat*1.8, 0.2);
+    bassNote(chord[0]/2, barStart+beat*2, beat*1.8, 0.18);
+    strings(chord.map(f=>f*2), barStart, beat*4, 0.045);
+    for(let b=0;b<4;b++){
+      if(b%2===0) kick(barStart+b*beat); else hihat(barStart+b*beat,false);
+      if(b===2) snare(barStart+b*beat);
+    }
+    const step = beat/melodyNotes.length;
+    melodyNotes.forEach((n,i)=>{ if(n) bell(n, barStart+i*step, step*0.9, 0.16); });
+  }
+}
+/* Shared 8-chord progression + matching melody, used across the title screen,
+   Karate Push, and the outro, so tracks feel like a real song instead of a
+   short repeating loop. */
+const richProgression8 = [
+  [261.63,329.63,392.00], [293.66,349.23,440.00], [329.63,392.00,493.88], [349.23,440.00,523.25],
+  [392.00,493.88,587.33], [261.63,329.63,392.00], [293.66,349.23,440.00], [392.00,493.88,587.33]
+];
+const richMelody8 = [
+  [523.25,587.33,659.25,698.46], [587.33,659.25,698.46,783.99], [659.25,698.46,783.99,880.00], [698.46,783.99,880.00,783.99],
+  [783.99,880.00,987.77,880.00], [659.25,698.46,783.99,698.46], [587.33,659.25,698.46,659.25], [523.25,587.33,659.25,523.25]
+];
+
+/* dialog advance blip: F5, F6, C#6, 50ms apart */
+function dialogBlip(){
+  const t = now();
+  beep(698.46, t,       0.045, 0.22); // F5
+  beep(1396.91, t+0.05, 0.045, 0.22); // F6
+  beep(1108.73, t+0.10, 0.045, 0.22); // C#6
+}
+/* stage-launch activate cue */
+function activateSound(){
+  const t = now();
+  beep(523.25,t,0.08,0.3);
+  beep(659.25,t+0.07,0.08,0.3);
+  beep(783.99,t+0.14,0.08,0.3);
+  beep(1046.5,t+0.21,0.12,0.32);
+}
+function successChime(){
+  const t=now();
+  chordHit([523.25,659.25,783.99],t,0.6,0.22);
+  beep(1046.5,t+0.15,0.3,0.25);
+}
+function missSound(){
+  const t=now();
+  tone(220,t,0.18,'sawtooth',0.22);
+  tone(196,t+0.08,0.18,'sawtooth',0.18);
+}
+
+/* =========================================================
+   TTS
+========================================================= */
+let ttsRate = 1, verbose = true;
+function speak(text, interrupt){
+  if(!('speechSynthesis' in window)) return;
+  if(interrupt!==false) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = ttsRate;
+  speechSynthesis.speak(u);
+}
+function announce(text){
+  document.getElementById('live').textContent = '';
+  requestAnimationFrame(()=>{ document.getElementById('live').textContent = text; });
+  speak(text);
+}
+
+/* =========================================================
+   SCREEN NAVIGATION
+========================================================= */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* =========================================================
+   BOOT -> LOGO
+========================================================= */
+document.getElementById('btnBoot').addEventListener('click', startLogo);
+document.getElementById('btnBoot').addEventListener('keydown', e=>{
+  if(e.key==='Enter'||e.key===' ') startLogo();
+});
+let logoTimer=null;
+function startLogo(){
+  initAudio();
+  if(actx.state==='suspended') actx.resume();
+  show('screen-logo');
+  playLogoSequence();
+}
+document.getElementById('skipLogo').addEventListener('click', ()=>{
+  clearTimeout(logoTimer);
+  speechSynthesis.cancel();
+  goWelcome();
+});
+
+function playLogoSequence(){
+  const t0 = now();
+  announce('Resonance Interactive, proudly presents.');
+  document.getElementById('logoWord1').classList.add('show');
+  setTimeout(()=>document.getElementById('logoWord2').classList.add('show'), 500);
+
+  // clear bell melody on top of a soft chord bed, ~4.5s, then crash + bright chord at 5s
+  const mel = [523.25,659.25,783.99,1046.50,987.77,783.99,880.00,1046.50];
+  let t = t0 + 0.1;
+  mel.forEach((f,i)=>{
+    bell(f, t, 0.42, 0.24);
+    t += 0.45;
+  });
+  chordHit([261.63,329.63,392.00], t0+0.1, 2.1, 0.08);
+  chordHit([349.23,440.00,523.25], t0+2.2, 2.2, 0.08);
+  bassNote(130.81, t0+0.1, 1.9, 0.2);
+  bassNote(164.81, t0+2.0, 1.9, 0.2);
+  strings([261.63,329.63,392.00], t0+0.1, 2.0, 0.05);
+  strings([349.23,440.00,523.25], t0+2.2, 2.1, 0.05);
+  // crash + bright final chord at 5s
+  const crashTime = t0 + 4.6;
+  crash(crashTime, 0.6);
+  chordHit([523.25,659.25,783.99,1046.5], crashTime, 1.2, 0.28);
+  strings([523.25,659.25,783.99], crashTime, 1.3, 0.18);
+
+  logoTimer = setTimeout(goWelcome, 5800);
+}
+function goWelcome(){
+  show('screen-welcome');
+  announce('Welcome to Resonance Rhythm Quest. Set your narration speed and comfort options, then continue to the title screen.');
+}
+
+/* =========================================================
+   WELCOME / SETUP
+========================================================= */
+document.getElementById('rateSlider').addEventListener('input', e=>{
+  ttsRate = parseFloat(e.target.value);
+});
+document.getElementById('verboseToggle').addEventListener('change', e=>{ verbose = e.target.checked; });
+let easyMode = true;
+document.getElementById('assistToggle').addEventListener('change', e=>{ easyMode = e.target.checked; });
+
+document.getElementById('btnToTitle').addEventListener('click', ()=>{
+  show('screen-title');
+  announce('Title screen. Press Begin Game when ready.');
+  startTitleLoop();
+});
+document.getElementById('btnResetup').addEventListener('click', ()=>{
+  stopTitleLoop();
+  show('screen-welcome');
+});
+
+/* =========================================================
+   TITLE MUSIC (looping, guitar/strings/bass/drums)
+========================================================= */
+let titleLoopActive=false, titleLoopTimer=null;
+function startTitleLoop(){
+  if(titleLoopActive) return;
+  titleLoopActive = true;
+  const bpm=100, beat=60/bpm;
+  function scheduleLoop(){
+    if(!titleLoopActive) return;
+    const t0 = now()+0.05;
+    richProgression8.forEach((chord,bar)=>{
+      const barT = t0 + bar*beat*4;
+      chordHit(chord, barT, beat*3.6, 0.13);
+      bassNote(chord[0]/2, barT, beat*1.8, 0.2);
+      bassNote(chord[0]/2, barT+beat*2, beat*1.8, 0.18);
+      for(let b=0;b<4;b++){
+        const bt = barT + b*beat;
+        if(b%2===0) kick(bt); else hihat(bt);
+        if(b===2) snare(bt);
+      }
+      strings(chord.map(f=>f*2), barT, beat*4, 0.045);
+      richMelody8[bar].forEach((n,j)=> bell(n, barT+j*beat, beat*0.85, 0.1));
+    });
+    titleLoopTimer = setTimeout(scheduleLoop, beat*4*8*1000 - 60);
+  }
+  scheduleLoop();
+}
+function stopTitleLoop(){ titleLoopActive=false; clearTimeout(titleLoopTimer); }
+
+/* =========================================================
+   WARNING DIALOG
+========================================================= */
+const warningPages = [
+  "Before we begin, a quick note on timing. This game listens for your key presses and taps down to the millisecond.",
+  "Bluetooth keyboards and Bluetooth headphones add extra delay between your action and the sound you hear. Wired headphones and a wired keyboard will feel much more accurate.",
+  "Screen reader audio ducking or other background audio processing can also introduce a small lag. If your timing feels consistently early or late, that delay is the likely cause, not you.",
+  "You can turn on Wider Hit Windows from the setup screen at any time to make room for extra delay.",
+  "Alright, let's play."
+];
+let warnIdx=0;
+function enterWarning(){
+  warnIdx=0;
+  show('screen-warning');
+  showWarningPage();
+}
+function showWarningPage(){
+  const el = document.getElementById('warningText');
+  el.textContent = warningPages[warnIdx];
+  document.getElementById('warningProgress').textContent = (warnIdx+1)+' of '+warningPages.length;
+  announce(warningPages[warnIdx]);
+  el.focus();
+}
+function advanceWarning(){
+  dialogBlip();
+  warnIdx++;
+  if(warnIdx>=warningPages.length){
+    stopTitleLoop();
+    enterStageSelect();
+  } else {
+    showWarningPage();
+  }
+}
+document.getElementById('warningText').addEventListener('click', advanceWarning);
+document.getElementById('warningText').addEventListener('keydown', e=>{
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); advanceWarning(); }
+});
+document.getElementById('btnBegin').addEventListener('click', enterWarning);
+
+/* =========================================================
+   STAGE SELECT
+========================================================= */
+const stages = [
+  {id:'karate', title:'Stage 1: Karate Push', desc:'Timing hits and dodges.', unlocked:true, passed:false},
+  {id:'shootup', title:'Stage 2: Shoot Up', desc:'Listen, then copy the pattern.', unlocked:false, passed:false},
+  {id:'nightwalk', title:'Stage 3: Night Walk', desc:'A quiet stage. No input needed.', unlocked:false, passed:false},
+  {id:'jumpit', title:'Stage 4: Jump It', desc:'Catch the tempo, then keep it going.', unlocked:false, passed:false},
+  {id:'remix1', title:'Remix 1', desc:'A medley of everything so far.', unlocked:false, passed:false}
+];
+function passRatio(score){
+  const total = score.hit + score.miss;
+  if(total===0) return 1;
+  return score.hit/total;
+}
+function unlockNextAfter(stageId, didPass){
+  const idx = stages.findIndex(s=>s.id===stageId);
+  stages[idx].passed = didPass;
+  if(didPass && idx+1 < stages.length){
+    stages[idx+1].unlocked = true;
+  }
+  return didPass;
+}
+function enterStageSelect(){
+  show('screen-select');
+  const list = document.getElementById('stageList');
+  list.innerHTML='';
+  stages.forEach((s,i)=>{
+    const b=document.createElement('button');
+    const lockTag = s.unlocked ? '' : ' — locked';
+    b.innerHTML = `<span>${s.title}${lockTag}</span><span class="badge">${s.unlocked ? s.desc : 'Clear the previous stage to unlock'}</span>`;
+    b.addEventListener('click', ()=>chooseStage(s.id));
+    list.appendChild(b);
+  });
+  const spoken = stages.map(s=>s.title+(s.unlocked?'':', locked')).join('. ');
+  announce('Stage select. '+spoken+'. Use arrow keys and Enter to choose.');
+  list.children[0].focus();
+}
+function chooseStage(id){
+  const st = stages.find(s=>s.id===id);
+  if(!st.unlocked){
+    missSound();
+    announce(st.title+' is locked. Score at least two out of five in the stage before it to unlock this one.');
+    return;
+  }
+  activateSound();
+  currentStage = id;
+  if(id==='remix1'){ startRemixTutorial(); }
+  else { startTutorial(id); }
+}
+document.getElementById('btnEndlessGames').addEventListener('click', ()=>{
+  stopTitleLoop();
+  enterEndlessMenu();
+});
+
+/* =========================================================
+   ENDLESS GAMES MENU
+========================================================= */
+let endlessLoopActive=false, endlessLoopTimer=null;
+function startEndlessMenuLoop(){
+  if(endlessLoopActive) return;
+  endlessLoopActive=true;
+  const bpm=132, beat=60/bpm;
+  function scheduleLoop(){
+    if(!endlessLoopActive) return;
+    const t0=now()+0.05;
+    const chords=[[261.63,329.63,392.00],[392.00,493.88,587.33],[349.23,440.00,523.25],[392.00,493.88,587.33]];
+    for(let bar=0;bar<4;bar++){
+      const barT=t0+bar*beat*4;
+      const chord=chords[bar];
+      for(let b=0;b<4;b++){
+        const bt=barT+b*beat;
+        guitarPluck(chord[b%chord.length], bt, beat*0.4, 0.16);
+        if(b%2===0) kick(bt); else hihat(bt,false);
+        if(b===2) snare(bt);
+      }
+      bassNote(chord[0]/2, barT, beat*0.9, 0.2);
+      bassNote(chord[0]/2, barT+beat*2, beat*0.9, 0.18);
+      const mel=[chord[2]*2, chord[1]*2, chord[0]*2, chord[2]*2];
+      mel.forEach((f,i)=>bell(f, barT+i*beat+beat*0.5, beat*0.3, 0.12));
+    }
+    endlessLoopTimer=setTimeout(scheduleLoop, beat*4*4*1000-60);
+  }
+  scheduleLoop();
+}
+function stopEndlessMenuLoop(){ endlessLoopActive=false; clearTimeout(endlessLoopTimer); }
+
+function enterEndlessMenu(){
+  show('screen-endless-menu');
+  startEndlessMenuLoop();
+  const list = document.getElementById('endlessList');
+  list.innerHTML='';
+  const b=document.createElement('button');
+  b.innerHTML = '<span>Building Blocks</span><span class="badge">Tap the high whistle in rhythm. Endless — how long can you keep up?</span>';
+  b.addEventListener('click', ()=>{ stopEndlessMenuLoop(); startBuildingBlocksTutorial(); });
+  list.appendChild(b);
+  announce('Endless games. This part of the game is just a demo — Building Blocks is the only endless game here so far. Choose it to play.');
+  b.focus();
+}
+document.getElementById('btnEndlessBack').addEventListener('click', ()=>{
+  stopEndlessMenuLoop();
+  enterStageSelect();
+});
+
+/* =========================================================
+   ENDLESS GAME: BUILDING BLOCKS
+========================================================= */
+function startBuildingBlocksTutorial(){
+  runTutorialExplain('Building Blocks (Endless)', [
+    "Building Blocks is based on a two-player game, turned into something you can play solo.",
+    "Each round has two measures. In the first, you'll hear four whistles — three low, one much higher. The higher one moves to a different spot in the pattern every round, so listen closely each time.",
+    "In the second measure, the same pattern repeats. Tap right when that high whistle lands.",
+    "Get it right and the pattern comes back a little higher and a little faster next time. This is endless — see how many rounds you can keep up with. Miss the timing and the run ends.",
+    "Let's go."
+  ], startBuildingBlocksGame);
+}
+let bbRound=0;
+function startBuildingBlocksGame(){
+  bbRound=0;
+  document.getElementById('gameTitle').textContent='Building Blocks (Endless)';
+  show('screen-game');
+  announce('Building Blocks begins. Tap when the high whistle lands.');
+  runBuildingBlocksRound();
+}
+function runBuildingBlocksRound(){
+  const el=document.getElementById('gameTarget'); const liveEl=document.getElementById('liveVisible2');
+  const bpm = Math.min(96 + bbRound*4, 200);
+  const beat = 60/bpm;
+  const pitchRounds = Math.min(bbRound, 48);
+  const lowFreq = 587.33 * Math.pow(2, pitchRounds/24);
+  const highFreq = lowFreq*2;
+  const t0=now()+0.3;
+  const highIndex = Math.floor(Math.random()*4); // randomized each round — no fixed shape
+
+  el.textContent='Listen...';
+  liveEl.textContent='Round '+(bbRound+1)+'. Listen for the pattern.';
+
+  for(let i=0;i<4;i++){
+    const f = (i===highIndex) ? highFreq : lowFreq;
+    whistle(f, t0+i*beat, beat*0.5, i===highIndex?0.34:0.3);
+    hihat(t0+i*beat+beat*0.5, false);
+  }
+
+  const respondStart = t0 + 4*beat;
+  for(let i=0;i<4;i++){
+    const f = (i===highIndex) ? highFreq : lowFreq;
+    whistle(f, respondStart+i*beat, beat*0.5, i===highIndex?0.34:0.3);
+    hihat(respondStart+i*beat+beat*0.5, false);
+  }
+
+  const targetT = respondStart + highIndex*beat;
+  const windowSec = easyMode?0.18:0.11;
+  let resolved=false;
+
+  setTimeout(()=>{ if(!resolved) el.textContent='Tap on the high whistle!'; }, (respondStart-now())*1000);
+
+  armInput((pressT)=>{
+    if(resolved) return;
+    const dist = Math.abs(targetT-pressT);
+    if(dist<=windowSec){
+      resolved=true;
+      punchHit(now());
+      liveEl.textContent='Caught it!';
+      disarmInput();
+      bbRound++;
+      setTimeout(runBuildingBlocksRound, 500);
+    } else {
+      resolved=true;
+      loseBuildingBlocks();
+    }
+  });
+
+  const roundEnd = respondStart + 4*beat + windowSec + 0.3;
+  setTimeout(()=>{
+    if(!resolved){
+      resolved=true;
+      loseBuildingBlocks();
+    }
+  }, (roundEnd-now())*1000);
+}
+function loseBuildingBlocks(){
+  disarmInput();
+  missSound();
+  show('screen-results');
+  document.getElementById('resultsTitle').textContent='Building Blocks — run over';
+  document.getElementById('resultsScore').textContent=bbRound+' round'+(bbRound===1?'':'s');
+  document.getElementById('resultsDetail').textContent='You kept up for '+bbRound+' round'+(bbRound===1?'':'s')+' before the pitch and tempo caught up with you.';
+  announce('Run over. You survived '+bbRound+' round'+(bbRound===1?'':'s')+'.');
+  afterBuildingBlocks = true;
+  document.getElementById('btnBackToSelect').textContent = 'Continue';
+}
+function startEndlessOutroSequence(){
+  announce('Quick note before you head back.');
+  startOutroPianoLoop();
+  runTutorialExplain('Endless Mode — Demo Notice', [
+    "That's Building Blocks — the only endless game here right now, and this whole endless corner is still just a demo.",
+    "More endless games are planned, alongside more of the main story stages and other things still being worked on.",
+    "Thanks for giving it a run. Back to the endless menu you go."
+  ], ()=>{ stopOutroPianoLoop(); enterEndlessMenu(); });
+}
+
+/* =========================================================
+   TUTORIAL EXPLAIN (generic driver)
+========================================================= */
+let tutPages=[], tutIdx=0, tutOnDone=null;
+function runTutorialExplain(title, pages, onDone){
+  tutPages = pages; tutIdx=0; tutOnDone = onDone;
+  document.getElementById('tutTitle').textContent = title;
+  show('screen-tut-explain');
+  showTutPage();
+}
+function showTutPage(){
+  document.getElementById('tutText').textContent = tutPages[tutIdx];
+  document.getElementById('tutProgress').textContent = (tutIdx+1)+' of '+tutPages.length;
+  announce(tutPages[tutIdx]);
+  document.getElementById('tutText').focus();
+}
+function advanceTut(){
+  dialogBlip();
+  tutIdx++;
+  if(tutIdx>=tutPages.length){ tutOnDone(); }
+  else showTutPage();
+}
+document.getElementById('tutText').addEventListener('click', advanceTut);
+document.getElementById('tutText').addEventListener('keydown', e=>{
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); advanceTut(); }
+});
+
+/* =========================================================
+   SHARED GAME INPUT HELPERS
+========================================================= */
+let currentStage=null;
+let afterRemix=false;
+let afterBuildingBlocks=false;
+let inputHandler=null;
+function armInput(handler){
+  inputHandler = handler;
+}
+function disarmInput(){ inputHandler=null; }
+document.addEventListener('keydown', e=>{
+  if((e.key===' '||e.key==='Enter') && inputHandler){
+    e.preventDefault();
+    inputHandler(now());
+  }
+});
+function wireTapTarget(elId){
+  const el = document.getElementById(elId);
+  el.onclick = ()=>{ if(inputHandler) inputHandler(now()); };
+}
+wireTapTarget('demoTarget');
+wireTapTarget('gameTarget');
+
+/* Swipe gesture support for blind touch users (in addition to plain tap/click
+   and Space/Enter on keyboard). A clear swipe anywhere on screen counts as
+   an action and does not also fire the underlying tap/click. */
+let tStartX=0, tStartY=0, tMoved=false;
+document.addEventListener('touchstart', e=>{
+  if(e.touches.length!==1) return;
+  tStartX=e.touches[0].clientX; tStartY=e.touches[0].clientY; tMoved=false;
+}, {passive:true});
+document.addEventListener('touchmove', e=>{
+  if(!e.touches.length) return;
+  const dx=e.touches[0].clientX-tStartX, dy=e.touches[0].clientY-tStartY;
+  if(Math.abs(dx)>20 || Math.abs(dy)>20) tMoved=true;
+}, {passive:true});
+document.addEventListener('touchend', e=>{
+  if(tMoved && inputHandler){
+    e.preventDefault();
+    inputHandler(now());
+  }
+  tMoved=false;
+}, {passive:false});
+
+/* =========================================================
+   GAME 1: KARATE PUSH
+========================================================= */
+function startTutorial(id){
+  if(id==='karate') return startKaratePushTutorial();
+  if(id==='shootup') return startShootUpTutorial();
+  if(id==='nightwalk') return startNightWalkTutorial();
+  if(id==='jumpit') return startJumpItTutorial();
+}
+
+function startKaratePushTutorial(){
+  runTutorialExplain('Stage 1: Karate Push', [
+    "In Karate Push, listen for a quick throw sound right before the beat lands — that's your warning a hit is coming.",
+    "This song's drum accent falls on beat one and beat three, not the usual two and four. So that's where you hit — beat one and beat three. Skip beat two and beat four.",
+    "Sometimes, instead of the throw, you'll hear three quick beeps right after beat one. That's a combo: hit on beat two, then beat three — but do NOT hit beat four.",
+    "On a combo, beat four is a bomb. You'll hear an explosion sound there. Hitting a bomb is a mistake — just let it go.",
+    "Ready? Let's practice a few rounds with no score."
+  ], startKaratePushDemo);
+}
+
+const karateBPM=100, karateBeat=60/karateBPM;
+const karateProgression = [
+  [261.63,329.63,392.00], // C
+  [349.23,440.00,523.25], // F
+  [392.00,493.88,587.33], // G
+  [293.66,349.23,440.00], // Dm
+  [220.00,261.63,329.63], // Am
+  [349.23,440.00,523.25], // F
+  [392.00,493.88,587.33], // G
+  [261.63,329.63,392.00]  // C
+];
+function scheduleKarateMeasure(barStart, isCombo, sink, measureIdx, replica){
+  const chord = karateProgression[measureIdx % karateProgression.length];
+  const melody = [chord[0], chord[1], null, chord[2]];
+  musicBar(barStart, karateBeat, chord, melody, replica);
+  const hitTimes=[];
+  let bombT=null;
+  if(!isCombo){
+    // throw is a pickup just before the downbeat; hits land on beat 1 and
+    // beat 3, matching where this song's kick/snare accent actually falls
+    whoosh(barStart - karateBeat*0.5, 0.25);
+    hitTimes.push(barStart);               // beat 1
+    hitTimes.push(barStart+karateBeat*2);  // beat 3
+  } else {
+    // three quick 16th-note beeps right after beat 1
+    const s = karateBeat/4;
+    beep(1200, barStart+0.02, 0.05,0.3);
+    beep(1200, barStart+0.02+s, 0.05,0.3);
+    beep(1200, barStart+0.02+s*2, 0.05,0.3);
+    hitTimes.push(barStart+karateBeat*1); // beat 2
+    hitTimes.push(barStart+karateBeat*2); // beat 3
+    bombT = barStart+karateBeat*3; // beat 4 - do NOT hit
+  }
+  if(bombT!==null) sink.push({t:bombT, type:'bomb'});
+  hitTimes.forEach(t=>sink.push({t, type:'hit'}));
+  return {hitTimes, bombT};
+}
+
+function startKaratePushDemo(){
+  show('screen-tut-demo');
+  announce('Practice round. Hit when you feel the beat land. No score is kept.');
+  runKaratePushSession(3, true, ()=>{
+    document.getElementById('btnSkipDemo').focus();
+  });
+}
+function startKaratePushGame(){
+  document.getElementById('gameTitle').textContent='Stage 1: Karate Push';
+  show('screen-game');
+  announce('Here we go. Four count intro, then the stage begins.');
+  runKaratePushSession(8, false, showKarateResults);
+}
+let karateScore={hit:0,miss:0,bombHit:0,bombAvoided:0};
+function runKaratePushSession(numMeasures, isDemo, onDone){
+  karateScore={hit:0,miss:0,bombHit:0,bombAvoided:0};
+  const targetEl = document.getElementById(isDemo?'demoTarget':'gameTarget');
+  const liveEl = document.getElementById(isDemo?'liveVisible':'liveVisible2');
+  const t0 = now()+0.3;
+  // 4-count intro
+  for(let i=0;i<4;i++) beep(880, t0+i*karateBeat, 0.06, 0.3);
+  const startT = t0 + 4*karateBeat;
+  let events=[];
+  for(let m=0;m<numMeasures;m++){
+    const barStart = startT + m*4*karateBeat;
+    const isCombo = (m%3===2); // every 3rd measure is a combo/bomb measure
+    scheduleKarateMeasure(barStart, isCombo, events, m, isDemo);
+  }
+  events.sort((a,b)=>a.t-b.t);
+  const windowSec = easyMode?0.22:0.14;
+  let usedFlags = events.map(()=>false);
+  let lastPressResult=null;
+
+  armInput((pressT)=>{
+    // find nearest unresolved 'hit' event within window
+    let best=-1, bestDist=Infinity;
+    events.forEach((ev,i)=>{
+      if(usedFlags[i]) return;
+      const dist = Math.abs(ev.t - pressT);
+      if(dist<bestDist){ bestDist=dist; best=i; }
+    });
+    if(best>=0 && bestDist<=windowSec*1.6){
+      usedFlags[best]=true;
+      const ev=events[best];
+      if(ev.type==='hit'){
+        if(bestDist<=windowSec){
+          punchHit(now()); karateScore.hit++;
+          liveEl.textContent = isDemo? 'Nice hit!' : 'Hit! ('+karateScore.hit+')';
+        } else {
+          missSound(); karateScore.miss++;
+          liveEl.textContent='A little off — keep listening to the beat.';
+        }
+      } else if(ev.type==='bomb'){
+        bombSound(now());
+        karateScore.bombHit++;
+        liveEl.textContent='Oops — that was the bomb, better to let it go.';
+      }
+    } else {
+      missSound();
+      liveEl.textContent='Miss — nothing to hit right there.';
+    }
+    targetEl.classList.add('flash');
+    setTimeout(()=>targetEl.classList.remove('flash'),200);
+  });
+
+  // resolve unpressed events after their time passes (bombs correctly avoided / hits missed)
+  const totalDur = (startT - t0) + numMeasures*4*karateBeat + 0.6;
+  const checkTimer = setInterval(()=>{
+    const t=now();
+    events.forEach((ev,i)=>{
+      if(usedFlags[i]) return;
+      if(t > ev.t + windowSec*1.6){
+        usedFlags[i]=true;
+        if(ev.type==='bomb'){ karateScore.bombAvoided++; }
+        else { karateScore.miss++; }
+      }
+    });
+  }, 60);
+
+  targetEl.textContent = isDemo? 'Listening... hit on beat 2 and 4. Avoid the bomb beat.' : 'Playing — hit on the beat!';
+  targetEl.focus();
+
+  setTimeout(()=>{
+    clearInterval(checkTimer);
+    disarmInput();
+    onDone();
+  }, totalDur*1000);
+}
+function showKarateResults(){
+  show('screen-results');
+  const total = karateScore.hit+karateScore.miss;
+  const pass = unlockNextAfter('karate', passRatio(karateScore)>=0.4);
+  document.getElementById('resultsTitle').textContent='Stage 1: Karate Push — '+(pass?'Passed!':'Try again');
+  document.getElementById('resultsScore').textContent = karateScore.hit+' / '+total+' hits';
+  document.getElementById('resultsDetail').textContent =
+    'Bombs correctly avoided: '+karateScore.bombAvoided+'. Bombs accidentally hit: '+karateScore.bombHit+'. '+
+    (pass? 'Stage 2 is now unlocked.' : 'You need at least two out of five hits to unlock the next stage — feel free to try again.');
+  announce('Stage complete. '+karateScore.hit+' hits out of '+total+'. '+(pass?'Passed. Stage 2 unlocked.':'Not quite enough to unlock the next stage yet.'));
+}
+
+/* =========================================================
+   GAME 2: SHOOT UP (call and response)
+========================================================= */
+function startShootUpTutorial(){
+  runTutorialExplain('Stage 2: Shoot Up', [
+    "Shoot Up is based on Shoot 'Em Up. Listen carefully during the first measure — you'll hear a shot on beat one and another on beat three.",
+    "In the second measure, that same beat plays in silence. Repeat it back exactly: tap on beat one, then tap on beat three.",
+    "On touch screens you can tap anywhere, or swipe — either one fires the shot. On a laptop or PC, Space or Enter does the same thing.",
+    "Let's try a practice round."
+  ], startShootUpDemo);
+}
+const shootBPM=96, shootBeat=60/shootBPM;
+function genShootPattern(){
+  // fixed pattern: beat one and beat three (slots are half-beats, 8 per measure)
+  return [0,4];
+}
+let shootScore={hit:0,miss:0,extra:0};
+const shootProgression = [
+  [293.66,369.99,440.00], // Dm
+  [349.23,440.00,523.25], // F
+  [392.00,493.88,587.33], // G
+  [440.00,523.25,659.25]  // Am
+];
+function runShootUpSession(rounds, isDemo, onDone){
+  shootScore={hit:0,miss:0,extra:0};
+  const targetEl = document.getElementById(isDemo?'demoTarget':'gameTarget');
+  const liveEl = document.getElementById(isDemo?'liveVisible':'liveVisible2');
+  let round=0;
+  function doRound(){
+    if(round>=rounds){ disarmInput(); onDone(); return; }
+    const pattern = genShootPattern();
+    const slot = shootBeat/2;
+    const t0 = now()+0.3;
+    const chordA = shootProgression[(round*2) % shootProgression.length];
+    const chordB = shootProgression[(round*2+1) % shootProgression.length];
+    targetEl.textContent = 'Listen...';
+    liveEl.textContent = 'Listen to the pattern.';
+    musicBar(t0, shootBeat, chordA, [chordA[0], null, chordA[1], null], isDemo);
+    pattern.forEach(s=>beep(880, t0+s*slot, 0.07, 0.35));
+    const respondStart = t0 + 8*slot + 0.15;
+    const expected = pattern.map(s=>respondStart + s*slot);
+    let used = expected.map(()=>false);
+    const windowSec = easyMode?0.2:0.13;
+    setTimeout(()=>{
+      targetEl.textContent='Your turn — repeat the pattern!';
+      liveEl.textContent='Repeat it now.';
+      musicBar(respondStart, shootBeat, chordB, [null, null, null, null], isDemo);
+      armInput((pressT)=>{
+        let best=-1,bestDist=Infinity;
+        expected.forEach((et,i)=>{
+          if(used[i]) return;
+          const dist=Math.abs(et-pressT);
+          if(dist<bestDist){bestDist=dist;best=i;}
+        });
+        if(best>=0 && bestDist<=windowSec){
+          used[best]=true;
+          punchHit(now()); shootScore.hit++;
+          liveEl.textContent='Got it!';
+        } else {
+          missSound(); shootScore.extra++;
+          liveEl.textContent='Not quite lined up.';
+        }
+        targetEl.classList.add('flash'); setTimeout(()=>targetEl.classList.remove('flash'),200);
+      });
+    }, (respondStart - now())*1000);
+
+    const roundEnd = respondStart + 8*slot + 0.3;
+    setTimeout(()=>{
+      expected.forEach((et,i)=>{ if(!used[i]) shootScore.miss++; });
+      disarmInput();
+      round++;
+      doRound();
+    }, (roundEnd-now())*1000);
+  }
+  doRound();
+}
+function startShootUpDemo(){
+  show('screen-tut-demo');
+  announce('Practice round. Listen, then copy the pattern.');
+  runShootUpSession(2, true, ()=>document.getElementById('btnSkipDemo').focus());
+}
+function startShootUpGame(){
+  document.getElementById('gameTitle').textContent='Stage 2: Shoot Up';
+  show('screen-game');
+  announce('Stage begins. Listen, then repeat.');
+  runShootUpSession(5, false, showShootResults);
+}
+function showShootResults(){
+  show('screen-results');
+  const total = shootScore.hit+shootScore.miss;
+  const pass = unlockNextAfter('shootup', passRatio(shootScore)>=0.4);
+  document.getElementById('resultsTitle').textContent='Stage 2: Shoot Up — '+(pass?'Passed!':'Try again');
+  document.getElementById('resultsScore').textContent = shootScore.hit+' / '+total+' matched';
+  document.getElementById('resultsDetail').textContent = 'Extra or mistimed taps: '+shootScore.extra+'. '+
+    (pass? 'Stage 3 is now unlocked.' : 'You need at least two out of five matched to unlock the next stage.');
+  announce('Stage complete. '+shootScore.hit+' out of '+total+' matched correctly. '+(pass?'Passed. Stage 3 unlocked.':'Not quite enough yet.'));
+}
+
+/* =========================================================
+   GAME 3: NIGHT WALK (passive, no input required)
+========================================================= */
+function startNightWalkTutorial(){
+  runTutorialExplain('Stage 3: Night Walk', [
+    "Night Walk is the relaxed stage. There's no wrong answer here.",
+    "You'll hear a metronome count you in — four clicks. After that, just tap along with the beat. Every tap you land turns into a kick or snare hit, so you're playing the drums as the music plays.",
+    "If you miss a beat, nothing bad happens — it just stays quiet. No score, no pressure. Just enjoy the groove."
+  ], startNightWalkGame);
+}
+function startNightWalkGame(){
+  document.getElementById('gameTitle').textContent='Stage 3: Night Walk';
+  show('screen-game');
+  const el = document.getElementById('gameTarget');
+  const liveEl = document.getElementById('liveVisible2');
+  el.textContent = 'Listen for the metronome...';
+  liveEl.textContent='';
+  announce('Night Walk. A metronome will count you in, then tap along with the beat — every tap plays a drum hit. No pressure, just enjoy it.');
+
+  const bpm=84, beat=60/bpm;
+  const t0 = now()+0.3;
+  for(let i=0;i<4;i++) beep(1000, t0+i*beat, 0.05, 0.28);
+  const playStart = t0 + 4*beat;
+  const totalBeats = 16;
+  const chordProg = [[293.66,369.99,440.00],[349.23,440.00,523.25]];
+  for(let bar=0;bar<Math.ceil(totalBeats/4);bar++){
+    const barStart = playStart + bar*4*beat;
+    const chord = chordProg[bar%chordProg.length];
+    chordHit(chord, barStart, beat*3.6, 0.09);
+    bassNote(chord[0]/2, barStart, beat*1.8, 0.16);
+    bassNote(chord[0]/2, barStart+beat*2, beat*1.8, 0.14);
+    strings(chord.map(f=>f*2), barStart, beat*4, 0.04);
+  }
+  const expected=[];
+  for(let i=0;i<totalBeats;i++) expected.push(playStart+i*beat);
+  let used = expected.map(()=>false);
+  const windowSec = 0.25;
+
+  setTimeout(()=>{ el.textContent='Tap along with the beat!'; }, (playStart-now())*1000);
+
+  armInput((pressT)=>{
+    let best=-1,bestDist=Infinity;
+    expected.forEach((et,i)=>{
+      if(used[i]) return;
+      const d=Math.abs(et-pressT);
+      if(d<bestDist){bestDist=d;best=i;}
+    });
+    if(best>=0 && bestDist<=windowSec){
+      used[best]=true;
+      if(best%2===0) kick(now()); else snare(now());
+      liveEl.textContent='Nice groove.';
+    }
+    // mistimed taps are simply ignored — no penalty, no buzzer, low pressure
+    el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),150);
+  });
+
+  const totalDur = (playStart-t0) + totalBeats*beat + 1.0;
+  setTimeout(()=>{
+    disarmInput();
+    successChime();
+    showNightWalkResults();
+  }, totalDur*1000);
+}
+function showNightWalkResults(){
+  show('screen-results');
+  unlockNextAfter('nightwalk', true);
+  document.getElementById('resultsTitle').textContent='Stage 3: Night Walk — complete';
+  document.getElementById('resultsScore').textContent='☾';
+  document.getElementById('resultsDetail').textContent='No score for this stage — thanks for jamming along. Stage 4 is now unlocked.';
+  announce('Night Walk complete. Nicely relaxed. Stage 4 unlocked.');
+}
+
+/* =========================================================
+   GAME 4: JUMP IT
+========================================================= */
+function startJumpItTutorial(){
+  runTutorialExplain('Stage 4: Jump It', [
+    "Jump It is simple: you'll hear four beats, each one pitched a little higher than the last — like they're climbing a short staircase.",
+    "Right where a fifth beat would land, that's your cue. Tap exactly there, in the same rhythm as the four you just heard.",
+    "Trust the pulse you already heard. Let's practice a couple of rounds."
+  ], startJumpItDemo);
+}
+let jumpScore={hit:0,miss:0};
+const jumpProgression = [[220.00,277.18,329.63],[246.94,311.13,369.99],[196.00,246.94,293.66],[220.00,277.18,329.63]];
+function jumpItBed(t0, beat, totalBeats, replica, roundIdx){
+  const chord = jumpProgression[roundIdx % jumpProgression.length];
+  strings(chord, t0, totalBeats*beat, replica?0.03:0.055);
+  bassNote(chord[0]/2, t0, beat*totalBeats*0.85, replica?0.07:0.13);
+}
+function runJumpItSession(rounds, isDemo, onDone){
+  jumpScore={hit:0,miss:0};
+  const targetEl = document.getElementById(isDemo?'demoTarget':'gameTarget');
+  const liveEl = document.getElementById(isDemo?'liveVisible':'liveVisible2');
+  let round=0;
+  function doRound(){
+    if(round>=rounds){ disarmInput(); onDone(); return; }
+    const bpm = 88 + Math.floor(Math.random()*24); // 88-112, varies each round
+    const beat = 60/bpm;
+    const t0 = now()+0.3;
+    targetEl.textContent='Listen to the beat...';
+    liveEl.textContent='Four rising beats, then tap on the fifth.';
+    jumpItBed(t0, beat, 6, isDemo, round);
+    const pulseFreqs=[659.25,739.99,830.61,932.33]; // each beat pitched higher than the last
+    for(let i=0;i<4;i++) beep(pulseFreqs[i], t0+i*beat, 0.09, 0.35);
+    const targetT = t0 + 4*beat; // the fifth beat
+    const windowSec = easyMode?0.22:0.14;
+    let resolved=false;
+
+    setTimeout(()=>{ if(!resolved) targetEl.textContent='Tap now!'; }, Math.max(0,(targetT-now()-0.25))*1000);
+
+    armInput((pressT)=>{
+      if(resolved) return;
+      const dist = Math.abs(targetT-pressT);
+      if(dist<=windowSec){
+        resolved=true; punchHit(now()); jumpScore.hit++;
+        liveEl.textContent='Right on it!';
+      } else {
+        resolved=true; missSound(); jumpScore.miss++;
+        liveEl.textContent='Off the pulse — trust the tempo you heard.';
+      }
+      targetEl.classList.add('flash'); setTimeout(()=>targetEl.classList.remove('flash'),200);
+    });
+
+    const roundEnd = targetT + windowSec + 0.5;
+    setTimeout(()=>{
+      if(!resolved){ missSound(); jumpScore.miss++; }
+      disarmInput();
+      round++;
+      doRound();
+    }, (roundEnd-now())*1000);
+  }
+  doRound();
+}
+function startJumpItDemo(){
+  show('screen-tut-demo');
+  announce('Practice round. Four beats, then keep the rhythm going.');
+  runJumpItSession(2, true, ()=>document.getElementById('btnSkipDemo').focus());
+}
+function startJumpItGame(){
+  document.getElementById('gameTitle').textContent='Stage 4: Jump It';
+  show('screen-game');
+  announce('Stage begins. Catch the tempo, then keep it going.');
+  runJumpItSession(5, false, showJumpItResults);
+}
+function showJumpItResults(){
+  show('screen-results');
+  const total=jumpScore.hit+jumpScore.miss;
+  const pass = unlockNextAfter('jumpit', passRatio(jumpScore)>=0.4);
+  document.getElementById('resultsTitle').textContent='Stage 4: Jump It — '+(pass?'Passed!':'Try again');
+  document.getElementById('resultsScore').textContent=jumpScore.hit+' / '+total;
+  document.getElementById('resultsDetail').textContent='Each round used a slightly different tempo. '+
+    (pass? 'Remix 1 is now unlocked.' : 'You need at least two out of five caught to unlock Remix 1.');
+  announce('Stage complete. '+jumpScore.hit+' out of '+total+' beats caught. '+(pass?'Passed. Remix 1 unlocked.':'Not quite enough yet.'));
+}
+
+/* =========================================================
+   REMIX 1
+========================================================= */
+function startRemixTutorial(){
+  runTutorialExplain('Remix 1', [
+    "Remix 1 revisits everything so far, laid over guitars, strings, chords, bass, and drums.",
+    "First, a Karate Push moment — hit on beat one and three, same as the real stage.",
+    "Then a Shoot Up echo — listen, then repeat the short pattern.",
+    "Finally, a Night Walk moment — you'll hear a metronome click pitched very high, easy to tell apart from everything else. Tap along with it to close things out.",
+    "Let's remix!"
+  ], startRemixGame);
+}
+function startRemixGame(){
+  document.getElementById('gameTitle').textContent='Remix 1';
+  show('screen-game');
+  const el=document.getElementById('gameTarget'); const liveEl=document.getElementById('liveVisible2');
+  announce('Remix 1 begins.');
+  const bpm=104, beat=60/bpm;
+  const t0=now()+0.3;
+
+  // full-band intro bed under everything
+  function bandBar(barStart, chord){
+    chordHit(chord, barStart, beat*3.5, 0.12);
+    bassNote(chord[0]/2, barStart, beat*1.8, 0.2);
+    bassNote(chord[0]/2, barStart+beat*2, beat*1.8, 0.18);
+    strings(chord.map(f=>f*2), barStart, beat*4, 0.05);
+    for(let b=0;b<4;b++){ if(b%2===0) kick(barStart+b*beat); else hihat(barStart+b*beat); if(b===2) snare(barStart+b*beat); }
+  }
+  const progression=[
+    [261.63,329.63,392.00],[349.23,440.00,523.25],[392.00,493.88,587.33],[329.63,392.00,493.88],
+    [220.00,261.63,329.63],[349.23,440.00,523.25],[392.00,493.88,587.33],[261.63,329.63,392.00]
+  ];
+
+  let remixScore={hit:0,miss:0};
+  let events=[];
+
+  // Section A: karate moment, 3 bars — hit on beat one and three, throw as a pickup
+  for(let m=0;m<3;m++){
+    const barStart=t0+m*4*beat;
+    bandBar(barStart, progression[m%progression.length]);
+    whoosh(barStart-beat*0.5,0.2);
+    events.push({t:barStart, type:'hit'});
+    events.push({t:barStart+beat*2, type:'hit'});
+  }
+  const sectionAEnd = t0+3*4*beat;
+
+  // Section B: shoot-up echo, 2 rounds of call + response
+  let cursor = sectionAEnd;
+  const slot=beat/2;
+  const patterns=[[0,4],[0,2,5,7]];
+  patterns.forEach((pattern,pi)=>{
+    const callStart = cursor;
+    pattern.forEach(s=>beep(880, callStart+s*slot,0.07,0.32));
+    bandBar(callStart, progression[(3+pi*2)%progression.length]);
+    const respondStart = callStart+4*beat;
+    bandBar(respondStart, progression[(4+pi*2)%progression.length]);
+    pattern.forEach(s=>events.push({t:respondStart+s*slot,type:'hit'}));
+    cursor = respondStart+4*beat;
+  });
+  const sectionBEnd = cursor;
+
+  // Section C: night walk moment — very high metronome, clearly distinct
+  // from the 880Hz shoot-up cue, tap along with it
+  const fadeStart = sectionBEnd;
+  const nwBeats = 8;
+  const nwChord=[293.66,369.99,440.00];
+  strings(nwChord, fadeStart, nwBeats*beat, 0.05);
+  bassNote(146.83, fadeStart, nwBeats*beat*0.9, 0.12);
+  for(let i=0;i<nwBeats;i++){
+    const bt = fadeStart + i*beat;
+    beep(2800, bt, 0.05, 0.32); // super high metronome pitch
+    if(i%2===0) footstep(bt);
+    events.push({t:bt, type:'hit'});
+  }
+  const fadeEnd = fadeStart + nwBeats*beat;
+  crash(fadeEnd-0.1, 0.45);
+  chordHit([261.63,329.63,392.00,523.25], fadeEnd-0.1, 1.0, 0.2);
+
+  events.sort((a,b)=>a.t-b.t);
+  let used=events.map(()=>false);
+  const windowSec = easyMode?0.22:0.14;
+  armInput((pressT)=>{
+    let best=-1,bestDist=Infinity;
+    events.forEach((ev,i)=>{ if(used[i])return; const d=Math.abs(ev.t-pressT); if(d<bestDist){bestDist=d;best=i;} });
+    if(best>=0 && bestDist<=windowSec){
+      used[best]=true; punchHit(now()); remixScore.hit++;
+      liveEl.textContent='Nice!';
+    } else {
+      missSound(); remixScore.miss++;
+      liveEl.textContent='Off beat.';
+    }
+    el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),200);
+  });
+  el.textContent='Remix playing — follow the cues!';
+
+  const totalDur = fadeEnd - t0 + 1.4;
+  const checkTimer=setInterval(()=>{
+    const t=now();
+    events.forEach((ev,i)=>{ if(!used[i] && t>ev.t+windowSec*1.6){ used[i]=true; remixScore.miss++; } });
+    if(t > fadeEnd) { disarmInput(); }
+  },60);
+
+  setTimeout(()=>{
+    clearInterval(checkTimer);
+    disarmInput();
+    unlockNextAfter('remix1', true);
+    show('screen-results');
+    document.getElementById('resultsTitle').textContent='Remix 1 — complete';
+    const total=remixScore.hit+remixScore.miss;
+    document.getElementById('resultsScore').textContent=remixScore.hit+' / '+total;
+    document.getElementById('resultsDetail').textContent='A medley of every stage so far, all in one track.';
+    announce('Remix 1 complete. '+remixScore.hit+' out of '+total+'.');
+    afterRemix = true;
+    document.getElementById('btnBackToSelect').textContent = 'Continue';
+  }, totalDur*1000);
+}
+
+/* =========================================================
+   OUTRO PIANO SONG (loops continuously under the credits text)
+========================================================= */
+let outroLoopActive=false, outroLoopTimer=null;
+function startOutroPianoLoop(){
+  if(outroLoopActive) return;
+  outroLoopActive = true;
+  const bpm=76, beat=60/bpm;
+  const progression = [
+    [261.63,329.63,392.00], [293.66,349.23,440.00], [349.23,440.00,523.25], [392.00,493.88,587.33],
+    [220.00,261.63,329.63], [349.23,440.00,523.25], [392.00,493.88,587.33], [261.63,329.63,392.00]
+  ];
+  const melodyPhrases = [
+    [523.25,587.33,659.25,587.33], [587.33,659.25,698.46,659.25],
+    [659.25,698.46,783.99,880.00], [783.99,880.00,987.77,880.00],
+    [880.00,783.99,659.25,587.33], [659.25,698.46,783.99,659.25],
+    [698.46,659.25,587.33,523.25], [523.25,587.33,659.25,523.25]
+  ];
+  function scheduleLoop(){
+    if(!outroLoopActive) return;
+    const t0 = now()+0.05;
+    progression.forEach((chord,i)=>{
+      const barStart = t0 + i*beat*4;
+      chordHit(chord, barStart, beat*3.6, 0.09);
+      bassNote(chord[0]/2, barStart, beat*1.8, 0.16);
+      bassNote(chord[0]/2, barStart+beat*2, beat*1.8, 0.14);
+      strings(chord.map(f=>f*2), barStart, beat*4, 0.04);
+      melodyPhrases[i].forEach((n,j)=> pianoNote(n, barStart+j*beat, beat*0.9, 0.22));
+    });
+    outroLoopTimer = setTimeout(scheduleLoop, beat*4*8*1000 - 80);
+  }
+  scheduleLoop();
+}
+function stopOutroPianoLoop(){ outroLoopActive=false; clearTimeout(outroLoopTimer); }
+
+function startOutroSequence(){
+  announce('One more thing before we go back.');
+  startOutroPianoLoop();
+  runTutorialExplain("The Story So Far", [
+    "You've just played through everything built in Resonance Rhythm Quest so far: Karate Push, Shoot Up, Night Walk, Jump It, and Remix 1, all stitched together into one demo.",
+    "Think of what you just played as a proof of concept — a taste of the rhythm and feel this game is going for, built from the ground up to be played and enjoyed entirely by ear.",
+    "In the full version, expect more stages beyond Jump It, deeper remixes that combine even more of what you've learned along the way, new instruments joining the band, and more surprises worked directly into the timing itself.",
+    "There's also the Endless Games corner, off to the side of the main stages — right now it holds one game, Building Blocks, but more endless games are planned to live there too.",
+    "This game was designed, described, and directed by Cliff — every beat, every rule, every idea came from his imagination. I'm Claude, and I helped build what he described, piece by piece, sound by sound.",
+    "And there's a third credit here too: you, whoever just played through this demo. Every stage, every miss, every round you kept up with — that was you. This game doesn't exist without someone actually playing it.",
+    "So: game design and vision, Cliff. Programming partner, Claude. And you, the player — thank you for going through every bit of this demo.",
+    "There's more coming. Catch you in the full game!"
+  ], ()=>{ stopOutroPianoLoop(); enterStageSelect(); });
+}
+document.getElementById('btnBackToSelect').addEventListener('click', ()=>{
+  if(afterRemix){
+    afterRemix = false;
+    document.getElementById('btnBackToSelect').textContent = 'Back to stage select';
+    startOutroSequence();
+  } else if(afterBuildingBlocks){
+    afterBuildingBlocks = false;
+    document.getElementById('btnBackToSelect').textContent = 'Back to stage select';
+    startEndlessOutroSequence();
+  } else {
+    enterStageSelect();
+  }
+});
+
+/* route stage->real game after skipping/finishing demo where needed */
+document.getElementById('btnSkipDemo').addEventListener('click', ()=>{
+  disarmInput();
+  if(currentStage==='karate') startKaratePushGame();
+  else if(currentStage==='shootup') startShootUpGame();
+  else if(currentStage==='jumpit') startJumpItGame();
+});
+
+</script>
+</body>
+</html>

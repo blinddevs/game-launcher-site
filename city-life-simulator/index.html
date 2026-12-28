@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>City Life Simulator</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:12px}
+canvas{background:#2e7d32;display:block;max-width:100%;border:2px solid #555}
+button{padding:8px 12px;margin:3px;font-size:16px}
+#hud{font-size:18px;margin:8px 0;line-height:1.5}
+</style></head><body>
+<h1>City Life Simulator</h1>
+<div id="hud" aria-live="polite"></div>
+<canvas id="c" width="720" height="480" tabindex="0" aria-label="Game canvas. Use arrow keys or W A S D to move."></canvas>
+<p>Keys: WASD/arrows move or drive. E enter/exit car. F eat ($10). H heal at hospital ($50) when near red cross. J take delivery job, then reach the yellow marker. Space honk / punch. R sleep (restore energy). Touch buttons below work too.</p>
+<div>
+<button onclick="key('ArrowUp')">Up</button><button onclick="key('ArrowLeft')">Left</button>
+<button onclick="key('ArrowDown')">Down</button><button onclick="key('ArrowRight')">Right</button>
+<button onclick="key('e')">Car E</button><button onclick="key('j')">Job J</button>
+<button onclick="key('f')">Eat F</button><button onclick="key('r')">Sleep R</button>
+</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hud=document.getElementById('hud');
+let S=JSON.parse(localStorage.getItem('citylife')||'null')||{px:100,py:100,cash:200,health:100,hunger:100,energy:100,wanted:0,day:1,time:8,inCar:false,job:null,level:1,xp:0};
+let car={x:160,y:120},keys={},bots=[],peds=[],cops=[];
+const names=['Ravi','Mia','Leo','Zara','Ken','Aisha','Tom','Nina'];
+for(let i=0;i<8;i++)bots.push({n:names[i],x:Math.random()*680+20,y:Math.random()*440+20,c:['#ff0','#0ff','#f0f','#fff'][i%4]});
+for(let i=0;i<14;i++)peds.push({x:Math.random()*680+20,y:Math.random()*440+20});
+function beep(f){try{let a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12)}catch(e){}}
+function save(){localStorage.setItem('citylife',JSON.stringify(S))}
+function dist(a,b,c,d){return Math.hypot(a-c,b-d)}
+function key(k){keys[k]=true;handle(k);setTimeout(()=>keys[k]=false,120)}
+addEventListener('keydown',e=>{keys[e.key]=true;handle(e.key);if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key]=false);
+function handle(k){k=k.toLowerCase();
+ if(k==='e'){if(!S.inCar&&dist(S.px,S.py,car.x,car.y)<45){S.inCar=true;beep(220)}else if(S.inCar){S.inCar=false;S.px=car.x+25;S.py=car.y}}
+ if(k==='f'&&S.cash>=10){S.cash-=10;S.hunger=Math.min(100,S.hunger+35);beep(660)}
+ if(k==='h'&&dist(S.px,S.py,650,60)<70&&S.cash>=50){S.cash-=50;S.health=100}
+ if(k==='j'&&!S.job){S.job={x:80+Math.random()*560,y:80+Math.random()*320,pay:60+Math.floor(Math.random()*80)};beep(880)}
+ if(k==='r'){S.energy=100;S.day++;S.time=8;S.hunger=Math.max(10,S.hunger-20)}
+ if(k===' '){beep(S.inCar?180:120);if(!S.inCar){peds.forEach(p=>{if(dist(S.px,S.py,p.x,p.y)<30){S.wanted=Math.min(5,S.wanted+1);S.cash+=5}})}}
+ save()}
+function tick(){
+ let sp=S.inCar?4.2:2.2;
+ if(keys.ArrowLeft||keys.a||keys.A)S.px-=sp;
+ if(keys.ArrowRight||keys.d||keys.D)S.px+=sp;
+ if(keys.ArrowUp||keys.w||keys.W)S.py-=sp;
+ if(keys.ArrowDown||keys.s||keys.S)S.py+=sp;
+ S.px=Math.max(10,Math.min(710,S.px));S.py=Math.max(10,Math.min(470,S.py));
+ if(S.inCar){car.x=S.px;car.y=S.py;
+   peds.forEach(p=>{if(dist(S.px,S.py,p.x,p.y)<22&&!p.hit){p.hit=1;S.wanted=Math.min(5,S.wanted+1);setTimeout(()=>p.hit=0,3000)}});}
+ S.time+=0.002;if(S.time>=24){S.time=0;S.day++}
+ S.hunger=Math.max(0,S.hunger-0.008);S.energy=Math.max(0,S.energy-0.006);
+ if(S.hunger<=0||S.energy<=0)S.health=Math.max(0,S.health-0.03);
+ if(S.health<=0){S.cash=Math.max(0,S.cash-100);S.health=60;S.wanted=0;S.px=100;S.py=100;S.inCar=false;alert('You woke up at the hospital. -$100')}
+ if(S.job&&dist(S.px,S.py,S.job.x,S.job.y)<30){S.cash+=S.job.pay;S.xp+=20;if(S.xp>=100){S.level++;S.xp=0}alert('Delivery done! +$'+S.job.pay);S.job=null;beep(990)}
+ bots.forEach(b=>{b.x+=(Math.random()-.5)*2;b.y+=(Math.random()-.5)*2;b.x=Math.max(15,Math.min(705,b.x));b.y=Math.max(15,Math.min(465,b.y))});
+ peds.forEach(p=>{p.x+=(Math.random()-.5)*1.2;p.y+=(Math.random()-.5)*1.2});
+ cops=[];for(let i=0;i<S.wanted;i++){let c={x:S.px+Math.sin(Date.now()/700+i)*70,y:S.py+Math.cos(Date.now()/700+i)*70};cops.push(c);
+   if(dist(S.px,S.py,c.x,c.y)<18&&Math.random()<0.01){S.cash=Math.max(0,S.cash-50*S.wanted);S.wanted=0;alert('Busted! Fine paid.')}}
+ draw();save();requestAnimationFrame(tick)}
+function rect(a,b,w,h,col){x.fillStyle=col;x.fillRect(a,b,w,h)}
+function draw(){
+ let night=S.time<6||S.time>19;
+ rect(0,0,720,480,night?'#17301f':'#3d9950');
+ rect(0,210,720,60,'#444');rect(330,0,60,480,'#444');
+ x.strokeStyle='#fff';x.setLineDash([18,14]);x.beginPath();x.moveTo(0,240);x.lineTo(720,240);x.moveTo(360,0);x.lineTo(360,480);x.stroke();x.setLineDash([]);
+ [[40,40],[120,40],[440,40],[560,40],[40,320],[140,340],[450,330],[580,320]].forEach((b,i)=>rect(b[0],b[1],70,55,['#8d6e63','#607d8b','#795548','#546e7a'][i%4]));
+ rect(625,35,50,50,'#fff');x.fillStyle='red';x.font='bold 36px sans-serif';x.fillText('+',638,72);
+ x.fillStyle='#000';x.font='14px sans-serif';x.fillText('SHOP',55,70);x.fillText('BANK',455,70);x.fillText('HOME',55,350);
+ if(S.job){x.fillStyle='yellow';x.beginPath();x.arc(S.job.x,S.job.y,14,0,7);x.fill();x.fillStyle='#000';x.fillText('$',S.job.x-4,S.job.y+5)}
+ bots.forEach(b=>{x.fillStyle=b.c;x.beginPath();x.arc(b.x,b.y,8,0,7);x.fill();x.fillStyle='#fff';x.font='11px sans-serif';x.fillText(b.n,b.x-12,b.y-12)});
+ peds.forEach(p=>{x.fillStyle='#ffcc99';x.beginPath();x.arc(p.x,p.y,6,0,7);x.fill()});
+ cops.forEach(c=>{rect(c.x-13,c.y-8,26,16,'#123a8f');x.fillStyle='red';x.fillRect(c.x-3,c.y-12,6,5)});
+ rect(car.x-18,car.y-10,36,20,'#c62828');rect(car.x-9,car.y-7,18,14,'#90caf9');
+ if(!S.inCar){x.fillStyle='#2196f3';x.beginPath();x.arc(S.px,S.py,10,0,7);x.fill();x.fillStyle='#fff';x.fillText('YOU',S.px-12,S.py-14)}
+ let stars='★'.repeat(S.wanted)+'☆'.repeat(5-S.wanted);
+ hud.textContent=`Day ${S.day} ${String(Math.floor(S.time)).padStart(2,'0')}:00 | Cash $${S.cash} | Health ${Math.round(S.health)} | Hunger ${Math.round(S.hunger)} | Energy ${Math.round(S.energy)} | Wanted ${stars} | Level ${S.level} XP ${S.xp} | ${S.inCar?'Driving':'On foot'}${S.job?' | Delivery to yellow $ marker, pay $'+S.job.pay:''} | Online players (simulated): ${bots.map(b=>b.n).join(', ')}`;
+}
+tick();
+</script></body></html>

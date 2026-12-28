@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beat Keeper - tap in time and hear how close you are</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0d1219; color:#e9eff7; font:18px/1.55 system-ui, sans-serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; margin:.2em 0 .4em; }
+  h2 { font-size:1.05em; margin:.6em 0 .3em; }
+  .panel { border:1px solid #2d3846; border-radius:10px; padding:12px 14px; margin:12px 0; background:#131b24; }
+  button { font:inherit; padding:9px 13px; border-radius:8px; border:1px solid #3c4859; background:#1c2632; color:#e9eff7; cursor:pointer; margin:0 6px 6px 0; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1c2632; border:1px solid #3c4859; border-radius:4px; padding:1px 6px; font-size:.9em; }
+  .muted { color:#9db0c4; }
+  #bpm, #last { font-weight:700; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<h1>Beat Keeper</h1>
+<p class="muted">A click keeps time. Tap along with Space or Enter and it tells you how many milliseconds early or late you were, then averages the last eight taps.</p>
+
+<div class="panel">
+  <p>Tempo: <span id="bpm">90</span> beats a minute</p>
+  <p id="last">Nothing tapped yet.</p>
+  <p id="status">Press Space to start the click, then tap along with Space.</p>
+  <p><button id="start">Start the click</button> <button id="stop">Stop</button> <button id="speech">Speech: on</button></p>
+</div>
+
+<div class="panel">
+  <h2>Keys</h2>
+  <ul>
+    <li><kbd>Space</kbd> starts the click, then taps. <kbd>Enter</kbd> also taps.</li>
+    <li><kbd>Up</kbd> / <kbd>Down</kbd> change the tempo by five</li>
+    <li><kbd>X</kbd> stops, <kbd>H</kbd> instructions, <kbd>V</kbd> speech on or off</li>
+  </ul>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var bpm = 90, running = false, timer = null, nextBeat = 0, taps = [], speechOn = true, voices = [];
+  var statusEl = document.getElementById('status');
+  var lastEl = document.getElementById('last');
+  var bpmEl = document.getElementById('bpm');
+  var live = document.getElementById('live');
+
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    statusEl.textContent = text;
+    live.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.15;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+    return ac;
+  }
+
+  function click(freq, vol) {
+    var a = ctx(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = 'square'; o.frequency.value = freq || 1000;
+    o.connect(g); g.connect(a.destination);
+    var t = a.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol || 0.12, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    o.start(t); o.stop(t + 0.06);
+  }
+
+  var beatIndex = 0, anchorTime = 0;
+  function startClick() {
+    if (running) return;
+    running = true; beatIndex = 0; taps = [];
+    var period = 60000 / bpm;
+    nextBeat = performance.now() + 300;
+    speak('Click started at ' + bpm + ' beats a minute. Tap with Space.', true);
+    timer = setInterval(function () {
+      var now = performance.now();
+      while (now >= nextBeat) {
+        if (beatIndex === 0) anchorTime = nextBeat;
+        click(beatIndex % 4 === 0 ? 1400 : 1000, beatIndex % 4 === 0 ? 0.16 : 0.1);
+        beatIndex++;
+        nextBeat += period;
+      }
+    }, 20);
+  }
+
+  function stopClick() {
+    running = false;
+    clearInterval(timer);
+    timer = null;
+    speak('Stopped.', true);
+  }
+
+  function tap() {
+    if (!running) { startClick(); return; }
+    var period = 60000 / bpm;
+    var latency = 0;
+    var a = ctx();
+    if (a && a.baseLatency) latency = a.baseLatency * 1000;
+    var now = performance.now() - latency - anchorTime;
+    var phase = ((now % period) + period) % period;
+    var signed = phase > period / 2 ? phase - period : phase;
+    var ms = Math.round(signed);
+    taps.push(ms);
+    if (taps.length > 8) taps.shift();
+    var absAvg = Math.round(taps.reduce(function (a, b) { return a + Math.abs(b); }, 0) / taps.length);
+    var verdict = Math.abs(ms) <= 30 ? 'right on it' : (Math.abs(ms) <= 80 ? (ms < 0 ? 'a little early' : 'a little late') : (ms < 0 ? 'early' : 'late'));
+    lastEl.textContent = (ms > 0 ? '+' : '') + ms + ' ms, ' + verdict + '. Average of last ' + taps.length + ' taps: ' + absAvg + ' ms off.';
+    speak((ms > 0 ? 'Late by ' + ms : (ms < 0 ? 'Early by ' + Math.abs(ms) : 'On the beat')) + ' milliseconds. ' + verdict + '.', false);
+  }
+
+  function setBpm(v) {
+    bpm = Math.max(40, Math.min(200, v));
+    bpmEl.textContent = bpm;
+    speak('Tempo ' + bpm + ' beats a minute.', true);
+  }
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on.', true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (k === ' ') { e.preventDefault(); tap(); return; }
+    if (k === 'Enter') { e.preventDefault(); tap(); return; }
+    if (k === 'ArrowUp') { e.preventDefault(); setBpm(bpm + 5); return; }
+    if (k === 'ArrowDown') { e.preventDefault(); setBpm(bpm - 5); return; }
+    if (k === 'x' || k === 'X') { e.preventDefault(); stopClick(); return; }
+    if (k === 'h' || k === 'H') { e.preventDefault(); speak('Space starts the click and then taps. Enter also taps. Up and down change the tempo by five. X stops. V turns speech on or off.', true); return; }
+    if (k === 'v' || k === 'V') { e.preventDefault(); toggleSpeech(); return; }
+  });
+
+  document.getElementById('start').addEventListener('click', startClick);
+  document.getElementById('stop').addEventListener('click', stopClick);
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('start').focus();
+  bpmEl.textContent = bpm;
+})();
+</script>
+</body>
+</html>

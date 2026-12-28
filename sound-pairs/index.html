@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sound Pairs - a memory game you play by ear</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0e1319; color:#e9eff7; font:18px/1.55 system-ui, sans-serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; margin:.2em 0 .4em; }
+  h2 { font-size:1.05em; margin:.6em 0 .3em; }
+  .panel { border:1px solid #2e3947; border-radius:10px; padding:12px 14px; margin:12px 0; background:#141c26; }
+  button { font:inherit; padding:9px 13px; border-radius:8px; border:1px solid #3d4a5a; background:#1d2733; color:#e9eff7; cursor:pointer; margin:0 6px 6px 0; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1d2733; border:1px solid #3d4a5a; border-radius:4px; padding:1px 6px; font-size:.9em; }
+  .muted { color:#9db0c4; }
+  #pairs { font-weight:700; }
+  #grid { font-family:ui-monospace, monospace; white-space:pre; font-size:1.1em; line-height:1.5; }
+</style>
+</head>
+<body>
+<h1>Sound Pairs</h1>
+<p class="muted">Eight cards, four pairs of tones. Turn two cards over and listen: if the tones match, the pair is yours. Cards are numbered left to right, top row 1 to 4, bottom row 5 to 8.</p>
+
+<div class="panel">
+  <p id="grid" aria-hidden="true">1  2  3  4
+5  6  7  8</p>
+  <p id="pairs">No pairs found yet.</p>
+  <p id="status">Press 1 to 8 to turn a card over.</p>
+  <p><button id="new">New game</button> <button id="read">Read the board</button> <button id="speech">Speech: on</button></p>
+</div>
+
+<div class="panel">
+  <h2>Keys</h2>
+  <ul>
+    <li><kbd>1</kbd> to <kbd>8</kbd> turn that card over</li>
+    <li><kbd>B</kbd> read the board, <kbd>N</kbd> new game, <kbd>H</kbd> instructions</li>
+    <li><kbd>V</kbd> speech on or off</li>
+  </ul>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // four clearly different timbres, each a pair
+  var VOICES = [
+    { f: 262, type: 'sine',     name: 'low hum' },
+    { f: 392, type: 'triangle', name: 'middle bell' },
+    { f: 523, type: 'square',   name: 'bright buzz' },
+    { f: 784, type: 'sine',     name: 'high whistle' }
+  ];
+
+  var cards = [];       // { voice: 0-3, up: bool, matched: bool }
+  var up = [];          // indices currently turned
+  var moves = 0, found = 0, locked = false, speechOn = true, voices = [];
+  var gridEl = document.getElementById('grid');
+  var pairsEl = document.getElementById('pairs');
+  var statusEl = document.getElementById('status');
+  var live = document.getElementById('live');
+
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    statusEl.textContent = text;
+    live.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.1;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+    return ac;
+  }
+
+  function tone(voiceIndex, when, dur) {
+    var a = ctx(); if (!a) return;
+    var v = VOICES[voiceIndex];
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = v.type; o.frequency.value = v.f;
+    o.connect(g); g.connect(a.destination);
+    var t = a.currentTime + (when || 0), d = dur || 0.45;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.2, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.start(t); o.stop(t + d + 0.02);
+  }
+
+  function draw() {
+    var rows = [];
+    for (var r = 0; r < 2; r++) {
+      var cells = [];
+      for (var c = 0; c < 4; c++) {
+        var i = r * 4 + c;
+        cells.push(cards[i] && cards[i].matched ? '#' : String(i + 1));
+      }
+      rows.push(cells.join('  '));
+    }
+    gridEl.textContent = rows.join('\n');
+  }
+
+  function newGame() {
+    var deck = [0, 0, 1, 1, 2, 2, 3, 3];
+    for (var i = deck.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+    }
+    cards = deck.map(function (v) { return { voice: v, matched: false }; });
+    up = []; moves = 0; found = 0; locked = false;
+    pairsEl.textContent = 'No pairs found yet.';
+    draw();
+    speak('New game. Eight cards, four pairs. Press a number, 1 to 8.', true);
+  }
+
+  function flip(n) {
+    if (locked) return;
+    var i = n - 1;
+    if (cards[i].matched) { speak('Card ' + n + ' is already matched.', true); return; }
+    if (up.indexOf(i) !== -1) { speak('Card ' + n + ' is already turned over.', true); return; }
+    tone(cards[i].voice);
+    up.push(i);
+    if (up.length === 1) { speak('Card ' + n + ', ' + VOICES[cards[i].voice].name + '. One more.', false); return; }
+
+    moves++;
+    var a = up[0], b = up[1];
+    var same = cards[a].voice === cards[b].voice;
+    locked = true;
+    if (same) {
+      cards[a].matched = true; cards[b].matched = true;
+      found++;
+      up = []; locked = false;
+      draw();
+      pairsEl.textContent = found + ' of 4 pairs found.';
+      setTimeout(function () { tone(cards[a].voice, 0, 0.25); tone(cards[a].voice, 0.2, 0.35); }, 350);
+      speak('Match. ' + found + ' of 4 pairs. ' + (found === 4 ? 'You have them all, in ' + moves + ' tries. Press N for another game.' : ''), true);
+      return;
+    }
+    setTimeout(function () { tone(cards[b].voice); }, 400);
+    speak('Card ' + (a + 1) + ' and card ' + (b + 1) + ' do not match. ' + moves + ' tries.', true);
+    setTimeout(function () {
+      up = []; locked = false;
+    }, 1400);
+  }
+
+  function readBoard() {
+    var bits = [];
+    for (var i = 0; i < 8; i++) {
+      bits.push((i + 1) + (cards[i].matched ? ' matched' : ' unknown'));
+    }
+    speak(bits.join(', ') + '. ' + found + ' of 4 pairs found.', true);
+  }
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on.', true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (/^[1-8]$/.test(k)) { e.preventDefault(); flip(parseInt(k, 10)); return; }
+    if (k === 'b' || k === 'B') { e.preventDefault(); readBoard(); return; }
+    if (k === 'n' || k === 'N') { e.preventDefault(); newGame(); return; }
+    if (k === 'h' || k === 'H') { e.preventDefault(); speak('Eight cards in two rows. Top row is one to four, bottom row is five to eight. Press a number to turn a card over and hear its tone. Turn two cards; if the tones match they stay matched. B reads which cards are matched. N starts again. V turns speech on or off.', true); return; }
+    if (k === 'v' || k === 'V') { e.preventDefault(); toggleSpeech(); return; }
+  });
+
+  document.getElementById('new').addEventListener('click', newGame);
+  document.getElementById('read').addEventListener('click', readBoard);
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('new').focus();
+  newGame();
+})();
+</script>
+</body>
+</html>

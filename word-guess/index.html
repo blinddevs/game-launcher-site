@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Word Guess by Ear - hangman you play with the keyboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0d1219; color:#e9eff7; font:18px/1.55 system-ui, sans-serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; margin:.2em 0 .4em; }
+  h2 { font-size:1.05em; margin:.6em 0 .3em; }
+  .panel { border:1px solid #2d3846; border-radius:10px; padding:12px 14px; margin:12px 0; background:#131b24; }
+  button { font:inherit; padding:9px 13px; border-radius:8px; border:1px solid #3c4859; background:#1c2632; color:#e9eff7; cursor:pointer; margin:0 6px 6px 0; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1c2632; border:1px solid #3c4859; border-radius:4px; padding:1px 6px; font-size:.9em; }
+  .muted { color:#9db0c4; }
+  #word { font-family:ui-monospace, monospace; font-size:1.4em; letter-spacing:.18em; }
+  #tries { font-weight:700; }
+</style>
+</head>
+<body>
+<h1>Word Guess</h1>
+<p class="muted">Guess the word one letter at a time. Six wrong letters and the word is lost. Every guess is spoken.</p>
+
+<div class="panel">
+  <p id="word" aria-hidden="true">_ _ _ _ _</p>
+  <p id="tries">Six wrong guesses left.</p>
+  <p id="status">Press any letter to begin.</p>
+  <p><button id="new">New word</button> <button id="read">Read the board</button> <button id="speech">Speech: on</button></p>
+</div>
+
+<div class="panel">
+  <h2>Keys</h2>
+  <ul>
+    <li>Any letter <kbd>A</kbd> to <kbd>Z</kbd> guesses that letter, every letter is available to guess</li>
+    <li><kbd>Enter</kbd> reads the board and the letters you have used</li>
+    <li><kbd>Escape</kbd> new word, <kbd>?</kbd> instructions, <kbd>0</kbd> speech on or off</li>
+  </ul>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var WORDS = ['anchor','basket','candle','dagger','engine','fabric','garden','hammer','island','jacket',
+               'kettle','lantern','meadow','needle','orchard','pepper','quiver','ribbon','saddle','tunnel',
+               'umbrella','valley','window','yellow','zephyr','blanket','compass','dolphin','ember','fountain',
+               'glacier','harbour','igloo','jigsaw','kitten','ladder','magnet','nectar','otter','puzzle'];
+  var word = '', guessed = [], wrong = 0, over = false, speechOn = true, voices = [];
+  var wordEl = document.getElementById('word');
+  var triesEl = document.getElementById('tries');
+  var statusEl = document.getElementById('status');
+  var live = document.getElementById('live');
+
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    statusEl.textContent = text;
+    live.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.1;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+    return ac;
+  }
+  function beep(f, d, v, type) {
+    var a = ctx(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    o.connect(g); g.connect(a.destination);
+    var t = a.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v || 0.18, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.start(t); o.stop(t + d + 0.02);
+  }
+
+  function pattern() {
+    return word.split('').map(function (c) { return guessed.indexOf(c) !== -1 ? c : '_'; });
+  }
+
+  function draw() {
+    wordEl.textContent = pattern().join(' ');
+    var left = 6 - wrong;
+    triesEl.textContent = left === 1 ? 'One wrong guess left.' : left + ' wrong guesses left.';
+  }
+
+  function solved() {
+    return word.split('').every(function (c) { return guessed.indexOf(c) !== -1; });
+  }
+
+  function newGame() {
+    word = WORDS[Math.floor(Math.random() * WORDS.length)];
+    guessed = []; wrong = 0; over = false;
+    draw();
+    beep(523, 0.1, 0.16);
+    speak('New word, ' + word.length + ' letters. Press a letter.', true);
+  }
+
+  function guess(letter) {
+    if (!word) { newGame(); return; }
+    if (over) { speak('The word is finished. Press Escape for a new one.', true); return; }
+    if (guessed.indexOf(letter) !== -1) { beep(200, 0.1, 0.14, 'square'); speak('You already tried ' + letter + '.', true); return; }
+    guessed.push(letter);
+    var hits = word.split('').filter(function (c) { return c === letter; }).length;
+    if (hits) {
+      beep(700, 0.12, 0.18);
+      draw();
+      var p = pattern();
+      speak(letter + ' is in the word, ' + hits + (hits === 1 ? ' time. ' : ' times. ') + p.join(', ') + '.', true);
+      if (solved()) {
+        over = true;
+        [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, 0.16, 0.2); }, i * 110); });
+        speak('You have it: ' + word + '. Press Escape for another word.', true);
+      }
+      return;
+    }
+    wrong++;
+    beep(150, 0.2, 0.2, 'square');
+    draw();
+    if (wrong >= 6) {
+      over = true;
+      speak('No ' + letter + '. That is six wrong. The word was ' + word + '. Press Escape for another word.', true);
+      return;
+    }
+    speak('No ' + letter + '. ' + (6 - wrong) + ' wrong guesses left.', true);
+  }
+
+  function readBoard() {
+    if (!word) { speak('No word yet. Press a letter, or Escape for a new one.', true); return; }
+    var p = pattern().map(function (c) { return c === '_' ? 'blank' : c; });
+    speak(p.join(', ') + '. Tried: ' + (guessed.length ? guessed.join(', ') : 'nothing yet') + '. ' + (6 - wrong) + ' wrong guesses left.', true);
+  }
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on.', true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (/^[a-zA-Z]$/.test(k)) { e.preventDefault(); guess(k.toLowerCase()); return; }
+    if (k === 'Enter') { e.preventDefault(); readBoard(); return; }
+    if (k === 'Escape') { e.preventDefault(); newGame(); return; }
+    if (k === '0') { e.preventDefault(); toggleSpeech(); return; }
+    if (k === '?') { e.preventDefault(); speak('Guess the word one letter at a time, every letter of the alphabet is a guess. Six wrong letters loses it. Enter reads the board. Escape gives a new word. Zero turns speech on or off.', true); return; }
+  });
+
+  document.getElementById('new').addEventListener('click', newGame);
+  document.getElementById('read').addEventListener('click', readBoard);
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('new').focus();
+  newGame();
+})();
+</script>
+</body>
+</html>

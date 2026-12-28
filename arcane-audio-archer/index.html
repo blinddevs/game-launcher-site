@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<title>Arcane Audio Archer</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="description" content="An accessible retro audio archery game." />
+	<style>
+:root {
+	--bg: #050609;
+	--bg-shell: #070a10;
+	--metal: #181c25;
+	--metal-edge: #2e3645;
+	--metal-inner: #141821;
+	--parchment: #f3e4c6;
+	--parchment-shadow: #d4b98a;
+	--accent: #e2b714;
+	--accent-soft: #f6e3b6;
+	--danger: #f97373;
+	--success: #4ade80;
+	--text-light: #f9faf5;
+	--text-dark: #111827;
+	--muted: #9ca3af;
+	--focus: #38bdf8;
+	--font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font-family: var(--font-main);
+	min-height: 100vh;
+	background:
+		radial-gradient(circle at top, #141824 0, #050609 55%, #010208 100%);
+	color: var(--text-light);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1rem;
+}
+
+.game-shell {
+	max-width: 900px;
+	width: 100%;
+	background:
+		radial-gradient(circle at top left, rgba(180, 180, 200, 0.18), transparent 60%),
+		radial-gradient(circle at bottom right, rgba(0, 0, 0, 0.55), transparent 60%),
+		linear-gradient(135deg, #1c222f 0, #05070c 45%, #05070c 55%, #1c222f 100%);
+	border-radius: 1rem;
+	border: 1px solid var(--metal-edge);
+	padding: 1.25rem;
+	box-shadow:
+		0 28px 70px rgba(0, 0, 0, 0.9),
+		0 0 0 1px rgba(0, 0, 0, 0.9);
+}
+
+.game-main {
+	background:
+		radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.22), transparent 55%),
+		radial-gradient(circle at 100% 100%, rgba(0, 0, 0, 0.18), transparent 60%),
+		repeating-linear-gradient(
+			0deg,
+			rgba(139, 115, 85, 0.08) 0,
+			rgba(139, 115, 85, 0.08) 1px,
+			transparent 1px,
+			transparent 4px
+		),
+		repeating-linear-gradient(
+			90deg,
+			rgba(139, 115, 85, 0.06) 0,
+			rgba(139, 115, 85, 0.06) 2px,
+			transparent 2px,
+			transparent 6px
+		),
+		linear-gradient(145deg, var(--parchment) 0, #efddbb 50%, #e2c89f 100%);
+	border-radius: 0.9rem;
+	border: 1px solid rgba(0, 0, 0, 0.4);
+	padding: 1rem;
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+		0 14px 36px rgba(0, 0, 0, 0.68);
+	color: var(--text-dark);
+}
+
+h1 {
+	margin: 0;
+	font-size: 1.8rem;
+	letter-spacing: 0.06em;
+	color: #1f2933;
+	text-shadow:
+		0 1px 0 #fdf7e6,
+		0 0 18px rgba(0, 0, 0, 0.3);
+}
+
+h2 {
+	margin: 0;
+	margin-top: 1rem;
+	font-size: 1.3rem;
+	color: #1b2534;
+}
+
+.muted {
+	color: var(--muted);
+}
+
+.small {
+	font-size: 0.9rem;
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	border: 0;
+	white-space: nowrap;
+}
+
+.panel-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 0.75rem;
+}
+
+.panel {
+	border-radius: 0.75rem;
+	border: 1px solid rgba(0, 0, 0, 0.35);
+	background: linear-gradient(145deg, rgba(255, 255, 255, 0.55), rgba(210, 190, 150, 0.85));
+	padding: 0.8rem;
+}
+
+.hud-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.4rem;
+}
+
+.hud-pill {
+	padding: 0.3rem 0.7rem;
+	border-radius: 999px;
+	background:
+		radial-gradient(circle at 0 0, rgba(250, 237, 205, 0.45), transparent 65%),
+		linear-gradient(135deg, #2f3847 0, #151821 40%, #020406 100%);
+	border: 1px solid #111827;
+	color: var(--text-light);
+	font-size: 0.86rem;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.18),
+		0 3px 6px rgba(0, 0, 0, 0.7);
+}
+
+.hud-pill .label {
+	color: #e5e7eb;
+	font-size: 0.7rem;
+	margin-right: 0.35rem;
+	letter-spacing: 0.05em;
+}
+
+.state-display {
+	margin-top: 0.75rem;
+	font-size: 1rem;
+	font-weight: 600;
+	color: #1e293b;
+}
+
+#instructions-section {
+	margin-top: 0.75rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+
+#instructions-section ul {
+	margin: 0.4rem 0 0;
+	padding-left: 1.2rem;
+}
+
+#highscore-section {
+	margin-top: 0.75rem;
+}
+
+#highscore-section h2 {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+#instructions-section details {
+	background: #f7f0e1;
+	border: 2px solid #4a3c2c;
+	border-radius: 8px;
+	padding: 0.75rem 1rem;
+	margin-bottom: 1.25rem;
+	box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.15);
+}
+
+#instructions-section details > summary {
+	cursor: pointer;
+	font-weight: 600;
+	font-size: 1rem;
+	color: #2a1f14;
+	list-style: none;
+}
+
+#instructions-section details > summary::-webkit-details-marker {
+	display: none;
+}
+
+#instructions-section details[open] {
+	padding-bottom: 1rem;
+	background: #f4ead3;
+	border-color: #3b2d1f;
+}
+
+.setting-row {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	margin-top: 1rem;
+	padding: 0.75rem 0.5rem;
+	border-top: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.setting-row input[type="checkbox"] {
+	margin: 0;
+	width: 1.1rem;
+	height: 1.1rem;
+	accent-color: var(--accent);
+}
+
+.setting-row label {
+	font-weight: 600;
+	color: #2a1f14;
+}
+
+.setting-row p {
+	margin: 0;
+	padding-left: 1.7rem;
+	font-size: 0.85rem;
+	color: #5c4e38;
+	line-height: 1.3;
+	max-width: 40rem;
+}
+
+@media (max-width: 600px) {
+	.setting-row p {
+		padding-left: 1.4rem;
+	}
+	#instructions-section details {
+		padding: 0.65rem 0.8rem;
+	}
+}
+
+.highscore-list {
+	margin: 0.4rem 0 0;
+	padding-left: 1.3rem;
+	color: #111827;
+}
+
+.highscore-list li {
+	margin-bottom: 0.1rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.button-row {
+	margin-top: 1rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+
+button {
+	font-family: inherit;
+	font-size: 1rem;
+	border-radius: 999px;
+	border: 1px solid #111827;
+	background:
+		radial-gradient(circle at 10% 0, #facc15 0, #e2b714 35%, #9a3412 80%),
+		linear-gradient(145deg, #2a3240 0, #111827 60%, #020308 100%);
+	color: #111827;
+	padding: 0.65rem 1.3rem;
+	cursor: pointer;
+	transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease;
+	box-shadow:
+		0 4px 0 rgba(15, 23, 42, 0.95),
+		0 10px 20px rgba(0, 0, 0, 0.8);
+}
+
+button:hover {
+	transform: translateY(-1px);
+	filter: brightness(1.03);
+}
+
+button:active {
+	transform: translateY(1px) scale(0.98);
+	box-shadow:
+		0 1px 0 rgba(15, 23, 42, 0.95),
+		0 4px 10px rgba(0, 0, 0, 0.75);
+}
+
+button[disabled] {
+	opacity: 0.45;
+	pointer-events: none;
+	box-shadow: none;
+}
+
+button:focus-visible,
+input:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 3px;
+}
+
+#highscore-dialog {
+	border-radius: 0.9rem;
+	border: 1px solid #111827;
+	padding: 1rem;
+	max-width: 420px;
+	width: 90vw;
+	background:
+		radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.25), transparent 55%),
+		radial-gradient(circle at 100% 100%, rgba(0, 0, 0, 0.2), transparent 60%),
+		linear-gradient(145deg, var(--parchment) 0, #f0dfbf 50%, #dec39a 100%);
+	color: var(--text-dark);
+	box-shadow:
+		0 24px 60px rgba(0, 0, 0, 0.9),
+		0 0 0 1px rgba(0, 0, 0, 0.8);
+}
+
+#highscore-dialog::backdrop {
+	background: radial-gradient(circle at top, rgba(15, 23, 42, 0.9), rgba(0, 0, 0, 0.97));
+}
+
+#highscore-form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+#highscore-form p {
+	margin: 0.25rem 0 0;
+}
+
+#highscore-form label {
+	display: block;
+}
+
+#hs-initials {
+	margin-top: 0.25rem;
+	width: 5rem;
+	font-size: 1rem;
+	padding: 0.35rem 0.4rem;
+	border-radius: 0.4rem;
+	border: 1px solid #9ca3af;
+	background-color: rgba(255, 255, 255, 0.9);
+	color: #111827;
+}
+
+.visual-strip {
+	margin-top: 0.8rem;
+	height: 1.8rem;
+	background:
+		linear-gradient(180deg, #4b5563 0, #111827 50%, #020617 100%),
+		repeating-linear-gradient(
+			90deg,
+			rgba(15, 23, 42, 0.7) 0,
+			rgba(15, 23, 42, 0.7) 1px,
+			transparent 1px,
+			transparent 7px
+		);
+	border-radius: 0.5rem;
+	position: relative;
+	border: 1px solid #1f2937;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.15),
+		0 4px 10px rgba(0, 0, 0, 0.7);
+}
+
+.visual-strip-inner {
+	position: absolute;
+	inset: 0;
+	background-image:
+		repeating-linear-gradient(
+			90deg,
+			rgba(15, 23, 42, 0.8) 0,
+			rgba(15, 23, 42, 0.8) 1px,
+			transparent 1px,
+			transparent 7px
+		);
+}
+
+.visual-token {
+	position: absolute;
+	top: 0.15rem;
+	bottom: 0.15rem;
+	width: 6px;
+	border-radius: 999px;
+}
+
+.visual-token.player {
+	left: 2%;
+	background:
+		linear-gradient(180deg, #facc15 0, #e2b714 60%, #9a3412 100%);
+	box-shadow:
+		0 0 4px rgba(250, 204, 21, 0.75),
+		0 0 0 1px rgba(0, 0, 0, 0.85);
+}
+
+.visual-token.target {
+	right: 4%;
+	background:
+		linear-gradient(180deg, #fed7aa 0, #f97316 55%, #7c2d12 100%);
+	box-shadow:
+		0 0 4px rgba(248, 113, 113, 0.75),
+		0 0 0 1px rgba(0, 0, 0, 0.85);
+}
+
+.visual-token.shot {
+	left: 0%;
+	background:
+		linear-gradient(180deg, #bbf7d0 0, #22c55e 55%, #14532d 100%);
+	opacity: 0;
+	box-shadow:
+		0 0 4px rgba(34, 197, 94, 0.8),
+		0 0 0 1px rgba(0, 0, 0, 0.85);
+}
+
+@media (max-width: 768px) {
+	body {
+		padding: 0.5rem;
+	}
+
+	.game-shell {
+		padding: 0.75rem;
+	}
+
+	.game-main {
+		padding: 0.8rem;
+	}
+
+	.panel-header {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.hud-row {
+		flex-direction: row;
+		justify-content: flex-start;
+	}
+
+	.button-row {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	button {
+		width: 100%;
+		text-align: center;
+	}
+
+	.visual-strip {
+		height: 1.6rem;
+	}
+}
+
+@media (max-width: 480px) {
+	body {
+		align-items: stretch;
+	}
+
+	.game-shell {
+		max-width: 100%;
+		border-radius: 0.75rem;
+	}
+
+	.game-main {
+		border-radius: 0.75rem;
+	}
+
+	.hud-row {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.state-display {
+		font-size: 0.98rem;
+	}
+
+	#instructions-section ul {
+		font-size: 0.92rem;
+	}
+
+	.highscore-list {
+		font-size: 0.92rem;
+	}
+}
+
+.footer-panel {
+	margin-top: 1.5rem;
+	padding: 1rem;
+	border-radius: 0.75rem;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	background: rgba(255, 255, 255, 0.05);
+	text-align: center;
+}
+
+.footer-links {
+	list-style: none;
+	padding: 0;
+	margin: 0 0 0.5rem 0;
+	display: flex;
+	flex-direction: row;
+	justify-content: center;
+	gap: 1.5rem;
+}
+
+.footer-links a {
+	color: var(--accent-soft);
+	text-decoration: none;
+	font-size: 0.95rem;
+}
+
+.footer-links a:hover,
+.footer-links a:focus {
+	color: var(--accent);
+	text-decoration: underline;
+}
+
+.footer-copy {
+	margin: 0.3rem 0 0 0;
+}
+
+</style>
+</head>
+
+<body>
+	<div class="game-shell">
+		<main class="panel game-main" id="game-panel">
+
+			<div class="panel-header">
+				<h1>Arcane Audio Archer</h1>
+				<p>By Marco Salsiccia.</p>
+				<p class="small muted">Welcome, squire! Try your hand at archery using only your ears! Have thee feedback? <a href="mailto:marco@marconius.com" id="email">Send a raven!</a></p>
+			</div>
+
+			<section id="hud-section" class="hud-row" aria-label="Game status" inert>
+				<div class="hud-pill">
+					<div role="text"><span class="label">Round</span><span id="round-value">1</span></div>
+				</div>
+				<div class="hud-pill">
+					<div role="text"><span class="label">Score</span><span id="score-value">0</span></div>
+				</div>
+				<div class="hud-pill">
+					<div role="text"><span class="label">Arrows</span><span id="arrows-value">5</span></div>
+				</div>
+			</section>
+
+			<p class="state-display" id="state-text">Ready. Press Space or the Start Game button.</p>
+
+			<section id="instructions-section">
+			<details id="instruction-details">
+				<summary>How to Play</summary>
+				<ul class="small">
+					<li>Use headphones. Your archer is on the left and the target is on the right.</li>
+					<li>The target will be pulled up on a chain to a random vertical and horizontal position in each round. A ping will sound identifying where the target is, and will ping softly throughout the round.</li>
+					<li>You have 5 arrows per round. The game ends when you run out of arrows.</li>
+					<li>You'll hear a rising set of beeps on your left to set your angle. You'll hear a growing and shrinking noise going from left to middle for your power. Set the angle and power of your shot with the Set Aim button, space bar, or Enter key. Once you set your angle, you'll immediately start setting your power.</li>
+					<li>You'll hear a little blip during angle and power sounds showing your previous values.</li>
+<li>After setting your power, your arrow will be loosed! You'll hear if the arrow was too high, too low, or nail the target.</li>
+					<li>You get 100 points for each hit, plus 100 for each arrow left in your quiver.</li>
+				</ul>
+				</details>
+<details id="settings-details">
+	<summary><strong>Game Settings</strong></summary>
+
+	<div class="setting-row">
+		<input aria-describedby="blipInfo" type="checkbox" id="toggle-blips" checked>
+		<label for="toggle-blips">Enable Previous Shot Blips</label>
+		<p id="blipInfo">This removes the Angle and Power blips from your previous shot from playing while setting your aim.</p>
+	</div>
+
+	<div class="setting-row">
+		<input aria-describedby="verbInfo" type="checkbox" id="toggle-verbosity">
+		<label for="toggle-verbosity">Reduced announcement Verbosity</label>
+		<p id="verbInfo">This removes the Angle and Power screen reader announcements, plus makes the Too High, Too Low, and Target Hit announcements shorter.</p>
+	</div>
+</details>
+
+			</section>
+
+			<div class="button-row">
+				<button id="start-btn">Start Game</button>
+				<button id="set-aim-btn" hidden>Set Aim</button>
+			</div>
+
+
+
+			<div id="highscore-section">
+				<h2 id="hsTitle">High Scores</h2>
+				<p class="small muted" id="hs-loading">Loading high scores…</p>
+
+				<ol id="highscore-list" class="highscore-list" hidden></ol>
+			</div>
+
+
+			<!-- High score submission dialog -->
+			<dialog id="highscore-dialog">
+				<form id="highscore-form" method="dialog">
+					<h2>New High Score</h2>
+					<p>Your final score: <span id="final-score-display"></span></p>
+
+					<label class="small">
+						Enter your initials (3 letters or numbers):
+						<input type="text" id="hs-initials" maxlength="3" required autocomplete="off">
+					</label>
+
+					<div class="button-row">
+						<button id="hs-submit-btn" value="submit">Submit Score</button>
+						<button id="hs-cancel-btn" value="cancel">Cancel</button>
+					</div>
+				</form>
+			</dialog>
+
+
+			<section aria-hidden="true">
+				<div class="visual-strip" role="presentation">
+					<div class="visual-strip-inner" aria-hidden="true"></div>
+					<div class="visual-token player" aria-hidden="true"></div>
+					<div class="visual-token target" aria-hidden="true"></div>
+					<div class="visual-token shot" id="shot-token" aria-hidden="true"></div>
+				</div>
+			</section>
+
+			<div id="live-region" class="sr-only" aria-live="polite"></div>
+		</main>
+<footer id="footer" class="footer-panel">
+	<nav aria-label="Footer">
+		<ul class="footer-links">
+			<li><a href="https://marconius.com/">marconius.com</a></li>
+			<li><a href="https://marconius.com/fun/audioInvaders/">Audio Invaders</a></li>
+			<li><a href="https://marconius.com/fun/rwit/" id="roll">Roll With It Typing Tutor</a></li>
+<li><a href="https://marconius.com/fun/wordBop/">WordBop</a></li>
+<li><a href="https://marconius.com/fun/whackABraille/">Whack A Braille!</a></li>
+<li><a href="https://apps.apple.com/us/app/whack-a-braille/id6760976367">Whack a Braille on iOS</a></li>
+			<li><a href="https://github.com/Marconiusiii/arcane-audio-archer/">Arcane Audio Archer on GitHub</a></li>
+			<li><a href="mailto:marco@marconius.com?subject=arcane%20Audio%20Archer%20Feedback">Send Feedback on Audio Archer</a></li>
+		</ul>
+	</nav>
+
+	<p class="footer-copy small muted">
+		&copy;<span id="copyrightYear"></span> Marco Salsiccia	v.1.1.0</p>
+</footer>
+	</div>
+
+	<script>
+/*
+	Arcane Archer — Full Game Logic + Audio
+ */
+
+const GameState = {
+	IDLE: "idle",
+	TARGET_RISING: "target_rising",
+	SETTING_ANGLE: "setting_angle",
+	SETTING_POWER: "setting_power",
+	FLIGHT: "flight",
+	ROUND_END: "round_end",
+	GAME_OVER: "game_over"
+};
+
+let settings = {
+	enableBlips: true,
+	reducedVerbosity: false
+};
+
+
+const game = {
+	state: GameState.IDLE,
+	round: 1,
+	score: 0,
+	arrowsLeft: 5,
+	maxArrows: 5,
+
+	lastShot: { angleNorm: null, powerNorm: null },
+	currentShot: { angleNorm: null, powerNorm: null },
+
+	target: { distanceNorm: 0.8, heightNorm: 0.4 }
+};
+
+// Difficulty tuning constants
+const DIFFICULTY = {
+	// Horizontal: round 1 → 6 expands from 0.0 (center) to 1.0 (far right)
+	horizMinStart: 0.7,   // center
+	horizMinEnd:   0.5,   // stays center
+	horizMaxStart: 0.73,   // center
+	horizMaxEnd:   1.0,   // far right
+
+	// Vertical: round 1 → 6 expands from low→high but always hittable
+	vertMinStart: 0.15,
+	vertMinEnd:   0.10,
+	vertMaxStart: 0.55,
+	vertMaxEnd:   0.90,
+
+	// Hitbox tightening from round 5 → 10
+	hitDistStart: 0.18,
+	hitDistEnd:   0.10,
+	hitHeightStart: 0.22,
+	hitHeightEnd:   0.12
+};
+
+const BALLISTICS = {
+	gravity: 1.25,        // slightly stronger to allow overshoots but not infinite flight
+	fieldLength: 1.4,     // you already set this, keep it
+	minAngleDeg: 18,
+	maxAngleDeg: 62,
+	minPower: 0.25,
+	maxPower: 1.15        // allow stronger overshoots when power is high
+};
+
+function computeShotKinematics(angleNorm, powerNorm) {
+	const g = BALLISTICS.gravity;
+
+	const angleDeg =
+		BALLISTICS.minAngleDeg +
+		angleNorm * (BALLISTICS.maxAngleDeg - BALLISTICS.minAngleDeg);
+
+	const rad = angleDeg * (Math.PI / 180);
+
+	const power =
+		BALLISTICS.minPower +
+		powerNorm * (BALLISTICS.maxPower - BALLISTICS.minPower);
+
+	const vx = Math.cos(rad) * power;
+	const vy = Math.sin(rad) * power;
+
+	// analytical flight time until y = 0 (landing)
+	const tFlight = (vy + Math.sqrt(vy * vy + 2 * g * 0.25)) / g;
+	const horizontal = vx * tFlight;
+
+	let rangeNorm = Math.min(1, horizontal / BALLISTICS.fieldLength);
+	let heightNorm = Math.min(1, (vy * (tFlight * 0.5) - 0.5 * g * (tFlight * 0.5) ** 2) + 0.35);
+
+	return { vx, vy, tFlight, rangeNorm, heightNorm };
+}
+
+/* DOM */
+const roundValueEl = document.getElementById("round-value");
+const scoreValueEl = document.getElementById("score-value");
+const arrowsValueEl = document.getElementById("arrows-value");
+const stateTextEl = document.getElementById("state-text");
+const instructionsSection = document.getElementById("instructions-section");
+const hudSection = document.getElementById("hud-section");
+const footerSection = document.getElementById("footer");
+
+const toggleBlipsEl = document.getElementById("toggle-blips");
+const toggleVerbosityEl = document.getElementById("toggle-verbosity");
+
+if (toggleBlipsEl) {
+	toggleBlipsEl.addEventListener("change", () => {
+		settings.enableBlips = toggleBlipsEl.checked;
+	});
+}
+
+if (toggleVerbosityEl) {
+	toggleVerbosityEl.addEventListener("change", () => {
+		settings.reducedVerbosity = toggleVerbosityEl.checked;
+	});
+}
+
+
+const startBtn = document.getElementById("start-btn");
+const setAimBtn = document.getElementById("set-aim-btn");
+
+const liveRegion = document.getElementById("live-region");
+const shotToken = document.getElementById("shot-token");
+
+/* High Score DOM */
+const highscoreList = document.getElementById("highscore-list");
+const highscoreLoading = document.getElementById("hs-loading");
+const highscoreDialog = document.getElementById("highscore-dialog");
+const highscoreForm = document.getElementById("highscore-form");
+const highscoreInitials = document.getElementById("hs-initials");
+const highscoreFinalScoreDisplay = document.getElementById("final-score-display");
+const highscoreSubmitBtn = document.getElementById("hs-submit-btn");
+const highscoreCancelBtn = document.getElementById("hs-cancel-btn");
+
+/* This ID *exists* in your HTML and must be referenced */
+const highscoreSection = document.getElementById("highscore-section");
+
+/* High Score System */
+const highscoreURL = "archerHighScore.php";
+let lastGameScore = 0;
+
+/* Inert helpers */
+function enableHighscoresInert() {
+	if (highscoreSection) {
+		highscoreSection.setAttribute("inert", "");
+	}
+}
+
+function disableHighscoresInert() {
+	if (highscoreSection) {
+		highscoreSection.removeAttribute("inert");
+	}
+}
+
+function loadHighScores() {
+	if (!highscoreList || !highscoreLoading) return;
+
+	fetch(highscoreURL + "?action=list", {
+		method: "GET",
+		headers: { "Accept": "application/json" }
+	})
+		.then(r => r.json())
+		.then(data => {
+			if (!data || !data.success || !Array.isArray(data.scores)) {
+				highscoreLoading.textContent = "No scores yet.";
+				return;
+			}
+
+			highscoreList.innerHTML = "";
+			data.scores.forEach(entry => {
+				const li = document.createElement("li");
+				li.textContent = entry.initials + ", " + entry.score;
+				highscoreList.appendChild(li);
+			});
+
+			highscoreList.hidden = false;
+			highscoreLoading.hidden = true;
+		})
+		.catch(() => {
+			highscoreLoading.textContent = "Unable to load scores.";
+		});
+}
+
+function openHighScoreDialog(finalScore) {
+	lastGameScore = finalScore;
+	highscoreFinalScoreDisplay.textContent = String(finalScore);
+	highscoreInitials.value = "";
+	announce(`Game Over, new high score of ${finalScore}`);
+
+	/* High score submission dialog must be interactive → remove inert */
+	disableHighscoresInert();
+
+	highscoreDialog.showModal();
+
+	/* Reliable focus transfer */
+	requestAnimationFrame(() => {
+		requestAnimationFrame(() => {
+			if (highscoreInitials) {
+				highscoreInitials.focus();
+			}
+		});
+	});
+}
+
+/* Cancel button closes dialog and returns focus */
+if (highscoreCancelBtn && highscoreDialog) {
+	highscoreCancelBtn.addEventListener("click", () => {
+		highscoreDialog.close("cancel");
+		if (startBtn) startBtn.focus();
+	});
+}
+
+/* If dialog is closed via Escape or Cancel */
+if (highscoreDialog) {
+	highscoreDialog.addEventListener("close", () => {
+		if (highscoreDialog.returnValue !== "submit" && startBtn) {
+			startBtn.focus();
+		}
+	});
+}
+
+/* SUBMIT HANDLER */
+if (highscoreForm) {
+	highscoreForm.addEventListener("submit", e => {
+		e.preventDefault();
+
+		if (!highscoreInitials) return;
+
+		const raw = highscoreInitials.value.trim().toUpperCase();
+		if (!raw.match(/^[A-Z0-9]{1,3}$/)) {
+			alert("Please enter 1 to 3 letters or numbers for your initials.");
+			highscoreInitials.focus();
+			return;
+		}
+
+		const body = new URLSearchParams();
+		body.append("action", "submit");
+		body.append("initials", raw);
+		body.append("score", String(lastGameScore));
+
+		fetch(highscoreURL, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/x-www-form-urlencoded",
+				"Accept": "application/json"
+			},
+			body
+		})
+			.then(r => r.json())
+			.then(data => {
+				if (!data || !data.success) {
+					alert("Unable to submit score.");
+					return;
+				}
+
+				highscoreDialog.close("submit");
+				loadHighScores();
+
+				if (startBtn) startBtn.focus();
+			})
+			.catch(() => {
+				alert("Unable to submit score.");
+			});
+	});
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+	loadHighScores();
+});
+
+/* Audio */
+let audioCtx = null;
+let audioUnlocked = false;
+
+const audioSettings = {
+	masterGain: 0.8,
+
+	angleSweep: {
+		baseFrequency: 360,
+		frequencyRange: 420,
+		panLeft: -1,
+		panRight: -0.2,
+		sweepMsPerCycle: 1600,
+		pauseMs: 120
+	},
+
+	powerSweep: {
+		baseFrequency: 300,
+		frequencyRange: 300,
+		panLeft: -1,
+		panRight: 1,
+		sweepMsPerCycle: 1400,
+		pauseMs: 120
+	},
+
+	lastShotPing: { frequency: 1300, gain: 0.5 },
+
+	targetRise: {
+		steps: 8,
+		stepIntervalMs: 90,
+		baseFrequency: 420,
+		stepFrequencyDelta: 40
+	},
+
+	targetIdlePing: { frequency: 900, durationMs: 80, intervalMs: 2000, gain: 0.18 },
+
+	arrowFlight: {
+		durationMs: 1500,
+		whistleCenter: 1200,
+		whistleVar: 300,
+		filterStart: 1600,
+		filterEnd: 600
+	},
+
+	hit: { durationMs: 220, frequency: 200, gain: 0.7 },
+	miss: { durationMs: 220, frequency: 150, gain: 0.6 },
+
+	bow: { base: 1000, end: 400, gain: 0.7 },
+
+	ui: { confirm: { frequency: 650, durationMs: 120, gain: 0.4 } }
+};
+
+let angleRAF = null, powerRAF = null;
+let angleOsc = null, angleGain = null, anglePan = null;
+let powerOsc = null, powerGain = null, powerPan = null, powerNoise = null;
+
+let angleLastIndex = -1;
+let lastPowerIndex = -1;
+
+let targetPingInterval = null;
+
+/* Utilities */
+function ensureAudioContext() {
+	if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+	if (audioCtx.state === "suspended") audioCtx.resume();
+	audioUnlocked = true;
+}
+
+function announce(msg) {
+	liveRegion.textContent = "";
+	setTimeout(() => { liveRegion.textContent = msg; }, 5);
+}
+
+function setHUDInert(state) {
+	state ? hudSection.setAttribute("inert", "") : hudSection.removeAttribute("inert");
+}
+function setInstructionsInert(state) {
+	state ? instructionsSection.setAttribute("inert", "") : instructionsSection.removeAttribute("inert");
+}
+
+function setFooterInert(state) {
+	if (footerSection) {
+		state ? footerSection.setAttribute("inert", "") : footerSection.removeAttribute("inert");
+	}
+}
+
+
+function setHighscoreInert(isInert) {
+	if (!highscoreSection) return;
+	if (isInert) {
+		highscoreSection.setAttribute("inert", "");
+	} else {
+		highscoreSection.removeAttribute("inert");
+	}
+}
+
+function setStartGameInert(state) {
+	state ? startBtn.setAttribute("inert", "") : startBtn.removeAttribute("inert");
+}
+
+function updateHUD() {
+	roundValueEl.textContent = game.round;
+	scoreValueEl.textContent = game.score;
+	arrowsValueEl.textContent = game.arrowsLeft;
+}
+
+/* Simple beep helper */
+function playBeep(freq, durMs, opts = {}) {
+	if (!audioUnlocked) return;
+	const now = audioCtx.currentTime;
+	const osc = audioCtx.createOscillator();
+	const gain = audioCtx.createGain();
+	const pan = audioCtx.createStereoPanner();
+
+	osc.type = opts.type || "sine";
+	osc.frequency.value = freq;
+	pan.pan.value = opts.pan ?? 0;
+	gain.gain.value = (opts.gain ?? 1) * audioSettings.masterGain;
+
+	osc.connect(pan);
+	pan.connect(gain);
+	gain.connect(audioCtx.destination);
+	osc.start(now);
+
+	let end = now + durMs / 1000;
+	gain.gain.exponentialRampToValueAtTime(0.0001, end);
+	osc.stop(end + 0.05);
+}
+
+/* Bow twang */
+function playBowTwang() {
+	if (!audioUnlocked) return;
+
+	const now = audioCtx.currentTime;
+	const osc = audioCtx.createOscillator();
+	const gain = audioCtx.createGain();
+	const pan = audioCtx.createStereoPanner();
+
+	osc.type = "sawtooth";
+	osc.frequency.setValueAtTime(audioSettings.bow.base, now);
+	osc.frequency.linearRampToValueAtTime(audioSettings.bow.end, now + 0.12);
+
+	gain.gain.setValueAtTime(audioSettings.bow.gain, now);
+	pan.pan.value = -0.8;
+
+	osc.connect(pan);
+	pan.connect(gain);
+	gain.connect(audioCtx.destination);
+
+	gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+	osc.start(now);
+	osc.stop(now + 0.16);
+
+	// tiny tick
+	playBeep(1600, 40, { gain: 0.3, pan: -0.8 });
+}
+
+/* Target idle ping */
+function startTargetIdlePings() {
+	stopTargetPings();
+	if (!audioUnlocked) return;
+
+	const cfg = audioSettings.targetIdlePing;
+	targetPingInterval = setInterval(()=>{
+		let vol = 0.2 + 0.7*(1-game.target.heightNorm);
+		const panVal = targetPanFromDistance(game.target.distanceNorm);
+		playBeep(cfg.frequency, cfg.durationMs, {gain:cfg.gain*vol, pan:panVal});
+	}, cfg.intervalMs);
+}
+
+function stopTargetPings() {
+	if (targetPingInterval) {
+		clearInterval(targetPingInterval);
+		targetPingInterval = null;
+	}
+}
+
+function startTargetRise() {
+	setState(GameState.TARGET_RISING, "Target rising...");
+	announce(`Round ${game.round}, ${game.score} points.`);
+
+	const cfg = audioSettings.targetRise;
+	const steps = cfg.steps;
+
+	// Pan chain sounds to target's horizontal position
+	const chainPan = targetPanFromDistance(game.target.distanceNorm);
+
+	for (let i = 0; i <= steps; i++) {
+		const t = i * cfg.stepIntervalMs;
+		const freq = cfg.baseFrequency + cfg.stepFrequencyDelta * i;
+
+		// Height factor already in your original code
+		const height = (game.target.heightNorm * i) / steps;
+		const vol = 0.45 * (1 - height);
+
+		setTimeout(() => {
+			playBeep(freq, cfg.stepIntervalMs * 0.7, {
+				gain: vol,
+				pan: chainPan,  // <<–– This is the only change you needed
+				type: "square"
+			});
+		}, t);
+	}
+
+	const total = steps * cfg.stepIntervalMs + 200;
+
+	setTimeout(() => {
+		if (game.state !== GameState.TARGET_RISING) return;
+
+		// Location bell ping exactly where the target is horizontally
+		const locPan = targetPanFromDistance(game.target.distanceNorm);
+		playBeep(1350, 180, {
+			gain: 0.5,
+			pan: locPan,
+			type: "sine"
+		});
+
+		startTargetIdlePings();
+		startAnglePhase();
+	}, total);
+}
+
+/* Angle sweep – modern tone bubbles in the left channel */
+function stopAngleSweep() {
+	if (angleRAF) cancelAnimationFrame(angleRAF);
+	angleRAF = null;
+	angleLastIndex = -1;
+
+	if (angleOsc) {
+		try { angleOsc.stop(); } catch (e) {}
+		angleOsc = null;
+	}
+}
+
+function startAngleSweep(lastNorm) {
+	ensureAudioContext();
+	stopAngleSweep();
+
+	const cfg = audioSettings.angleSweep;
+	const sweepSec = cfg.sweepMsPerCycle / 1000;
+	const pauseSec = cfg.pauseMs / 1000;
+	const cycle = sweepSec + pauseSec;
+	const startTime = audioCtx.currentTime;
+
+	const scale = [260, 310, 370, 440, 520, 620, 740];
+
+	function playAngleBubble(freq) {
+		const now = audioCtx.currentTime;
+
+		const osc = audioCtx.createOscillator();
+		const gain = audioCtx.createGain();
+		const pan = audioCtx.createStereoPanner();
+
+		osc.type = "sine";
+		osc.frequency.value = freq;
+
+		pan.pan.value = cfg.panLeft ?? -0.8;
+		gain.gain.setValueAtTime(0, now);
+		gain.gain.linearRampToValueAtTime(0.12 * audioSettings.masterGain, now + 0.03);
+		gain.gain.linearRampToValueAtTime(0.0, now + 0.15);
+
+		osc.connect(pan);
+		pan.connect(gain);
+		gain.connect(audioCtx.destination);
+
+		osc.start(now);
+		osc.stop(now + 0.18);
+	}
+
+	let lastDir = 0;
+
+	function tick() {
+		const t = audioCtx.currentTime - startTime;
+		const c = t % cycle;
+
+		if (c <= sweepSec) {
+			let n = c / sweepSec;
+			const cycleIndex = Math.floor(t / cycle);
+
+			if (cycleIndex % 2 === 1) n = 1 - n;
+
+			game.currentShot.angleNorm = n;
+
+			let idx = Math.floor(n * 6.999);
+			if (idx < 0) idx = 0;
+			if (idx > 6) idx = 6;
+
+			if (idx !== angleLastIndex) {
+				angleLastIndex = idx;
+				playAngleBubble(scale[idx]);
+			}
+
+			if (typeof lastNorm === "number") {
+				const diff = n - lastNorm;
+				const dir = diff >= 0 ? 1 : -1;
+				if (Math.abs(diff) < 0.03 && dir !== lastDir) {
+					lastDir = dir;
+					if (settings.enableBlips) {
+						playBeep(audioSettings.lastShotPing.frequency, 70, {
+							gain: audioSettings.lastShotPing.gain,
+							pan: -0.4
+						});
+					}
+				}
+			}
+		}
+
+		angleRAF = requestAnimationFrame(tick);
+	}
+
+	tick();
+}
+
+/* Power sweep – smooth modern pad from left toward center */
+function stopPowerSweep() {
+	if (powerRAF) cancelAnimationFrame(powerRAF);
+	powerRAF = null;
+
+	if (powerOsc) {
+		try { powerOsc.stop(); } catch (e) {}
+		powerOsc = null;
+	}
+	if (powerGain) {
+		powerGain = null;
+	}
+	if (powerPan) {
+		powerPan = null;
+	}
+}
+
+function startPowerSweep(lastNorm) {
+	ensureAudioContext();
+	stopPowerSweep();
+
+	const cfg = audioSettings.powerSweep;
+	const now = audioCtx.currentTime;
+
+	powerOsc = audioCtx.createOscillator();
+	powerGain = audioCtx.createGain();
+	powerPan = audioCtx.createStereoPanner();
+
+	powerOsc.type = "sine";
+	powerOsc.frequency.value = 260;
+
+	powerGain.gain.value = 0.001;
+	powerPan.pan.value = cfg.panLeft;
+
+	powerOsc.connect(powerPan);
+	powerPan.connect(powerGain);
+	powerGain.connect(audioCtx.destination);
+
+	powerOsc.start(now);
+
+	const sweepSec = cfg.sweepMsPerCycle / 1000;
+	const pauseSec = cfg.pauseMs / 1000;
+	const cycle = sweepSec + pauseSec;
+	const startTime = now;
+
+	let lastDir = 0;
+
+	function tick() {
+		const t = audioCtx.currentTime - startTime;
+		const c = t % cycle;
+
+		if (c <= sweepSec) {
+			let n = c / sweepSec;
+			const cycleIndex = Math.floor(t / cycle);
+			if (cycleIndex % 2 === 1) n = 1 - n;
+
+			game.currentShot.powerNorm = n;
+
+			const minPitch = 240;
+			const maxPitch = 420;
+			const pitch = minPitch + (maxPitch - minPitch) * n;
+			powerOsc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
+
+			const baseGain = 0.06;
+			const extraGain = 0.08;
+			const g = (baseGain + extraGain * n) * audioSettings.masterGain;
+			powerGain.gain.setValueAtTime(g, audioCtx.currentTime);
+
+			const startPan = cfg.panLeft;
+			const endPan = 0.0;
+			const panVal = startPan + (endPan - startPan) * n;
+			powerPan.pan.setValueAtTime(panVal, audioCtx.currentTime);
+
+			if (typeof lastNorm === "number") {
+				const diff = n - lastNorm;
+				const dir = diff >= 0 ? 1 : -1;
+				if (Math.abs(diff) < 0.03 && dir !== lastDir) {
+					lastDir = dir;
+					if (settings.enableBlips) {
+						playBeep(audioSettings.lastShotPing.frequency, 70, {
+							gain: audioSettings.lastShotPing.gain,
+							pan: 0.6
+						});
+					}
+				}
+			}
+		} else {
+			powerGain.gain.setValueAtTime(0.001 * audioSettings.masterGain, audioCtx.currentTime);
+		}
+
+		powerRAF = requestAnimationFrame(tick);
+	}
+
+	tick();
+}
+
+function playArrowFlight(angleNorm, powerNorm) {
+	if (!audioUnlocked) return;
+
+	const flight = {
+		steps: 72,
+		volumeBase: 0.12,
+		volumeArcBoost: 0.26,
+		panStrength: 1,
+		startFreq: 1500,
+		apexFreqBoost: 320,
+		endFreqDrop: 750,
+		filterQ: 3.2
+	};
+
+	const cfg = audioSettings.arrowFlight;
+	const now = audioCtx.currentTime;
+	const dur = cfg.durationMs / 1000;
+
+	const kin = computeShotKinematics(angleNorm, powerNorm);
+	const { vx, vy, tFlight } = kin;
+	const g = BALLISTICS.gravity;
+	const fieldLength = BALLISTICS.fieldLength;
+
+	playBowTwang();
+
+	const noise = audioCtx.createBufferSource();
+	const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 4, audioCtx.sampleRate);
+	const data = buffer.getChannelData(0);
+	for (let i = 0; i < data.length; i++) {
+		data[i] = (Math.random() * 2 - 1) * 0.4;
+	}
+	noise.buffer = buffer;
+
+	const filter = audioCtx.createBiquadFilter();
+	filter.type = "bandpass";
+	filter.Q.value = flight.filterQ;
+
+	const gain = audioCtx.createGain();
+	gain.gain.value = 0.0001;
+
+	const pan = audioCtx.createStereoPanner();
+
+	noise.connect(filter);
+	filter.connect(pan);
+	pan.connect(gain);
+	gain.connect(audioCtx.destination);
+
+	noise.start(now);
+
+	const steps = flight.steps;
+	const totalFlightTime = Math.max(tFlight, 0.6);
+
+	for (let i = 0; i <= steps; i++) {
+		const n = i / steps;
+		const t = n * totalFlightTime;
+		const at = now + n * dur;
+
+		let x = vx * t;
+		let y = vy * t - 0.5 * g * t * t;
+
+		let xNorm = Math.max(0, Math.min(1, x / fieldLength));
+		let heightNorm = Math.max(0, Math.min(1, y + 0.25));
+
+		const panVal = (-1 + 2 * xNorm) * flight.panStrength;
+		const vol = (flight.volumeBase + (1 - heightNorm) * flight.volumeArcBoost) * audioSettings.masterGain;
+
+		const midLift = Math.sin(n * Math.PI);
+		const freq =
+			flight.startFreq +
+			flight.apexFreqBoost * midLift -
+			flight.endFreqDrop * n;
+
+		filter.frequency.setValueAtTime(freq, at);
+		pan.pan.setValueAtTime(panVal, at);
+		gain.gain.setValueAtTime(vol, at);
+	}
+
+	const endTime = now + dur;
+	gain.gain.linearRampToValueAtTime(0.0001, endTime);
+	noise.stop(endTime);
+}
+
+function playMissLow(panValue) {
+	if (!audioUnlocked) return;
+
+	const now = audioCtx.currentTime;
+
+	// Deep thud
+	playBeep(110, 90, {
+		gain: 0.75,
+		pan: panValue,
+		type: "sine"
+	});
+
+	// Juicy gravel burst
+	const len = audioCtx.sampleRate * 0.18;
+	const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+	const data = buffer.getChannelData(0);
+
+	let last = 0;
+	for (let i = 0; i < len; i++) {
+		// Slightly wetter, deeper brown noise
+		let val = (Math.random() * 2 - 1) * 0.28;
+		last = (last + 0.028 * val) / 1.028;
+		data[i] = last;
+	}
+
+	const noise = audioCtx.createBufferSource();
+	noise.buffer = buffer;
+
+	const filter = audioCtx.createBiquadFilter();
+	filter.type = "lowpass";
+	filter.frequency.value = 420;
+
+	const gain = audioCtx.createGain();
+	gain.gain.setValueAtTime(0.001, now);
+	gain.gain.linearRampToValueAtTime(0.33, now + 0.03);
+	gain.gain.linearRampToValueAtTime(0.0001, now + 0.18);
+
+	const pan = audioCtx.createStereoPanner();
+	pan.pan.value = panValue;
+
+	noise.connect(filter);
+	filter.connect(pan);
+	pan.connect(gain);
+	gain.connect(audioCtx.destination);
+
+	noise.start(now + 0.02);
+	noise.stop(now + 0.22);
+}
+
+function playHitSound() {
+	if (!audioUnlocked) return;
+
+	const now = audioCtx.currentTime;
+
+	// Horizontal position from the target
+	const panVal = typeof targetPanFromDistance === "function"
+		? targetPanFromDistance(game.target.distanceNorm)
+		: 0.9;
+
+	// Vertical position influences loudness (closer to ground = slightly louder)
+	const height = Math.max(0, Math.min(1, game.target.heightNorm));
+	const heightGain = 0.6 + 0.4 * (1 - height);
+
+	playBeep(180, 140, {
+		gain: 0.9 * heightGain,
+		pan: panVal
+	});
+
+	setTimeout(() => {
+		playBeep(240, 200, {
+			gain: 0.5 * heightGain,
+			pan: panVal
+		});
+	}, 40);
+
+	setTimeout(() => {
+		playBeep(120, 120, {
+			gain: 0.6 * heightGain,
+			pan: panVal,
+			type: "square"
+		});
+	}, 90);
+}
+
+
+function playMissHigh() {
+	if (!audioUnlocked) return;
+
+	const now = audioCtx.currentTime;
+
+	playBeep(760, 120, {
+		gain: 0.45,
+		pan: 0.95,
+		type: "sine"
+	});
+
+	setTimeout(() => {
+		playBeep(540, 150, {
+			gain: 0.25,
+			pan: 0.95,
+			type: "sine"
+		});
+	}, 140);
+
+	setTimeout(() => {
+		playBeep(420, 180, {
+			gain: 0.15,
+			pan: 0.92,
+			type: "sine"
+		});
+	}, 260);
+}
+
+/* Game Logic */
+function randomizeTarget(){
+	const r = game.round;
+
+	// Horizontal expansion completes by round 6
+	const horizProgress = Math.min(r / 6, 1);
+
+	const horizMin =
+		DIFFICULTY.horizMinStart +
+		(DIFFICULTY.horizMinEnd - DIFFICULTY.horizMinStart) * horizProgress;
+
+	const horizMax =
+		DIFFICULTY.horizMaxStart +
+		(DIFFICULTY.horizMaxEnd - DIFFICULTY.horizMaxStart) * horizProgress;
+
+	// Vertical expansion completes by round 6
+	const vertProgress = Math.min(r / 6, 1);
+
+	const vertMin =
+		DIFFICULTY.vertMinStart +
+		(DIFFICULTY.vertMinEnd - DIFFICULTY.vertMinStart) * vertProgress;
+
+	const vertMax =
+		DIFFICULTY.vertMaxStart +
+		(DIFFICULTY.vertMaxEnd - DIFFICULTY.vertMaxStart) * vertProgress;
+
+	// Apply random placement in scaled ranges
+	game.target.distanceNorm = horizMin + Math.random() * (horizMax - horizMin);
+	game.target.heightNorm = vertMin + Math.random() * (vertMax - vertMin);
+}
+
+function resetRoundState() {
+	game.arrowsLeft = 5;
+	game.currentShot.angleNorm = null;
+	game.currentShot.powerNorm = null;
+	updateHUD();
+}
+
+function beginRound() {
+	game.arrowsLeft = 5;
+	game.currentShot.angleNorm = null;
+	game.currentShot.powerNorm = null;
+
+	updateHUD();
+
+	setHUDInert(false);
+	setInstructionsInert(true);
+	setStartGameInert(true);
+	enableHighscoresInert();
+	setFooterInert(true);
+
+
+	setAimBtn.hidden = false;
+	setState(GameState.TARGET_RISING, "Target rising…");
+
+	randomizeTarget();
+	startTargetRise();
+}
+
+function setState(s, msg) {
+	game.state = s;
+	stateTextEl.textContent = msg;
+}
+
+function startAnglePhase() {
+	setState(GameState.SETTING_ANGLE, "Set angle.");
+	if (!settings.reducedVerbosity) announce("Angle.");
+	startAngleSweep(game.lastShot.angleNorm);
+}
+
+function lockAngle() {
+	stopAngleSweep();
+	playBeep(
+		audioSettings.ui.confirm.frequency,
+		audioSettings.ui.confirm.durationMs,
+		{ gain: audioSettings.ui.confirm.gain }
+	);
+	game.currentShot.angleNorm ??= 0.5;
+
+	setState(GameState.SETTING_POWER, "Set power.");
+	if (!settings.reducedVerbosity) announce("Power.");
+	startPowerSweep(game.lastShot.powerNorm);
+}
+
+function lockPowerAndFire() {
+	stopPowerSweep();
+	if (game.arrowsLeft <= 0) return;
+
+	playBeep(
+		audioSettings.ui.confirm.frequency,
+		audioSettings.ui.confirm.durationMs,
+		{ gain: audioSettings.ui.confirm.gain }
+	);
+	game.currentShot.powerNorm ??= 0.5;
+
+	game.arrowsLeft--;
+	updateHUD();
+
+	setState(GameState.FLIGHT, "Arrow in flight…");
+	shotToken.style.opacity = "1";
+	shotToken.style.transition = `transform ${audioSettings.arrowFlight.durationMs}ms linear`;
+	shotToken.style.transform = "translateX(260px)";
+
+	playArrowFlight(game.currentShot.angleNorm, game.currentShot.powerNorm);
+
+	setTimeout(() => resolveShot(), audioSettings.arrowFlight.durationMs + 200);
+}
+
+function targetPanFromDistance(distanceNorm) {
+	// distanceNorm ∈ [0.5, 1] → pan ∈ [0.1, 1.0]
+	const d = Math.max(0.5, Math.min(1, distanceNorm));
+	return 0.1 + (d - 0.5) * (0.9 / 0.5);
+}
+
+function resolveShot(){
+	shotToken.style.opacity="0";
+
+	let angleNorm = game.currentShot.angleNorm ?? 0.5;
+	let powerNorm = game.currentShot.powerNorm ?? 0.5;
+
+	// Use shared ballistics model for target checking
+	const kin = computeShotKinematics(angleNorm, powerNorm);
+	const shotDistanceNorm = kin.rangeNorm;
+	const shotHeightNorm = kin.heightNorm;
+
+	// For audio: landing pan based on shot distance
+	const landingPan = (shotDistanceNorm * 1.8) - 0.9;
+
+	const dx = Math.abs(shotDistanceNorm - game.target.distanceNorm);
+	const dy = Math.abs(shotHeightNorm - game.target.heightNorm);
+
+	// Difficulty scaling for hitbox tightening (rounds 5 → 10)
+	const hr = Math.min(Math.max((game.round - 5) / 5, 0), 1);
+
+	const hitDistanceThreshold =
+	DIFFICULTY.hitDistStart +
+	(DIFFICULTY.hitDistEnd - DIFFICULTY.hitDistStart) * hr;
+
+const hitHeightThreshold =
+	DIFFICULTY.hitHeightStart +
+	(DIFFICULTY.hitHeightEnd - DIFFICULTY.hitHeightStart) * hr;
+
+const hit = (dx <= hitDistanceThreshold && dy <= hitHeightThreshold);
+
+	game.lastShot.angleNorm = angleNorm;
+	game.lastShot.powerNorm = powerNorm;
+
+	stopTargetPings();
+
+	if (hit) {
+		return onHit();
+	} else {
+		if (shotHeightNorm < game.target.heightNorm) {
+			// Too low
+			playMissLow(landingPan);
+			if (game.arrowsLeft > 1) {
+				if (settings.reducedVerbosity) {
+					announce(`${game.arrowsLeft} arrows left.`);
+				} else {
+					announce(`Too low. ${game.arrowsLeft} arrows left.`);
+				}
+			} else {
+				if (settings.reducedVerbosity) {
+					announce(`${game.arrowsLeft} arrow left.`);						} else {
+					announce(`Too low, ${game.arrowsLeft} arrow left.`);
+				}
+			}
+		} else {
+			// Too high
+			playMissHigh();
+			if (game.arrowsLeft > 1) {
+				if (settings.reducedVerbosity) {
+					announce(`${game.arrowsLeft} arrows left.`);
+				} else {
+					announce(`Too high, ${game.arrowsLeft} arrows left.`);
+				}
+			} else {
+				if (settings.reducedVerbosity) {
+					announce(`${game.arrowsLeft} arrow left.`);
+				} else {
+					announce(`Too high, ${game.arrowsLeft} arrow left.`);
+				}
+			}
+		}
+
+		return onMiss(true);
+	}
+}
+
+function onHit() {
+	playHitSound();
+
+	let bonus = game.arrowsLeft * 100;
+	let gained = 100 + bonus;
+	game.score += gained;
+	updateHUD();
+
+	setState(GameState.ROUND_END, `Hit! +${gained} points.`);
+	if (settings.reducedVerbosity) {
+		announce(`Hit! +${gained} points.`);
+	} else {
+		announce(`Hit! You earned ${gained} points.`);
+	};
+
+	game.round++;
+	updateHUD();
+
+	// Step 1: Pause 1 second before announcing the next round
+	setTimeout(() => {
+
+		// Step 2: Announce Round for 2 seconds
+		if (game.state === GameState.ROUND_END) {
+			announce(`Round ${game.round}, ${game.score} points.`);
+		}
+
+		// Step 3: Begin the round after announcement has time to be heard
+		setTimeout(() => {
+			if (game.state === GameState.ROUND_END) {
+				beginRound();
+			}
+		}, 2000);
+
+	}, 1000);
+}
+
+// didPlaySound = true when resolveShot already handled sound + announcement
+function onMiss(didPlaySound = false) {
+	if (!didPlaySound) {
+		playMissLow(0.9);
+		if (game.arrowsLeft > 1) {
+			announce(`${game.arrowsLeft} arrows left.`);
+		} else {
+			announce(`${game.arrowsLeft} arrow left.`);
+		}
+	}
+
+	if (game.arrowsLeft > 0) {
+		setState(GameState.SETTING_ANGLE, `Missed. ${game.arrowsLeft} left.`);
+		setTimeout(() => {
+			if (game.state === GameState.SETTING_ANGLE) {
+				startTargetIdlePings();
+				startAnglePhase();
+		}
+	}, 2500);
+		return;
+	}
+
+	setState(GameState.GAME_OVER, `Game Over, Final Score: ${game.score}.`);
+	announce(`Game over. Final Score: ${game.score}.`);
+	setInstructionsInert(false);
+	setFooterInert(false);
+
+
+	setAimBtn.hidden = true;
+	setStartGameInert(false);
+	setHUDInert(true);
+	disableHighscoresInert();
+
+	game.lastShot.angleNorm = null
+	game.lastShot.powerNorm = null
+
+	if (game.score > 0) {
+		openHighScoreDialog(game.score);
+	}
+}
+
+function restartGame() {
+	game.round = 1;
+	game.score = 0;
+	updateHUD();
+	setState(GameState.IDLE, "Ready? Press Space or the Start Game button.");
+	setAimBtn.hidden = true;
+	setStartGameInert(false);
+	setInstructionsInert(false);
+	setHUDInert(true);
+	setHighscoreInert(false);
+	setFooterInert(false);
+}
+
+function handlePrimaryAction() {
+	switch (game.state) {
+		case GameState.IDLE:
+			beginRound();
+			break;
+		case GameState.SETTING_ANGLE:
+			lockAngle();
+			break;
+		case GameState.SETTING_POWER:
+			lockPowerAndFire();
+			break;
+		case GameState.GAME_OVER:
+			restartGame();
+			break;
+	}
+}
+
+window.addEventListener("keydown", e => {
+	const active = document.activeElement;
+	const isFormControl =
+		active instanceof HTMLInputElement ||
+		active instanceof HTMLButtonElement ||
+		active instanceof HTMLSelectElement ||
+		active instanceof HTMLTextAreaElement ||
+		active.getAttribute("role") === "button" ||
+		active.closest("details");
+
+	// If focus is inside a control or details element, DO NOT start the game
+	if (isFormControl) {
+		return; // allow native behavior
+	}
+
+	// Otherwise, Space / Enter run the game
+	if (e.code === "Space" || e.code === "Enter") {
+		e.preventDefault();
+		ensureAudioContext();
+		handlePrimaryAction();
+	}
+});
+
+startBtn.addEventListener("click", () => { ensureAudioContext(); handlePrimaryAction(); });
+setAimBtn.addEventListener("click", () => { ensureAudioContext(); handlePrimaryAction(); });
+
+/* Init */
+window.addEventListener("load", () => {
+	updateHUD();
+	setHUDInert(true);
+	setInstructionsInert(false);
+	setAimBtn.hidden = true;
+	setStartGameInert(false);
+	setHighscoreInert(false); // scoreboard interactive on idle screen
+});
+
+function footerYear() {
+	const yearEl = document.getElementById('copyrightYear');
+	if (yearEl) {
+		yearEl.textContent = new Date().getFullYear();
+	}
+}
+
+footerYear();
+</script>
+</body>
+</html>

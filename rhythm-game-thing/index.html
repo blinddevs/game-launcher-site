@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resonance Interactive - Cliff's Overlapping Sequence Edition</title>
+    <style>
+        :root {
+            --bg: #050505;
+            --primary: #00ff88;
+            --dev: #00ccff;
+            --gem: #ff00cc;
+            --warn: #ffcc00;
+            --death: #ff0033;
+        }
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: var(--bg); color: white;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden; display: flex; align-items: center; justify-content: center;
+            user-select: none; touch-action: manipulation;
+        }
+        #game-area {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 1; transition: filter 0.5s;
+        }
+        .stats-container {
+            position: absolute; top: 15px; width: 95%;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            pointer-events: none; z-index: 10;
+        }
+        .stats-row { width: 100%; display: flex; justify-content: space-around; flex-wrap: wrap; }
+        .stat-box {
+            background: rgba(255,255,255,0.08); padding: 5px 12px;
+            border-radius: 10px; backdrop-filter: blur(10px); font-size: 0.8rem;
+            border: 1px solid rgba(255,255,255,0.1); margin: 2px;
+        }
+        #progress-wrapper { width: 80%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; }
+        #progress-bar { height: 100%; width: 0%; background: var(--primary); transition: width 0.1s; }
+        
+        .status-text { font-size: 3rem; font-weight: 900; letter-spacing: 5px; text-shadow: 0 0 20px var(--primary); text-align: center; max-width: 90%; }
+        .sub-text { color: var(--warn); font-weight: bold; font-size: 1.2rem; margin-top: 10px; }
+
+        .modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #111; padding: 25px; border-radius: 20px;
+            z-index: 100; display: none; flex-direction: column; gap: 10px;
+            border: 3px solid var(--primary); min-width: 320px; text-align: center;
+            max-height: 80vh; overflow-y: auto; box-shadow: 0 0 50px rgba(0,0,0,0.9);
+        }
+        
+        .achievement-popup {
+            position: fixed; top: 20%; left: 50%; transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #222, #000); padding: 30px; border-radius: 20px;
+            z-index: 200; display: none; flex-direction: column; align-items: center; gap: 15px;
+            border: 3px solid var(--warn); box-shadow: 0 0 60px rgba(255,204,0,0.5); text-align: center;
+        }
+
+        .shop-item {
+            padding: 10px; background: #222; border-radius: 8px;
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+            margin-bottom: 5px; font-size: 0.85rem;
+        }
+        .shop-item:hover { background: #333; border-color: var(--dev); }
+        .price-gem { color: var(--gem); font-weight: bold; }
+
+        .btn-circle {
+            width: 55px; height: 55px; border-radius: 50%; border: 2px solid white;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 0.7rem; cursor: pointer;
+            position: absolute; z-index: 20; background: rgba(0,0,0,0.8);
+        }
+        #settings-btn { bottom: 20px; right: 20px; }
+        #shop-btn { bottom: 20px; left: 20px; }
+
+        .restart-btn {
+            background: var(--warn); color: black; padding: 15px; border: none; 
+            border-radius: 10px; font-weight: bold; margin-top: 20px; cursor: pointer; display: none;
+        }
+
+        input, select {
+            background: #000; border: 1px solid #444; color: white;
+            padding: 10px; border-radius: 5px; width: 100%; box-sizing: border-box; margin-top: 5px;
+        }
+        
+        .flash { position: absolute; top:0; left:0; right:0; bottom:0; pointer-events: none; background: white; opacity: 0; z-index: 5; }
+    </style>
+</head>
+<body>
+
+    <div class="stats-container">
+        <div class="stats-row">
+            <div class="stat-box">LVL <span id="lvl-display">1</span></div>
+            <div class="stat-box">XP <span id="xp-display">0</span>/<span id="target-xp">500</span></div>
+            <div class="stat-box">COINS: <span id="coin-display">0</span></div>
+            <div class="stat-box" style="color:var(--gem)">GEMS: <span id="gem-display">0</span></div>
+            <div class="stat-box">BPM: <span id="bpm-display">92</span></div>
+        </div>
+        <div id="progress-wrapper"><div id="progress-bar"></div></div>
+    </div>
+
+    <div id="game-area">
+        <div id="status" class="status-text">PRESS Z OR M TO START</div>
+        <div id="chord-display" class="sub-text">CHORD: Am</div>
+        <button id="res-btn" class="restart-btn" onclick="resetGame()">RESTART GAME</button>
+    </div>
+    
+    <div id="shop-btn" class="btn-circle">SHOP</div>
+    <div id="settings-btn" class="btn-circle">SET</div>
+
+    <!-- Achievement Modal -->
+    <div id="achievement-modal" class="achievement-popup">
+        <h2 style="color: var(--warn); margin:0; font-size: 2rem;">🏆 ACHIEVEMENT UNLOCKED!</h2>
+        <p id="achievement-text" style="font-size: 1.15rem; margin: 5px 0;">"Master of Extratone" - Reached Level 100</p>
+        <button onclick="closeAchievement()" style="padding:12px 25px; background:var(--warn); border:none; font-weight:bold; cursor:pointer; border-radius:10px; color:black;">CLAIM REWARD</button>
+    </div>
+
+    <!-- Fun Fair Modal -->
+    <div id="fun-fair-modal" class="modal">
+        <h2 style="margin:0">🎡 FUN FAIR MILESTONE!</h2>
+        <p class="gem-text">+1 GEM EARNED</p>
+        <button onclick="continueFromFair()" style="padding:15px; background:var(--primary); border:none; font-weight:bold; cursor:pointer; width:100%; border-radius:10px;">CONTINUE</button>
+        <button onclick="goToShopFromFair()" style="padding:10px; background:#444; color:white; border:none; margin-top:5px; cursor:pointer; width:100%; border-radius:10px;">GO TO SHOP</button>
+    </div>
+
+    <div id="shop-modal" class="modal">
+        <h3 id="shop-title">STORE</h3>
+        <div id="dev-sound-packs">
+            <p style="color:var(--dev); font-size:0.7rem; text-align:left;">SOUND PACKS</p>
+            <div class="shop-item" onclick="setSoundPack('square')">8-Bit Retro (Square) <span class="price-gem">FREE</span></div>
+            <div class="shop-item" onclick="setSoundPack('sawtooth')">Synthwave (Saw) <span class="price-gem">FREE</span></div>
+            <div class="shop-item" onclick="setSoundPack('triangle')">Lo-Fi (Triangle) <span class="price-gem">FREE</span></div>
+            <div class="shop-item" onclick="setSoundPack('sine')">Pure Tone (Sine) <span class="price-gem">FREE</span></div>
+            
+            <p style="color:var(--dev); font-size:0.7rem; text-align:left; margin-top:10px;">CHORD PROGRESSIONS</p>
+            <div class="shop-item" onclick="setProgression('classic')">Cliff's Classic (Am-D-G-F#-Em) <span class="price-gem">0g</span></div>
+            <div class="shop-item" onclick="setProgression('jazz')">Jazz Loop (Dm7-G7-Cmaj7) <span class="price-gem">2g</span></div>
+            <div class="shop-item" onclick="setProgression('dark')">Dark Techno (Bbm-Ebm-F#) <span class="price-gem">3g</span></div>
+        </div>
+        <button onclick="toggleModal('shop-modal')" style="padding: 10px; margin-top: 10px; cursor:pointer; border-radius:10px;">Close</button>
+    </div>
+
+    <div id="settings-modal" class="modal">
+        <h3>SETTINGS</h3>
+        <input type="text" id="dev-input-field" placeholder="Enter Dev Code..." oninput="if(this.value.toLowerCase()==='jcl') activateCheatPanel()">
+        
+        <div id="dev-panel" style="display:none; text-align:left; margin-top:15px;">
+            <p style="color:var(--dev); font-weight:bold;">SECRET CHEAT PANEL</p>
+            <label style="font-size:0.7rem;">LVL:</label><input type="number" id="d-lvl" value="1" onchange="level=parseInt(this.value);checkLevel100();updateUI()">
+            <label style="font-size:0.7rem;">COINS:</label><input type="number" id="d-coins" value="0" onchange="coins=parseInt(this.value);updateUI()">
+            <label style="font-size:0.7rem;">GEMS:</label><input type="number" id="d-gems" value="0" onchange="gems=parseInt(this.value);updateUI()">
+            <label style="font-size:0.7rem;">BPM:</label><input type="number" id="d-bpm" value="92" onchange="currentBpm=parseInt(this.value);secondsPerBeat=60/currentBpm;updateUI()">
+            
+            <div style="margin-top:10px; background:#222; padding:10px; border-radius:10px;">
+                <label style="color:var(--warn)">FREESTYLE MODE</label>
+                <select id="free-toggle" onchange="toggleFreestyle(this.value)">
+                    <option value="off">OFF (Standard)</option>
+                    <option value="on">ON (Spam Taps!)</option>
+                </select>
+            </div>
+
+            <div id="death-penalty-container" style="display:none; margin-top:10px; background:#300; padding:10px; border-radius:10px; border: 1px solid var(--death);">
+                <label style="color:var(--death); font-weight:bold;">💀 DEATH PENALTY CODE:</label>
+                <p style="font-size: 0.8rem; color: #ff9999; margin: 5px 0;">Code: <strong style="color:white;">cliff_exec</strong></p>
+            </div>
+        </div>
+        <button onclick="toggleModal('settings-modal')" style="padding: 10px; margin-top: 10px; cursor:pointer; border-radius:10px;">Close</button>
+    </div>
+
+    <div id="flash" class="flash"></div>
+
+<script>
+    let audioCtx = null;
+    let isPlaying = false;
+    let nextNoteTime = 0;
+    let beat = 0;
+    let xp = 0, coins = 0, gems = 0, level = 1, targetXp = 500;
+    let currentBpm = 92, secondsPerBeat = 60/92;
+    let isDevMode = true, freestyleMode = false;
+    let sequenceQueue = [], userTaps = [], lastTapTime = 0;
+    let soundPack = 'square';
+    let isGameOver = false;
+    let level100Unlocked = false;
+    let achievement2Unlocked = false;
+    let firstRoundCompleted = false;
+
+    const PROGRESSIONS = {
+        classic: [ {n:'Am', f:[220,261,329]}, {n:'D', f:[146,185,220]}, {n:'G', f:[196,246,293]}, {n:'F#', f:[185,233,277], l:0.5}, {n:'Em', f:[164,196,246]} ],
+        jazz: [ {n:'Dm7', f:[146,174,220,261]}, {n:'G7', f:[196,246,293,349]}, {n:'Cmaj7', f:[130,164,196,246]} ],
+        dark: [ {n:'Bbm', f:[116,138,174]}, {n:'Ebm', f:[155,185,233]}, {n:'F#', f:[185,233,277]} ]
+    };
+    let activeProg = PROGRESSIONS.classic;
+    let currentChord = activeProg[0];
+
+    function initAudio() { 
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function activateCheatPanel() {
+        isDevMode = true; targetXp = 1;
+        document.getElementById('dev-panel').style.display = "block";
+        document.documentElement.style.setProperty('--primary', 'var(--dev)');
+        checkLevel100();
+        updateUI();
+    }
+
+    function checkLevel100() {
+        if (level >= 100 && !level100Unlocked) {
+            level100Unlocked = true;
+            document.getElementById('death-penalty-container').style.display = "block";
+            triggerAchievement('"Master of Extratone" - Reached Level 100');
+        } else if (level < 100) {
+            document.getElementById('death-penalty-container').style.display = "none";
+        }
+    }
+
+    function triggerAchievement(text) {
+        document.getElementById('achievement-text').innerText = text;
+        document.getElementById('achievement-modal').style.display = "flex";
+        playSfx(1200, audioCtx.currentTime, 0.2, 0.3, 'sine');
+        playSfx(1600, audioCtx.currentTime + 0.2, 0.4, 0.3, 'sine');
+    }
+
+    function closeAchievement() {
+        document.getElementById('achievement-modal').style.display = "none";
+    }
+
+    function toggleFreestyle(val) {
+        freestyleMode = (val === 'on');
+        if(freestyleMode) {
+            document.getElementById('status').innerText = "SPAM Z / M!";
+            targetXp = 1; 
+        } else {
+            document.getElementById('status').innerText = isPlaying ? "LISTEN" : "PRESS Z OR M TO START";
+            targetXp = isDevMode ? 1 : 500;
+        }
+        updateUI();
+    }
+
+    function setSoundPack(p) { soundPack = p; }
+    function setProgression(p) { activeProg = PROGRESSIONS[p]; }
+
+    function playSfx(freq, time, dur, vol, type) {
+        initAudio();
+        if (!audioCtx) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = type || soundPack;
+            osc.frequency.setValueAtTime(freq * (currentBpm/92), time);
+            g.gain.setValueAtTime(vol, time);
+            g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(time); osc.stop(time + dur);
+        } catch(e) {}
+    }
+
+    function playDrum(type, time) {
+        initAudio();
+        if (!audioCtx) return;
+        try {
+            const bufferSize = audioCtx.sampleRate * 0.05;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = type === 'snare' ? 'highpass' : 'bandpass';
+            filter.frequency.value = type === 'snare' ? 800 : 5000;
+
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(type === 'snare' ? 0.15 : 0.05, time);
+            g.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+
+            noise.connect(filter); filter.connect(g); g.connect(audioCtx.destination);
+            noise.start(time); noise.stop(time + 0.05);
+        } catch(e) {}
+    }
+
+    function scheduleBeat(time, b) {
+        if (!isPlaying) return;
+
+        if (freestyleMode) {
+            if (lastTapTime !== 0 && Date.now() - lastTapTime > 3000) { gameOver(); return; }
+        }
+
+        const beatInMeasure = b % 4;
+        if (beatInMeasure === 0 || beatInMeasure === 2) playSfx(55, time, 0.15, 0.3, 'sine');
+        if (beatInMeasure === 1 || beatInMeasure === 3) playDrum('snare', time);
+        if (beatInMeasure === 3) playDrum('snare', time + (secondsPerBeat * 0.5));
+        playDrum('hihat', time);
+        playDrum('hihat', time + (secondsPerBeat * 0.5));
+
+        const loopPos = b % 16;
+        let acc = 0;
+        for (let p of activeProg) {
+            let len = p.l || 4;
+            if (loopPos >= acc && loopPos < acc + len) { currentChord = p; break; }
+            acc += len;
+        }
+        document.getElementById('chord-display').innerText = "CHORD: " + currentChord.n;
+        currentChord.f.forEach(f => playSfx(f, time, secondsPerBeat, 0.08, 'triangle'));
+
+        if (!freestyleMode) {
+            const cycle = b % 8;
+            if (cycle === 0) {
+                if (beat > 0) checkPlayerInput();
+                document.getElementById('status').innerText = "LISTEN";
+                
+                // Push a new sequence to our queue
+                sequenceQueue.push(generateSequence());
+                
+                // Level 10+ Overlapping Mechanic: Allow a second sequence to overlap halfway through!
+                if (level >= 10 && Math.random() > 0.4) {
+                    setTimeout(() => {
+                        if (isPlaying) sequenceQueue.push(generateSequence());
+                    }, (secondsPerBeat * 2) * 1000);
+                }
+                
+                userTaps = [];
+            }
+            
+            // Play all currently active/queued sequences in the queue layer
+            sequenceQueue.forEach(seq => {
+                seq.forEach(n => {
+                    const nt = time - (cycle * secondsPerBeat) + (n.o * secondsPerBeat);
+                    if (nt >= time && nt < time + secondsPerBeat) playSfx(n.f, nt, 0.08, 0.2);
+                });
+            });
+
+            if (cycle === 4) document.getElementById('status').innerText = "REPEAT";
+        }
+    }
+
+    function generateSequence() {
+        let seq = [];
+        let sub = level >= 15 ? 0.5 : level >= 5 ? 0.5 : 1; 
+        for (let i = 0; i < 4; i += sub) if (Math.random() > 0.4) seq.push({ o:i, f:currentChord.f[0]*2 });
+        if (seq.length === 0) seq.push({ o:0, f:currentChord.f[0]*2 });
+        return seq;
+    }
+
+    function checkPlayerInput() {
+        if (!firstRoundCompleted) {
+            firstRoundCompleted = true;
+            if (userTaps.length === 0 && !achievement2Unlocked) {
+                achievement2Unlocked = true;
+                triggerAchievement('"Listening is better than checking" - Skipped first sequence');
+            }
+        }
+
+        // Validate against all active sequences in the queue for Level 10+ overlapping
+        let totalTargetNotes = 0;
+        sequenceQueue.forEach(seq => totalTargetNotes += seq.length);
+
+        if (userTaps.length >= Math.floor(totalTargetNotes * 0.8)) { 
+            xp += 100; coins += 50; if(xp>=targetXp) levelUp(); 
+        }
+        
+        // Clear queue for the next measure cycle
+        sequenceQueue = [];
+        updateUI();
+    }
+
+    function levelUp() {
+        level++; xp = 0;
+        currentBpm += freestyleMode ? 2 : 5;
+        secondsPerBeat = 60/currentBpm;
+        checkLevel100();
+        if (level % 20 === 0 && !freestyleMode) triggerFunFair();
+        updateUI();
+    }
+
+    function gameOver() {
+        isPlaying = false; isGameOver = true;
+        document.getElementById('status').innerText = "LOST! BPM CRASHED";
+        document.getElementById('res-btn').style.display = "block";
+    }
+
+    function resetGame() {
+        isGameOver = false; currentBpm = 92; secondsPerBeat = 60/92;
+        level = 1; xp = 0; lastTapTime = 0; level100Unlocked = false;
+        sequenceQueue = [];
+        document.getElementById('res-btn').style.display = "none";
+        document.getElementById('status').innerText = "PRESS Z OR M TO START";
+        checkLevel100(); updateUI();
+    }
+
+    function triggerFunFair() { isPlaying = false; document.getElementById('fun-fair-modal').style.display = "flex"; }
+    function continueFromFair() { document.getElementById('fun-fair-modal').style.display="none"; isPlaying=true; nextNoteTime = audioCtx.currentTime + 0.1; scheduler(); }
+    function goToShopFromFair() { document.getElementById('fun-fair-modal').style.display="none"; toggleModal('shop-modal'); }
+
+    function updateUI() {
+        document.getElementById('lvl-display').innerText = level;
+        document.getElementById('coin-display').innerText = coins;
+        document.getElementById('gem-display').innerText = gems;
+        document.getElementById('bpm-display').innerText = Math.round(currentBpm);
+        document.getElementById('xp-display').innerText = xp;
+        document.getElementById('progress-bar').style.width = (xp/targetXp*100) + "%";
+        if(isDevMode){
+            document.getElementById('d-lvl').value = level;
+            document.getElementById('d-coins').value = coins;
+            document.getElementById('d-gems').value = gems;
+            document.getElementById('d-bpm').value = Math.round(currentBpm);
+        }
+    }
+
+    function scheduler() {
+        if (!isPlaying || !audioCtx) return;
+        while (nextNoteTime < audioCtx.currentTime + 0.1) {
+            scheduleBeat(nextNoteTime, beat);
+            nextNoteTime += secondsPerBeat; beat++;
+        }
+        requestAnimationFrame(scheduler);
+    }
+
+    function handleInput() {
+        if (isGameOver) return;
+        initAudio();
+
+        if (!isPlaying) {
+            if (document.getElementById('fun-fair-modal').style.display === 'flex') return;
+            isPlaying = true; lastTapTime = Date.now();
+            nextNoteTime = audioCtx.currentTime + 0.1; scheduler();
+            document.getElementById('status').innerText = "LISTEN";
+            return;
+        }
+
+        lastTapTime = Date.now();
+        if (freestyleMode) {
+            xp++; if (xp >= targetXp) levelUp();
+            playSfx(currentChord.f[0]*2, audioCtx.currentTime, 0.05, 0.15);
+        } else {
+            userTaps.push(audioCtx.currentTime);
+            playSfx(800, audioCtx.currentTime, 0.05, 0.15, 'sine');
+        }
+        
+        document.getElementById('flash').style.opacity = "0.2";
+        setTimeout(() => document.getElementById('flash').style.opacity = "0", 50);
+        updateUI();
+    }
+
+    function toggleModal(id) {
+        let m = document.getElementById(id);
+        let open = m.style.display !== 'flex';
+        m.style.display = open ? 'flex' : 'none';
+        isPlaying = !open;
+        if (!open && !isGameOver) { nextNoteTime = audioCtx.currentTime + 0.1; scheduler(); }
+    }
+
+    // Mouse/Touch listeners
+    const area = document.getElementById('game-area');
+    area.addEventListener('mousedown', handleInput);
+    area.addEventListener('touchstart', (e) => { e.preventDefault(); handleInput(); }, {passive:false});
+    
+    // Global Window Keydown Listener for Z and M
+    window.addEventListener('keydown', (e) => {
+        if (['input', 'select', 'textarea'].includes(document.activeElement.tagName.toLowerCase())) {
+            return;
+        }
+
+        const key = e.key.toLowerCase();
+        if (key === 'z' || key === 'm') {
+            e.preventDefault();
+            handleInput();
+        }
+    });
+
+    document.querySelectorAll('.btn-circle, .modal, button').forEach(el => {
+        el.addEventListener('mousedown', (e) => e.stopPropagation());
+        el.addEventListener('touchstart', (e) => e.stopPropagation(), {passive:false});
+    });
+
+    document.getElementById('shop-btn').onclick = () => toggleModal('shop-modal');
+    document.getElementById('settings-btn').onclick = () => toggleModal('settings-modal');
+</script>
+</body>
+</html>
+

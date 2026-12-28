@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accessible Audio Game: Ship Shooter</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; }
+        #gameArea { width: 300px; height: 300px; margin: 20px auto; border: 1px solid black; }
+        #score, #lives { font-size: 18px; margin: 10px; }
+        #startButton { font-size: 18px; padding: 10px 20px; }
+    </style>
+</head>
+<body>
+    <h1>Ship Shooter Audio Game</h1>
+    <div id="gameArea" tabindex="0" aria-label="Game area"></div>
+    <div id="score">Score: 0</div>
+    <div id="lives">Lives: 3</div>
+    <button id="startButton">Start Game</button>
+
+    <script>
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const gameArea = document.getElementById('gameArea');
+        const scoreDisplay = document.getElementById('score');
+        const livesDisplay = document.getElementById('lives');
+        const startButton = document.getElementById('startButton');
+
+        let player = { x: 15 }, ships = [], score = 0, lives = 3, gameLoop = null;
+
+        class Ship {
+            constructor(x) {
+                this.x = x;
+                this.y = 15;
+                this.oscillator = audioContext.createOscillator();
+                this.gainNode = audioContext.createGain();
+                this.panNode = audioContext.createStereoPanner();
+                
+                this.oscillator.type = 'sine';
+                this.oscillator.frequency.setValueAtTime(440 + Math.random() * 220, audioContext.currentTime);
+                
+                this.oscillator.connect(this.gainNode);
+                this.gainNode.connect(this.panNode);
+                this.panNode.connect(audioContext.destination);
+                
+                this.oscillator.start();
+                this.updatePan();
+            }
+
+            updatePan() {
+                const panValue = (this.x - 15) / 15;
+                this.panNode.pan.setValueAtTime(panValue, audioContext.currentTime);
+            }
+
+            move() {
+                this.y -= 0.1;
+                this.updatePan();
+            }
+
+            destroy() {
+                this.oscillator.stop();
+                this.gainNode.disconnect();
+                this.panNode.disconnect();
+            }
+        }
+
+        function initGame() {
+            player = { x: 15 };
+            ships = [];
+            score = 0;
+            lives = 3;
+            updateScore();
+            updateLives();
+        }
+
+        function updateScore() {
+            scoreDisplay.textContent = `Score: ${score}`;
+        }
+
+        function updateLives() {
+            livesDisplay.textContent = `Lives: ${lives}`;
+        }
+
+        function createShip() {
+            const x = Math.floor(Math.random() * 30);
+            ships.push(new Ship(x));
+        }
+
+        function moveShips() {
+            ships.forEach((ship, index) => {
+                ship.move();
+                if (ship.y <= 0) {
+                    ship.destroy();
+                    ships.splice(index, 1);
+                    lives--;
+                    updateLives();
+                    playSound('loseLife');
+                    if (lives <= 0) {
+                        endGame();
+                    }
+                }
+            });
+        }
+
+        function shoot() {
+            playSound('shoot');
+            ships.forEach((ship, index) => {
+                if (Math.abs(ship.x - player.x) < 1) {
+                    ship.destroy();
+                    ships.splice(index, 1);
+                    score++;
+                    updateScore();
+                    playSound('destroy');
+                }
+            });
+        }
+
+        function playSound(type) {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            switch (type) {
+                case 'shoot':
+                    oscillator.frequency.setValueAtTime(880, audioContext.currentTime);
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                    break;
+                case 'destroy':
+                    oscillator.frequency.setValueAtTime(220, audioContext.currentTime);
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    oscillator.start();
+                    oscillator.frequency.linearRampToValueAtTime(110, audioContext.currentTime + 0.2);
+                    oscillator.stop(audioContext.currentTime + 0.2);
+                    break;
+                case 'loseLife':
+                    oscillator.frequency.setValueAtTime(110, audioContext.currentTime);
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    oscillator.start();
+                    oscillator.frequency.linearRampToValueAtTime(55, audioContext.currentTime + 0.3);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                    break;
+            }
+        }
+
+        function startGame() {
+            initGame();
+            gameLoop = setInterval(() => {
+                if (Math.random() < 0.02) createShip();
+                moveShips();
+            }, 50);
+            gameArea.focus();
+        }
+
+        function endGame() {
+            clearInterval(gameLoop);
+            ships.forEach(ship => ship.destroy());
+            ships = [];
+            alert(`Game Over! Your score: ${score}`);
+        }
+
+        startButton.addEventListener('click', () => {
+            audioContext.resume().then(() => startGame());
+        });
+
+        gameArea.addEventListener('keydown', (e) => {
+            switch (e.key) {
+                case 'ArrowLeft':
+                    if (player.x > 0) player.x--;
+                    break;
+                case 'ArrowRight':
+                    if (player.x < 29) player.x++;
+                    break;
+                case ' ':
+                    shoot();
+                    break;
+            }
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>

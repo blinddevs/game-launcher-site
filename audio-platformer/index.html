@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Audio Runner — Blind-Accessible Swipe Game</title>
+<style>
+  body {
+    margin: 0;
+    background: #0a0a12;
+    color: #eee;
+    font-family: -apple-system, system-ui, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    touch-action: none;
+    overflow: hidden;
+  }
+  h1 { font-size: 1.4em; margin-bottom: 0.2em; }
+  p { color: #999; max-width: 320px; line-height: 1.4; }
+  #status { font-size: 1.1em; margin-top: 1em; min-height: 2em; }
+  #startBtn {
+    margin-top: 1.5em;
+    padding: 1em 2em;
+    font-size: 1.2em;
+    background: #5a4fff;
+    color: white;
+    border: none;
+    border-radius: 12px;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+  }
+</style>
+</head>
+<body>
+  <h1>🎧 Audio Runner</h1>
+  <p>Swipe right to move forward, left to move back, up to jump. Headphones recommended. Listen carefully near edges — fall warnings get faster as you approach a drop.</p>
+  <button id="startBtn">Tap to Start</button>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="announcer" class="sr-only" role="alert" aria-live="assertive"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- Audio setup ----------
+  let actx;
+  function getCtx() {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+
+  function now() { return getCtx().currentTime; }
+
+  function tone(freq, startOffset, dur, { type = "sine", gain = 0.25, glideTo = null } = {}) {
+    const ctx = getCtx();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+    if (glideTo !== null) {
+      osc.frequency.linearRampToValueAtTime(glideTo, ctx.currentTime + startOffset + dur);
+    }
+    g.gain.setValueAtTime(0, ctx.currentTime + startOffset);
+    g.gain.linearRampToValueAtTime(gain, ctx.currentTime + startOffset + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + dur);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(ctx.currentTime + startOffset);
+    osc.stop(ctx.currentTime + startOffset + dur + 0.02);
+  }
+
+  function noiseBurst(startOffset, dur, { gain = 0.3, filterFreq = 1800 } = {}) {
+    const ctx = getCtx();
+    const bufferSize = Math.ceil(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filt = ctx.createBiquadFilter();
+    filt.type = "lowpass";
+    filt.frequency.value = filterFreq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, ctx.currentTime + startOffset);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + dur);
+    src.connect(filt).connect(g).connect(ctx.destination);
+    src.start(ctx.currentTime + startOffset);
+  }
+
+  // Footstep: short dry percussive click only (no tonal pitch) — kept clearly
+  // distinct from the sustained tonal fall-warning beeps below.
+  function footstep(direction = 1) {
+    noiseBurst(0, 0.035, { gain: 0.16, filterFreq: direction > 0 ? 2600 : 2000 });
+  }
+
+  // Secret-discovery chime: bright twinkly arpeggio, distinct from everything else
+  function secretFound() {
+    [880, 1175, 1568].forEach((f, i) => tone(f, i * 0.08, 0.14, { type: "sine", gain: 0.16 }));
+  }
+
+  // Wall bump: low thud + noise smack
+  function wallBump() {
+    tone(90, 0, 0.18, { type: "square", gain: 0.3, glideTo: 60 });
+    noiseBurst(0, 0.08, { gain: 0.25, filterFreq: 500 });
+  }
+
+  // Normal jump: ascending tone, then descending tone, then noise land (slower onset)
+  function jumpNormal(onLand) {
+    tone(300, 0, 0.18, { type: "sine", gain: 0.22, glideTo: 700 });   // ascend
+    tone(700, 0.18, 0.16, { type: "sine", gain: 0.2, glideTo: 350 }); // descend
+    noiseBurst(0.34, 0.12, { gain: 0.25, filterFreq: 1500 });          // land, slower onset
+    setTimeout(onLand, 460);
+  }
+
+  // Ledge climb jump (wall -> swipe up then right): ascend/descend land much faster
+  function jumpLedge(onLand) {
+    tone(320, 0, 0.12, { type: "sine", gain: 0.22, glideTo: 760 });
+    tone(760, 0.12, 0.1, { type: "sine", gain: 0.2, glideTo: 400 });
+    noiseBurst(0.2, 0.07, { gain: 0.28, filterFreq: 2200 }); // fast onset land
+    setTimeout(onLand, 250);
+  }
+
+  // Fall warning beep: sustained sine beep, pitch + tempo rises as steps-to-edge
+  // decreases (5..1). Deliberately long/tonal so it never reads as a footstep.
+  function fallWarning(stepsRemaining) {
+    const freq = 500 + (5 - stepsRemaining) * 120;
+    tone(freq, 0, 0.22, { type: "sine", gain: 0.2 });
+  }
+
+  // Falling sound: long descending whoosh
+  function fallingSound(onDone) {
+    tone(500, 0, 0.9, { type: "sawtooth", gain: 0.2, glideTo: 60 });
+    noiseBurst(0.05, 0.85, { gain: 0.12, filterFreq: 800 });
+    setTimeout(onDone, 950);
+  }
+
+  // Death thud
+  function deathSound() {
+    tone(70, 0, 0.5, { type: "square", gain: 0.35, glideTo: 35 });
+    noiseBurst(0, 0.3, { gain: 0.3, filterFreq: 300 });
+  }
+
+  // Victory chime
+  function victorySound() {
+    [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.12, 0.3, { type: "sine", gain: 0.22 }));
+  }
+
+  // Trap-platform "looks safe but isn't" subtle creak before death
+  function trapCreak(onDone) {
+    tone(200, 0, 0.3, { type: "sawtooth", gain: 0.15, glideTo: 120 });
+    setTimeout(onDone, 350);
+  }
+
+  // Boost launch: big swooping rocket-up sound
+  function boostSound() {
+    tone(150, 0, 0.5, { type: "sawtooth", gain: 0.25, glideTo: 1100 });
+    noiseBurst(0.05, 0.4, { gain: 0.15, filterFreq: 2500 });
+  }
+
+  // Mushroom pickup: classic bouncy power-up jingle
+  function mushroomSound() {
+    [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.06, 0.1, { type: "square", gain: 0.18 }));
+  }
+
+  // Extra-life save: reassuring rising chime when a mushroom saves you from death
+  function savedByMushroom() {
+    tone(440, 0, 0.15, { type: "sine", gain: 0.2, glideTo: 660 });
+    tone(660, 0.15, 0.15, { type: "sine", gain: 0.2, glideTo: 880 });
+  }
+  // Key beacon: a series of bright high beeps, distinct from fall-warning tones
+  function keyBeacon() {
+    [1400, 1400, 1400].forEach((f, i) => tone(f, i * 0.12, 0.08, { type: "sine", gain: 0.18 }));
+  }
+
+  // Locked door: rattly buzz, "you need a key"
+  function lockedDoorSound() {
+    tone(150, 0, 0.12, { type: "square", gain: 0.2 });
+    tone(150, 0.14, 0.12, { type: "square", gain: 0.2 });
+  }
+
+  // Point-boost pickup: cheerful coin-like double chime (points + extra life)
+  function pointBoostSound() {
+    tone(784, 0, 0.1, { type: "sine", gain: 0.2 });
+    tone(1046, 0.1, 0.16, { type: "sine", gain: 0.2 });
+  }
+
+  // Enemy telegraph: 4 beeps rising in pitch, the last one landing on C6 (523.25 Hz) —
+  // that final beep is the "fire" cue. Tap the screen once it's done to fire.
+  const ENEMY_BEEP_FREQS = [349, 415, 494, 523.25]; // ...up to C6
+  function enemyTelegraph(onReady) {
+    ENEMY_BEEP_FREQS.forEach((f, i) => {
+      tone(f, i * 0.22, 0.14, { type: "square", gain: 0.22 });
+    });
+    setTimeout(onReady, ENEMY_BEEP_FREQS.length * 220 + 60);
+  }
+
+  // Successful fire: sharp laser-ish zap
+  function fireHitSound() {
+    tone(900, 0, 0.08, { type: "sawtooth", gain: 0.22, glideTo: 200 });
+  }
+
+  // Missed the fire window: dull failure buzz
+  function missSound() {
+    tone(120, 0, 0.25, { type: "square", gain: 0.2, glideTo: 80 });
+  }
+
+  // Lose a life: descending sad tone
+  function loseLifeSound() {
+    tone(500, 0, 0.3, { type: "sine", gain: 0.22, glideTo: 200 });
+  }
+
+  // Game over: long low drone
+  function gameOverSound() {
+    tone(220, 0, 0.5, { type: "sawtooth", gain: 0.25, glideTo: 50 });
+  }
+
+  // Pit-clear jump: same ascend/descend shape as other jumps, but the LANDING
+  // sound is a distinct hollow "thump-click" so it never gets confused with the
+  // wall-ledge land or the normal hop land.
+  function jumpOverPit(onLand) {
+    tone(340, 0, 0.14, { type: "sine", gain: 0.22, glideTo: 680 });
+    tone(680, 0.14, 0.12, { type: "sine", gain: 0.2, glideTo: 380 });
+    setTimeout(onLand, 280);
+  }
+  function pitLandSound() {
+    tone(180, 0, 0.1, { type: "triangle", gain: 0.22, glideTo: 100 });
+    noiseBurst(0.02, 0.05, { gain: 0.18, filterFreq: 700 });
+  }
+
+  // Falling into a pit (different from the big gap fall — shorter, more "thunk" than "whoosh")
+  function pitFallSound(onDone) {
+    tone(260, 0, 0.35, { type: "sawtooth", gain: 0.2, glideTo: 70 });
+    noiseBurst(0.03, 0.3, { gain: 0.15, filterFreq: 600 });
+    setTimeout(onDone, 420);
+  }
+
+  // Meow pickup: a little playful upward-then-down warble
+  function meowSound() {
+    tone(600, 0, 0.08, { type: "sine", gain: 0.18, glideTo: 900 });
+    tone(900, 0.08, 0.12, { type: "sine", gain: 0.18, glideTo: 500 });
+  }
+  // Tile types:
+  //  'floor'      - normal walkable tile
+  //  'wall'       - blocks forward movement; must jump+swipe-right to climb onto next tile
+  //                 (some levels chain several walls in a row — a "climb" up to the high part)
+  //  'edge'       - last solid tile before a gap; triggers fall countdown as you approach
+  //  'gap'        - empty space; walking/falling here sends you back to start
+  //  'boost'      - power-up: launches you high up, past the gap, right next to the goal
+  //  'mushroom'   - power-up: saves you from one death (wall-trap fall, gap fall, etc.)
+  //  'key'        - power-up: high triple-beep beacon; needed to open a locked goal door
+  //  'pointboost' - power-up: +10 points AND +1 extra life
+  //  'enemy'      - encounter: rising 4-beep telegraph ending on C6, tap the screen to fire (+1 point)
+  //  'pitedge'    - stand here to approach a small pit; swiping right walks you straight
+  //                 into it (fall). Jump instead, then swipe right to clear it and land
+  //                 on the tile just past the pit, with its own distinct landing sound.
+  //  'pit'        - a short local pit (different from the big end-of-level gap); only
+  //                 reachable by walking forward off a pitedge without jumping first
+  //  'meow'       - a little mystery pickup (still figuring out exactly what it should do!)
+  //  'goal'       - finish line / door (may be locked, requiring a key)
+
+  let MAP = [];
+  let gapIndex = -1;
+  let hasMushroom = false;  // whether the player is currently "shielded" by a held mushroom
+  let hasKey = false;       // whether the player is currently holding a key
+  let levelNeedsKey = false;
+  let score = 0;
+  let lives = 3;
+  let fireWindowOpen = false;
+  let enemyTileRef = null;
+
+  function generateMap() {
+    const tiles = [{ type: "floor" }]; // tile 0 always a safe start
+    const bodyLength = 6 + Math.floor(Math.random() * 5); // 6-10 tiles before the gap section
+    let mushroomPlaced = false;
+    let wallStreak = 0;
+
+    for (let i = 0; i < bodyLength; i++) {
+      const r = Math.random();
+      if (wallStreak < 2 && r < 0.18 && i > 0) {
+        // sometimes chains 2 walls in a row, a little "climb" up to the high part
+        tiles.push({ type: "wall" });
+        wallStreak++;
+      } else if (r >= 0.18 && r < 0.28 && i > 0 && i < bodyLength - 1) {
+        // a small local pit: stand here, then jump+swipe-right to clear it
+        tiles.push({ type: "pitedge" });
+        tiles.push({ type: "pit" });
+        wallStreak = 0;
+      } else if (!mushroomPlaced && r >= 0.28 && r < 0.38 && i > 0) {
+        tiles.push({ type: "mushroom" });
+        mushroomPlaced = true;
+        wallStreak = 0;
+      } else if (r >= 0.38 && r < 0.46) {
+        tiles.push({ type: "boost" });
+        wallStreak = 0;
+      } else if (r >= 0.46 && r < 0.54) {
+        tiles.push({ type: "key" });
+        wallStreak = 0;
+      } else if (r >= 0.54 && r < 0.62) {
+        tiles.push({ type: "pointboost" });
+        wallStreak = 0;
+      } else if (r >= 0.62 && r < 0.72) {
+        tiles.push({ type: "enemy" });
+        wallStreak = 0;
+      } else if (r >= 0.72 && r < 0.78) {
+        tiles.push({ type: "meow" });
+        wallStreak = 0;
+      } else {
+        tiles.push({ type: "floor" });
+        wallStreak = 0;
+      }
+    }
+    // every pit must have a safe landing tile right after it
+    for (let i = 0; i < tiles.length; i++) {
+      if (tiles[i].type === "pit" && (!tiles[i + 1] || tiles[i + 1].type !== "floor")) {
+        tiles.splice(i + 1, 0, { type: "floor" });
+      }
+    }
+    if (!mushroomPlaced) tiles.push({ type: "mushroom" }); // guarantee at least one mushroom exists
+    tiles.push({ type: "edge" });  // last tile before the gap
+    tiles.push({ type: "gap" });   // the fall zone
+    tiles.push({ type: "floor" }); // far side of the gap
+    tiles.push({ type: "goal" });  // finish line / winning door
+
+    gapIndex = tiles.findIndex(t => t.type === "gap");
+    levelNeedsKey = Math.random() < 0.5;
+    return tiles;
+  }
+
+  let pos = 0;
+  let onWallLedge = false;      // true if standing on tile right after a wall, mid-climb sequence
+  let awaitingLedgeRight = false; // true right after a jump at a wall tile, waiting for swipe-right
+  let awaitingHiddenLeft = false; // true right after a jump at a wall tile, also accepts swipe-left for the secret platform
+  let onHiddenPlatform = false;   // true while standing on the secret left-side platform
+  let awaitingPitLand = false;    // true right after a jump at a pitedge tile, waiting for swipe-right to clear the pit
+  let foundSecret = false;
+  let gameActive = false;
+  let busy = false; // ignore input mid-animation
+
+  const statusEl = document.getElementById("status");
+  const announcerEl = document.getElementById("announcer");
+
+  function say(msg, assertive = false) {
+    (assertive ? announcerEl : statusEl).textContent = msg;
+    if (assertive) {
+      // also push to status for visual users
+      statusEl.textContent = msg;
+    }
+  }
+
+  function currentTile() {
+    return MAP[pos];
+  }
+
+  function resetToStart(reason) {
+    pos = 0;
+    onWallLedge = false;
+    awaitingLedgeRight = false;
+    awaitingHiddenLeft = false;
+    onHiddenPlatform = false;
+    awaitingPitLand = false;
+    hasKey = false;
+    deathSound();
+    setTimeout(() => {
+      say(`${reason} You're back at the start. Tile 1 of ${MAP.length}. Score: ${score}. Lives: ${lives}.`, true);
+    }, 550);
+  }
+
+  function attemptDeath(reason, onSurvived) {
+    if (hasMushroom) {
+      hasMushroom = false;
+      savedByMushroom();
+      say(`Your mushroom saved you! ${reason} But you're still standing.`, true);
+      if (onSurvived) onSurvived();
+      return;
+    }
+    lives--;
+    loseLifeSound();
+    if (lives <= 0) {
+      setTimeout(() => {
+        gameOverSound();
+        gameActive = false;
+        say(`Game over! Final score: ${score}. Tap to play again.`, true);
+      }, 350);
+      return;
+    }
+    resetToStart(reason);
+  }
+
+  function checkFallWarning() {
+    // Warn when standing on the edge tile itself, and pre-warn approaching it.
+    // Only ever triggers near the actual gap on this level — levels with a long
+    // climb up front stay silent on this until you're genuinely close.
+    const stepsToGap = gapIndex - pos;
+    if (stepsToGap >= 1 && stepsToGap <= 5 && pos >= 1) {
+      fallWarning(stepsToGap);
+      if (stepsToGap === 1) {
+        say(`Careful — one more step forward and you'll fall. There's no wall on your left here.`, true);
+      } else {
+        say(`${stepsToGap} steps to the edge.`);
+      }
+    }
+  }
+
+  function announceTile() {
+    const t = currentTile();
+    if (t.type === "goal") {
+      if (levelNeedsKey && !hasKey) {
+        lockedDoorSound();
+        pos--; // bounce back, can't pass
+        say("This door is locked. You need to find the key first.", true);
+        return;
+      }
+      victorySound();
+      gameActive = false;
+      say(`You made it to the finish! 🎉 Score: ${score}. Tap to play again.`, true);
+      return;
+    }
+    if (t.type === "wall") {
+      say(`Tile ${pos + 1}: a wall blocks the way. Swipe up to jump, then swipe right to climb onto the ledge.`, true);
+    } else if (t.type === "edge") {
+      say(`Tile ${pos + 1}: solid ground, but it's the last tile before a gap — and there's no wall on your left, so don't overshoot.`, true);
+    } else if (t.type === "pitedge") {
+      say(`Tile ${pos + 1}: there's a small pit ahead. Jump, then swipe right to clear it — walking forward will drop you in.`, true);
+    } else if (t.type === "meow") {
+      meowSound();
+      score += 5;
+      t.type = "floor";
+      say(`Meow? You found a curious little pickup — plus 5 points, for now. Tile ${pos + 1} of ${MAP.length}.`, true);
+    } else if (t.type === "boost") {
+      boostSound();
+      pos = MAP.length - 2; // launch you up and over, landing right before the goal door
+      say(`Boost! You're launched high up and over the gap. You land right next to the winning door — swipe right to finish!`, true);
+      return;
+    } else if (t.type === "mushroom") {
+      mushroomSound();
+      hasMushroom = true;
+      t.type = "floor";
+      say(`You found a mushroom! It'll save you from one fall or trap. Tile ${pos + 1} of ${MAP.length}.`, true);
+    } else if (t.type === "key") {
+      keyBeacon();
+      hasKey = true;
+      t.type = "floor";
+      say(`Beacon beeps — you picked up a key! Tile ${pos + 1} of ${MAP.length}.`, true);
+    } else if (t.type === "pointboost") {
+      pointBoostSound();
+      score += 10;
+      lives += 1;
+      t.type = "floor";
+      say(`Point boost! Plus 10 points and an extra life. Score: ${score}. Lives: ${lives}.`, true);
+    } else if (t.type === "enemy") {
+      enemyTileRef = t;
+      t.type = "floor";
+      say("Enemy incoming — listen for the rising beeps, then tap the screen the moment they stop.", true);
+      enemyTelegraph(() => {
+        fireWindowOpen = true;
+        setTimeout(() => {
+          if (fireWindowOpen) {
+            fireWindowOpen = false;
+            missSound();
+            say("Too slow — the enemy got past you.", true);
+          }
+        }, 700);
+      });
+      return;
+    } else if (t.type === "floor") {
+      say(`Tile ${pos + 1} of ${MAP.length}.`);
+    }
+    checkFallWarning();
+  }
+
+  function moveForward() {
+    if (busy) return;
+    if (!gameActive) return;
+
+    const t = currentTile();
+
+    if (t.type === "wall") {
+      // can't walk through a wall — bump
+      wallBump();
+      say(`Bump! There's a wall here. Swipe up then right to climb it.`, true);
+      return;
+    }
+
+    if (t.type === "edge") {
+      // walking forward off the edge = falling into the gap
+      busy = true;
+      say("You stepped off the edge!", true);
+      fallingSound(() => {
+        busy = false;
+        attemptDeath("You fell into the gap.", () => {
+          // mushroom save: stay put on the edge tile instead of resetting
+          checkFallWarning();
+        });
+      });
+      return;
+    }
+
+    if (t.type === "pitedge") {
+      // walking forward off a pitedge without jumping first = falling into the pit
+      busy = true;
+      say("You walked right into the pit!", true);
+      pitFallSound(() => {
+        busy = false;
+        attemptDeath("You fell into a pit.", () => {
+          checkFallWarning();
+        });
+      });
+      return;
+    }
+
+    if (pos >= MAP.length - 1) return; // already at goal
+
+    pos++;
+    footstep(1);
+    announceTile();
+  }
+
+  function moveBackward() {
+    if (busy) return;
+    if (!gameActive) return;
+    if (pos <= 0) {
+      say("You're already at the start.");
+      return;
+    }
+    pos--;
+    footstep(-1);
+    announceTile();
+  }
+
+  function jump() {
+    if (busy) return;
+    if (!gameActive) return;
+
+    const t = currentTile();
+
+    if (t.type === "wall") {
+      // Begin ledge-climb jump: ascend/descend, then wait for swipe-right (normal ledge)
+      // or swipe-left (hidden secret platform) to land.
+      busy = true;
+      awaitingLedgeRight = true;
+      awaitingHiddenLeft = true;
+      jumpLedge(() => {
+        busy = false;
+        say("Mid-air at the wall — swipe right to land on the ledge, or swipe left if you know something...", true);
+      });
+      return;
+    }
+
+    if (t.type === "pitedge") {
+      // Begin pit-clear jump: ascend/descend, then wait for swipe-right to land
+      // on the far side of the pit with its own distinct landing sound.
+      busy = true;
+      awaitingPitLand = true;
+      jumpOverPit(() => {
+        busy = false;
+        say("Mid-air over the pit — swipe right to land on the other side!", true);
+      });
+      return;
+    }
+
+    if (t.type === "edge") {
+      // Jumping from the edge: this is the special trap-platform branch.
+      // The trap platform is one tile ABOVE the gap (not the gap itself, not the far floor).
+      // It sounds like a safe ledge but landing on it is fatal.
+      busy = true;
+      say("You jump from the edge, out over the gap...", true);
+      tone(300, 0, 0.18, { type: "sine", gain: 0.22, glideTo: 700 });
+      tone(700, 0.18, 0.16, { type: "sine", gain: 0.2, glideTo: 350 });
+      setTimeout(() => {
+        trapCreak(() => {
+          busy = false;
+          if (hasMushroom) {
+            hasMushroom = false;
+            savedByMushroom();
+            say("You land on a hidden ledge above the gap — it gives way, but your mushroom saves you! You scramble back to the edge.", true);
+          } else {
+            deathSound();
+            attemptDeath("You landed on a hidden ledge above the gap — it gave way.");
+          }
+        });
+      }, 360);
+      return;
+    }
+
+    // Normal jump on regular floor — just a flourish, no movement
+    busy = true;
+    jumpNormal(() => {
+      busy = false;
+      say(`You hop in place on tile ${pos + 1}. Swipe right to keep moving forward.`);
+    });
+  }
+
+  function handleSwipe(dir) {
+    if (!gameActive) return;
+
+    if (awaitingPitLand) {
+      if (dir === "right") {
+        awaitingPitLand = false;
+        pos += 2; // clear the pit tile entirely, land on the floor tile just past it
+        busy = false;
+        pitLandSound();
+        say(`You clear the pit and land safely. Tile ${pos + 1} of ${MAP.length}.`, true);
+        checkFallWarning();
+      } else {
+        say("Swipe right to land on the far side of the pit!", true);
+      }
+      return;
+    }
+
+    if (awaitingLedgeRight) {
+      if (dir === "right") {
+        awaitingLedgeRight = false;
+        awaitingHiddenLeft = false;
+        pos++; // land on the ledge tile after the wall
+        busy = false;
+        footstep(1);
+        say(`You climb up and land on the ledge. Tile ${pos + 1} of ${MAP.length}.`, true);
+        checkFallWarning();
+      } else if (dir === "left" && awaitingHiddenLeft) {
+        awaitingLedgeRight = false;
+        awaitingHiddenLeft = false;
+        busy = false;
+        foundSecret = true;
+        onHiddenPlatform = true;
+        secretFound();
+        say("You land on a hidden platform off to the left — a secret spot! Swipe right when you're ready to rejoin the path.", true);
+      } else {
+        say("Swipe right to land on the ledge, or left for the hidden platform — you're mid-air!", true);
+      }
+      return;
+    }
+
+    if (onHiddenPlatform) {
+      if (dir === "right") {
+        onHiddenPlatform = false;
+        pos++; // rejoin the main path on the ledge tile after the wall
+        footstep(1);
+        say(`You hop back onto the main path. Tile ${pos + 1} of ${MAP.length}.`, true);
+        checkFallWarning();
+      } else {
+        say("You're on the hidden platform. Swipe right to rejoin the main path.");
+      }
+      return;
+    }
+
+    if (dir === "right") moveForward();
+    else if (dir === "left") moveBackward();
+    else if (dir === "up") jump();
+  }
+
+  // ---------- Swipe detection ----------
+  let touchStartX = 0, touchStartY = 0, touchStartT = 0;
+
+  function onTouchStart(e) {
+    const t = e.changedTouches[0];
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+    touchStartT = Date.now();
+  }
+
+  function onTouchEnd(e) {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    const dt = Date.now() - touchStartT;
+    const absX = Math.abs(dx), absY = Math.abs(dy);
+    const SWIPE_THRESHOLD = 30;
+
+    if (dt > 1000) return; // too slow, treat as not a swipe
+    if (absX < SWIPE_THRESHOLD && absY < SWIPE_THRESHOLD) {
+      // a tap, not a swipe
+      if (fireWindowOpen) {
+        fireWindowOpen = false;
+        score += 1;
+        fireHitSound();
+        say(`Hit! Plus 1 point. Score: ${score}.`, true);
+      }
+      return;
+    }
+
+    if (absY > absX && dy < 0) {
+      handleSwipe("up");
+    } else if (absX > absY) {
+      handleSwipe(dx > 0 ? "right" : "left");
+    }
+  }
+
+  document.body.addEventListener("touchstart", onTouchStart, { passive: true });
+  document.body.addEventListener("touchend", onTouchEnd, { passive: true });
+
+  // Keyboard fallback (arrow keys) for desktop testing / non-touch accessibility
+  document.addEventListener("keydown", (e) => {
+    if (!gameActive) return;
+    if (e.key === "ArrowRight") handleSwipe("right");
+    else if (e.key === "ArrowLeft") handleSwipe("left");
+    else if (e.key === "ArrowUp") handleSwipe("up");
+    else if (e.key === " ") {
+      e.preventDefault();
+      if (fireWindowOpen) {
+        fireWindowOpen = false;
+        score += 1;
+        fireHitSound();
+        say(`Hit! Plus 1 point. Score: ${score}.`, true);
+      }
+    }
+  });
+
+  // ---------- Start ----------
+  document.getElementById("startBtn").addEventListener("click", () => {
+    getCtx(); // unlock audio on user gesture
+    MAP = generateMap();
+    pos = 0;
+    onWallLedge = false;
+    awaitingLedgeRight = false;
+    awaitingHiddenLeft = false;
+    onHiddenPlatform = false;
+    awaitingPitLand = false;
+    foundSecret = false;
+    hasMushroom = false;
+    hasKey = false;
+    score = 0;
+    lives = 3;
+    fireWindowOpen = false;
+    busy = false;
+    gameActive = true;
+    document.getElementById("startBtn").textContent = "Restart";
+    const keyNote = levelNeedsKey ? " This level's door is locked — find the key!" : "";
+    say(`New map generated. ${MAP.length} tiles to the finish. Lives: ${lives}.${keyNote} Swipe right to begin.`, true);
+  });
+})();
+</script>
+</body>
+</html>

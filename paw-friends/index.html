@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Patili Dostlarımız İyilik Oyunu</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 520px;
+    margin: 30px auto;
+    background: #f7f7f7;
+    padding: 20px;
+    border-radius: 10px;
+  }
+  input, select, button {
+    width: 100%;
+    padding: 8px;
+    margin-top: 8px;
+    box-sizing: border-box;
+  }
+  button {
+    cursor: pointer;
+    margin-top: 15px;
+  }
+  h1 {
+    text-align: center;
+  }
+  .hidden {
+    display: none;
+  }
+  .success {
+    color: green;
+    font-weight: bold;
+  }
+  hr {
+    margin-top: 30px;
+  }
+  label {
+    font-weight: bold;
+  }
+  .info {
+    margin-top: 10px;
+    background: #e1f5e1;
+    padding: 10px;
+    border-radius: 5px;
+  }
+  #associations {
+    margin-top: 10px;
+    font-style: italic;
+    background: #dff0d8;
+    padding: 10px;
+    border-radius: 5px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Patili Dostlarımız İyilik Oyunu</h1>
+<p>Seviye: <span id="level">0</span> | Toplam Puan: <span id="totalPoints">0</span> (Günlük maksimum 3.000.000 puan)</p>
+
+<div id="step-start">
+  <label>Hayvanınızın ismi:
+    <input type="text" id="animalName" placeholder="Örnek: Boncuk" />
+  </label>
+  <button type="button" id="btnStart">Başla</button>
+</div>
+
+<div id="step-doGood" class="hidden">
+  <p>Hayvanınız: <b id="showAnimalName"></b></p>
+  <label>Yaptığınız iyiliğin adı:
+    <input type="text" id="goodDeed" placeholder="Örnek: Parkta oynadık" />
+  </label>
+  <label>İyilik kaç dakika sürdü?
+    <input type="number" id="duration" min="1" placeholder="Dakika" />
+  </label>
+  <button type="button" id="btnCalculatePoints">Puan Hesapla</button>
+</div>
+
+<div id="step-selectPoints" class="hidden">
+  <p>Yaptığınız iyilikten gelen puan: <b id="calculatedPoints">0</b></p>
+  <label>Bağışlamak istediğiniz puanı seçin (en fazla bu kadar):
+    <input type="number" id="selectedPoints" min="1" />
+  </label> <div class="info" id="kiloInfo">Gönderilebilecek mama miktarı: 0 kg</div>
+  <button type="button" id="btnContinue">Devam Et</button>
+</div>
+
+<div id="step-donate" class="hidden">
+  <p>Bağışlayacağınız puan: <b id="finalSelectedPoints">0</b></p>
+  <label>Hangi mama türünü göndermek istersiniz?
+    <select id="foodType">
+      <option value="kedi maması">Kedi Maması</option>
+      <option value="köpek maması">Köpek Maması</option>
+    </select>
+  </label>
+  <label>Hangi ülkeye göndermek istersiniz?
+    <select id="country"></select>
+  </label>
+  <div id="associations"></div>
+  <button type="button" id="btnDonate">Mama Bağışla</button>
+</div>
+
+<div id="step-done" class="hidden">
+  <p id="thankYouMessage" class="success"></p>
+  <button type="button" id="btnNewGoodDeed">Yeni İyilik Yap</button>
+</div>
+
+<hr />
+<small>Oyun devam ediyor. Kapatana kadar puanlarınız ve seviyeniz kaydedilir.</small>
+
+<script>
+const MAX_DAILY_POINTS = 3000000;
+const POINTS_PER_MINUTE = 10;
+const POINTS_PER_KG_FOOD = 1000;
+
+const countries = {
+  "Türkiye": ["Patili Yürekler Derneği", "Sokak Hayvanları Koruma Vakfı", "Mutlu Patiler Platformu"],
+  "Azerbaycan": ["Hayvan Dostları Derneği", "Baku Patili Dostlar", "Yaşayan Sokaklar Vakfı"],
+  "Almanya": ["Tierschutzverein Berlin", "Animal Help Deutschland", "Pfotenfreunde e.V."],
+  "ABD": ["American Humane", "The Humane Society", "Best Friends Animal Society"],
+  "Fransa": ["SPA", "Fondation 30 Millions d’Amis", "Association Stéphane Lamart"],
+  "Japonya": ["Japan Animal Welfare Society", "Animal Rights Center", "Nekokatsu"],
+  "Brezilya": ["Amigos dos Animais", "Instituto Luisa Mell", "SOS Animal Brasil"],
+  "İtalya": ["ENPA", "LAV", "OIPA Italia"],
+  "İspanya": ["Fundación Affinity", "Protectora de Animales de Madrid", "ANAA"],
+  "Rusya": ["ZooProtect", "RusAnimal Welfare", "Paws Rescue"],
+  "Meksika": ["Gente por la Defensa Animal", "Fundación Animalista", "Refugio San Francisco"],
+  "Hindistan": ["Blue Cross of India", "Animal Welfare Board of India", "People for Animals"],
+  "Kanada": ["Canadian Federation of Humane Societies", "Toronto Humane Society", "BC SPCA"],
+  "Güney Afrika": ["NSPCA", "The Animal Welfare Society", "Friendicoes SECA"],
+  "İngiltere": ["RSPCA", "Dogs Trust", "Blue Cross"],
+  "Avustralya": ["RSPCA Australia", "Animal Welfare League", "Australian Animal Protection Society"],
+  "Hollanda": ["Dierenbescherming", "Stichting AAP", "Animal Rights Netherlands"],
+  "Polonya": ["Fundacja Viva!", "Otwarte Klatki", "Animal Rescue Polska"],
+  "İsveç": ["Djurskyddet Sverige", "Swedish Animal Welfare Agency", "Anima"],
+  "Norveç": ["Dyrebeskyttelsen Norge", "NOAH for Animal Rights", "Dyrevernalliansen"]
+};
+
+const totalPointsElem = document.getElementById("totalPoints");
+const levelElem = document.getElementById("level");
+const countrySelect = document.getElementById("country");
+const associationsDiv = document.getElementById("associations");
+
+let totalPoints = parseInt(localStorage.getItem("totalPoints")) || 0; function updateUI() {
+  totalPointsElem.textContent = totalPoints.toLocaleString("tr-TR");
+  levelElem.textContent = Math.floor(totalPoints / 100000);
+}
+
+function showStep(stepId) {
+  ["step-start", "step-doGood", "step-selectPoints", "step-donate", "step-done"].forEach(id => {
+    document.getElementById(id).classList.add("hidden");
+  });
+  document.getElementById(stepId).classList.remove("hidden");
+}
+
+function populateCountries() {
+  for (let country in countries) {
+    const opt = document.createElement("option");
+    opt.value = country;
+    opt.textContent = country;
+    countrySelect.appendChild(opt);
+  }
+  updateAssociations();
+}
+
+function updateAssociations() {
+  const selected = countrySelect.value;
+  const list = countries[selected];
+  associationsDiv.innerHTML = "<b>" + selected + " Ülkesindeki Dernekler:</b><ul>" +
+    list.map(d => "<li>" + d + "</li>").join("") + "</ul>";
+}
+
+document.getElementById("btnStart").addEventListener("click", () => {
+  const animalName = document.getElementById("animalName").value.trim();
+  if (!animalName) return alert("Lütfen hayvanınızın ismini girin");
+  document.getElementById("showAnimalName").textContent = animalName;
+  showStep("step-doGood");
+});
+
+document.getElementById("btnCalculatePoints").addEventListener("click", () => {
+  const goodDeed = document.getElementById("goodDeed").value.trim();
+  const duration = parseInt(document.getElementById("duration").value);
+  if (!goodDeed) return alert("Lütfen iyiliğin adını girin");
+  if (!duration || duration <= 0) return alert("Geçerli bir dakika girin");
+
+  const points = duration * POINTS_PER_MINUTE;
+  document.getElementById("calculatedPoints").textContent = points.toLocaleString("tr-TR");
+  const selPoints = document.getElementById("selectedPoints");
+  selPoints.value = points;
+  selPoints.max = points;
+  document.getElementById("kiloInfo").textContent = "Gönderilebilecek mama miktarı: " + (points / POINTS_PER_KG_FOOD).toFixed(2) + " kg"; selPoints.dataset.points = points;
+  showStep("step-selectPoints");
+});
+
+document.getElementById("selectedPoints").addEventListener("input", (e) => {
+  const val = parseInt(e.target.value);
+  if (!val || val < 1) {
+    document.getElementById("kiloInfo").textContent = "Gönderilebilecek mama miktarı: 0 kg";
+    return;
+  }
+  document.getElementById("kiloInfo").textContent = "Gönderilebilecek mama miktarı: " + (val / POINTS_PER_KG_FOOD).toFixed(2) + " kg";
+});
+
+document.getElementById("btnContinue").addEventListener("click", () => {
+  const selPoints = parseInt(document.getElementById("selectedPoints").value);
+  const maxPoints = parseInt(document.getElementById("selectedPoints").max);
+  if (!selPoints || selPoints < 1) return alert("Geçerli puan girin");
+  if (selPoints > maxPoints) return alert("Seçilen puan, kazanılan puandan fazla olamaz");
+  if (totalPoints + selPoints > MAX_DAILY_POINTS) return alert("Günlük maksimum puanı aştınız"); document.getElementById("finalSelectedPoints").textContent = selPoints.toLocaleString("tr-TR");
+  document.getElementById("finalSelectedPoints").dataset.selPoints = selPoints;
+  showStep("step-donate");
+});
+
+document.getElementById("btnDonate").addEventListener("click", () => {
+  const selPoints = parseInt(document.getElementById("finalSelectedPoints").dataset.selPoints);
+  const food = document.getElementById("foodType").value;
+  const country = document.getElementById("country").value;
+  const kilo = (selPoints / POINTS_PER_KG_FOOD).toFixed(2);
+
+  totalPoints += selPoints;
+  localStorage.setItem("totalPoints", totalPoints);
+  updateUI();
+
+  document.getElementById("thankYouMessage").innerHTML = `Mama bağışınız alındı! Patili dostlarımız size minnettar.<br>
+  <b>Ülke:</b> ${country}<br>
+  <b>Mama:</b> ${food}<br>
+  <b>Bağışlanan Puan:</b> ${selPoints.toLocaleString("tr-TR")}<br>
+  <b>Gönderilen Mama:</b> ${kilo} kg`;
+
+  showStep("step-done");
+}); document.getElementById("btnNewGoodDeed").addEventListener("click", () => {
+  document.getElementById("goodDeed").value = "";
+  document.getElementById("duration").value = "";
+  document.getElementById("selectedPoints").value = "";
+  document.getElementById("kiloInfo").textContent = "Gönderilebilecek mama miktarı: 0 kg";
+  showStep("step-doGood");
+});
+
+document.getElementById("country").addEventListener("change", updateAssociations);
+
+// İlk yükleme
+populateCountries();
+updateUI();
+showStep("step-start");
+</script>
+
+</body>
+</html>

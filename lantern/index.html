@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lantern - a short story you steer by ear</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0c1117; color:#e8eef6; font:18px/1.6 Georgia, serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; font-family:system-ui, sans-serif; margin:.2em 0 .4em; letter-spacing:.02em; }
+  .panel { border:1px solid #2c3746; border-radius:10px; padding:14px 16px; margin:12px 0; background:#121a23; }
+  button { font:inherit; font-family:system-ui, sans-serif; padding:9px 13px; border-radius:8px; border:1px solid #3b4757; background:#1b2532; color:#e8eef6; cursor:pointer; margin:0 6px 6px 0; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1b2532; border:1px solid #3b4757; border-radius:4px; padding:1px 6px; font-size:.9em; font-family:system-ui, sans-serif; }
+  .muted { color:#9db0c4; font-family:system-ui, sans-serif; font-size:.95em; }
+  #text { white-space:pre-wrap; }
+  #choices { font-family:system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<h1>Lantern</h1>
+<p class="muted">A short story, about ten minutes, told aloud. Press a number to choose. There is no right answer and nothing to lose.</p>
+
+<div class="panel">
+  <p id="text">You are standing at the edge of a road at dusk, holding a lantern that is not lit.</p>
+  <p id="choices">Press 1 to begin.</p>
+  <p><button id="start">Begin</button> <button id="read">Read this again</button> <button id="speech">Speech: on</button></p>
+</div>
+
+<div class="panel">
+  <h2 class="muted" style="font-size:1em;margin:.2em 0">Keys</h2>
+  <p class="muted"><kbd>1</kbd> to <kbd>4</kbd> choose, <kbd>R</kbd> read the passage again, <kbd>V</kbd> speech on or off, <kbd>?</kbd> help</p>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Each scene: text, then choices as [label, nextSceneId]. An empty choices list ends the story.
+  var SCENES = {
+    start: {
+      text: 'You are standing at the edge of a road at dusk, holding a lantern that is not lit. ' +
+            'Behind you the town is closing its shutters. Ahead, the road goes into trees and the dark between them is complete.',
+      choices: [['Walk on into the trees', 'trees'], ['Turn back into town', 'town'], ['Stand still and listen', 'listen']]
+    },
+    listen: {
+      text: 'You stand still. The road is quieter than a road should be. Under the wind there is a sound like a rope being pulled ' +
+            'through a hand, slow and even, coming from the trees. Then it stops, as though it has heard you listening.',
+      choices: [['Go towards the sound', 'trees'], ['Turn back into town', 'town'], ['Call out', 'call']]
+    },
+    call: {
+      text: 'You call out. Your voice goes into the trees and does not come back. ' +
+            'After a while something answers, not in words, but in the same even rhythm of the rope, closer than the trees.',
+      choices: [['Walk towards it', 'trees'], ['Turn back, quickly', 'town']]
+    },
+    trees: {
+      text: 'The trees take the last of the light. Your lantern is cold in your hand. ' +
+            'Three steps in, the road is gone and there is only a path of flattened grass, and on the grass, a little way ahead, a lit lantern is standing by itself.',
+      choices: [['Pick up the lit lantern', 'lantern'], ['Leave it and keep to the grass path', 'path'], ['Go back to the road', 'road']]
+    },
+    road: {
+      text: 'You turn and walk back the way you came, and the trees let you. The road is where you left it. ' +
+            'The town lights are on. Behind you, in the trees, something is still pulling a rope, slow and even, and it will be there tomorrow.',
+      choices: [['Go home', 'home'], ['Turn around again', 'trees']]
+    },
+    lantern: {
+      text: 'You lift the lit lantern. It is warm and ordinary and it is yours now. The grass path is suddenly easy to see. ' +
+            'It runs between the trunks to a door standing in nothing, with a knocker and no wall around it.',
+      choices: [['Knock', 'knock'], ['Walk past the door', 'past'], ['Put the lantern down and leave', 'leave']]
+    },
+    path: {
+      text: 'You leave the lantern where it is and follow the flattened grass. In the dark you count your steps to keep calm. ' +
+            'At forty the path ends at a low stone wall, and sitting on the wall, with its back to you, is someone with a rope in their hands.',
+      choices: [['Speak to them', 'speak'], ['Step back quietly', 'trees'], ['Wait', 'wait']]
+    },
+    knock: {
+      text: 'You knock. The door opens onto a room with a fire and a chair and nobody in it, and on the chair a coat, still warm. ' +
+            'The door behind you closes without a sound, and the fire makes the only noise in the world.',
+      choices: [['Sit down and wait', 'home'], ['Search the room', 'search'], ['Try the door again', 'past']]
+    },
+    past: {
+      text: 'You walk past the door and it does not follow. The trees thin. The grass path becomes gravel, then a lane, then the road, ' +
+            'and the town is ahead with its shutters and its lights, and you are carrying nothing and you have lost nothing.',
+      choices: [['Go home', 'home']]
+    },
+    leave: {
+      text: 'You set the lantern down on the grass and step away from it. The light stays where it is, patient, like a thing waiting to be needed. ' +
+            'You find the road by the sound of your own feet and you do not look back.',
+      choices: [['Go home', 'home']]
+    },
+    speak: {
+      text: 'You say hello. The person on the wall does not turn, but the rope stops. "You are early," they say, in a voice like a door opening. ' +
+            '"Or I am late. It comes to the same thing on this road."',
+      choices: [['Ask who they are', 'who'], ['Ask what the rope is for', 'rope'], ['Say nothing and sit beside them', 'wait']]
+    },
+    who: {
+      text: '"I keep the road," they say. "Not the trees, not the town. The road, so it stays a road. It is not much of a job and there is a great deal of it." ' +
+            'They hold out the rope, and you see it is not a rope at all but a length of the road itself, soft as cloth.',
+      choices: [['Take it', 'take'], ['Ask what happens if you refuse', 'refuse']]
+    },
+    rope: {
+      text: '"To keep it taut," they say. "A road that goes slack is only a field with ideas." ' +
+            'They pull once, evenly, and far off in the trees something answers with the same slow sound you heard from the road.',
+      choices: [['Take the rope', 'take'], ['Ask what happens if you refuse', 'refuse']]
+    },
+    refuse: {
+      text: '"Then you walk on and someone else is early," they say, without unkindness. ' +
+            'They nod at the road behind you, and the town is there, and your feet are already turning.',
+      choices: [['Go home', 'home']]
+    },
+    take: {
+      text: 'The rope is warm. The person on the wall stands, and their face is not a face you will remember, and they walk away down the road ' +
+            'as though they had been waiting a long time to be relieved. You sit on the wall with the rope in your hands, and pull, slow and even.',
+      choices: [['Keep pulling', 'end_keeper'], ['Put the rope down and follow them', 'end_follow']]
+    },
+    wait: {
+      text: 'You wait. The person on the wall pulls the rope, slow and even, and after a while the waiting stops feeling like waiting. ' +
+            'The sky goes from dark to less dark. When you look again the wall is empty and the rope is lying at your feet.',
+      choices: [['Pick up the rope', 'take'], ['Leave it and go', 'home']]
+    },
+    search: {
+      text: 'There is a coat, a chair, a fire, and on the mantel a single playing card, face down. You turn it over. ' +
+            'It is the sort of card that means something to whoever left it, and nothing at all to you, and you put it back exactly as it was.',
+      choices: [['Sit down and wait', 'home'], ['Leave through the door', 'past']]
+    },
+    home: {
+      text: 'You go home. The kettle is where you left it. The night is the size it always was. ' +
+            'Once, before you sleep, you think you hear a rope being pulled, slow and even, and then you do not.',
+      choices: [['The end. Begin again', 'start']]
+    },
+    end_keeper: {
+      text: 'You keep the road. The work is not hard, only endless, and the road is grateful in the way that roads are, which is to say it stays where it is. ' +
+            'In the morning someone comes along it, early, holding an unlit lantern, and you tell them where the trees begin.',
+      choices: [['The end. Begin again', 'start']]
+    },
+    end_follow: {
+      text: 'You put the rope down and follow. They do not look surprised. The road takes you both back to the town, and in the morning ' +
+            'you cannot remember which of you was the one sitting on the wall, and it does not seem to matter, and the road is still there.',
+      choices: [['The end. Begin again', 'start']]
+    }
+  };
+
+  var here = 'start', speechOn = true, voices = [], lastSpoken = '';
+  var textEl = document.getElementById('text');
+  var choicesEl = document.getElementById('choices');
+  var live = document.getElementById('live');
+
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    lastSpoken = text;
+    live.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.98;
+      u.pitch = 1;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function show(id) {
+    var scene = SCENES[id];
+    if (!scene) return;
+    here = id;
+    textEl.textContent = scene.text;
+    var lines = scene.choices.map(function (c, i) { return (i + 1) + '. ' + c[0]; });
+    choicesEl.textContent = lines.join('\n');
+    var spoken = scene.text + ' ' + scene.choices.map(function (c, i) { return 'Press ' + (i + 1) + ' to ' + c[0].toLowerCase() + '.'; }).join(' ');
+    speak(spoken, true);
+  }
+
+  function choose(n) {
+    var scene = SCENES[here];
+    if (!scene || !scene.choices[n - 1]) { speak('There is no choice ' + n + ' here.', true); return; }
+    show(scene.choices[n - 1][1]);
+  }
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on.', true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (/^[1-4]$/.test(k)) { e.preventDefault(); choose(parseInt(k, 10)); return; }
+    if (k === 'r' || k === 'R') { e.preventDefault(); show(here); return; }
+    if (k === 'v' || k === 'V') { e.preventDefault(); toggleSpeech(); return; }
+    if (k === '?') { e.preventDefault(); speak('Press the number of the choice you want. R reads the passage again. V turns speech on or off.', true); return; }
+  });
+
+  document.getElementById('start').addEventListener('click', function () { show('start'); });
+  document.getElementById('read').addEventListener('click', function () { show(here); });
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('start').focus();
+})();
+</script>
+</body>
+</html>

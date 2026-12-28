@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mental Maths by Ear - spoken arithmetic drills</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0d1219; color:#e9eff7; font:18px/1.55 system-ui, sans-serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; margin:.2em 0 .4em; }
+  h2 { font-size:1.05em; margin:.6em 0 .3em; }
+  .panel { border:1px solid #2d3846; border-radius:10px; padding:12px 14px; margin:12px 0; background:#131b24; }
+  button { font:inherit; padding:9px 13px; border-radius:8px; border:1px solid #3c4859; background:#1c2632; color:#e9eff7; cursor:pointer; margin:0 6px 6px 0; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1c2632; border:1px solid #3c4859; border-radius:4px; padding:1px 6px; font-size:.9em; }
+  .muted { color:#9db0c4; }
+  #typed { font-family:ui-monospace, monospace; font-size:1.5em; min-height:1.4em; letter-spacing:.1em; }
+  #score { font-weight:700; }
+</style>
+</head>
+<body>
+<h1>Mental Maths by Ear</h1>
+<p class="muted">A sum is read out, you type the answer and press Enter. It tells you if you were right and keeps your score. Nothing to look at.</p>
+
+<div class="panel">
+  <p id="typed" aria-hidden="true">&nbsp;</p>
+  <p id="score">No sums answered yet.</p>
+  <p id="status">Press Enter to hear your first sum.</p>
+  <p><button id="next">Next sum</button> <button id="repeat">Say it again</button> <button id="speech">Speech: on</button></p>
+</div>
+
+<div class="panel">
+  <h2>Keys</h2>
+  <ul>
+    <li>Type the answer with the number keys, <kbd>Enter</kbd> to send it, <kbd>Backspace</kbd> to correct</li>
+    <li><kbd>Enter</kbd> with nothing typed hears the next sum</li>
+    <li><kbd>Escape</kbd> skips a sum, <kbd>Tab</kbd> with nothing typed repeats the last one</li>
+    <li><kbd>?</kbd> instructions, <kbd>-</kbd> speech on or off</li>
+  </ul>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var answer = 0, typed = '', asked = 0, right = 0, speechOn = true, voices = [], lastSpoken = '';
+  var statusEl = document.getElementById('status');
+  var scoreEl = document.getElementById('score');
+  var typedEl = document.getElementById('typed');
+  var live = document.getElementById('live');
+
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    lastSpoken = text;
+    statusEl.textContent = text;
+    live.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.05;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+    return ac;
+  }
+  function beep(f, d, v, type) {
+    var a = ctx(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    o.connect(g); g.connect(a.destination);
+    var t = a.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v || 0.16, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.start(t); o.stop(t + d + 0.02);
+  }
+
+  function nextSum() {
+    var kind = Math.floor(Math.random() * 3);
+    var a, b, text;
+    if (kind === 0) {
+      a = 2 + Math.floor(Math.random() * 98);
+      b = 2 + Math.floor(Math.random() * 98);
+      answer = a + b;
+      text = a + ' plus ' + b;
+    } else if (kind === 1) {
+      a = 10 + Math.floor(Math.random() * 90);
+      b = 1 + Math.floor(Math.random() * (a - 1));
+      answer = a - b;
+      text = a + ' minus ' + b;
+    } else {
+      a = 2 + Math.floor(Math.random() * 11);
+      b = 2 + Math.floor(Math.random() * 11);
+      answer = a * b;
+      text = a + ' times ' + b;
+    }
+    typed = '';
+    typedEl.textContent = '\u00a0';
+    speak(text + '?', true);
+  }
+
+  function submit() {
+    if (!typed) { nextSum(); return; }
+    var given = parseInt(typed, 10);
+    asked++;
+    if (given === answer) {
+      right++;
+      beep(780, 0.14, 0.18);
+      speak('Right, ' + answer + '. ' + right + ' of ' + asked + '. Press Enter for the next sum.', true);
+    } else {
+      beep(170, 0.2, 0.18, 'square');
+      speak('Not quite. It was ' + answer + '. ' + right + ' of ' + asked + '. Press Enter for the next sum.', true);
+    }
+    scoreEl.textContent = right + ' right out of ' + asked + '.';
+    typed = '';
+    typedEl.textContent = '\u00a0';
+    answer = 0;
+  }
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on.', true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (/^[0-9]$/.test(k)) { e.preventDefault(); typed += k; typedEl.textContent = typed; return; }
+    if (k === 'Enter') { e.preventDefault(); submit(); return; }
+    if (k === 'Backspace') { e.preventDefault(); typed = typed.slice(0, -1); typedEl.textContent = typed || '\u00a0'; return; }
+    if (k === 'Escape') { e.preventDefault(); nextSum(); return; }
+    if (k === 'Tab') { e.preventDefault(); if (lastSpoken) speak(lastSpoken, true); return; }
+    if (k === '-') { e.preventDefault(); toggleSpeech(); return; }
+    if (k === '?') { e.preventDefault(); speak('A sum is read out. Type the answer with the number keys and press Enter. Enter with nothing typed gives a new sum. Escape skips. Tab repeats the last thing said. Minus turns speech on or off.', true); return; }
+  });
+
+  document.getElementById('next').addEventListener('click', nextSum);
+  document.getElementById('repeat').addEventListener('click', function () { if (lastSpoken) speak(lastSpoken, true); });
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('next').focus();
+})();
+</script>
+</body>
+</html>

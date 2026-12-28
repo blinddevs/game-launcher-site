@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Shadow Strike</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#gc{width:100%;height:100%;position:relative}
+#fo{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#111;color:#fff;z-index:9999;overflow-y:auto;padding:20px;font-family:system-ui,sans-serif;font-size:17px;line-height:1.5}
+#fo.active{display:block}
+#fo label{display:block;margin:16px 0 4px;font-weight:bold;font-size:18px}
+#fo .hint{display:block;margin:0 0 10px;padding:10px;background:#1a1a2e;border-left:3px solid #4a9;font-size:14px;color:#ccc;border-radius:0 6px 6px 0}
+#fo input,#fo textarea,#fo select{width:100%;padding:12px;font-size:16px;background:#222;color:#fff;border:2px solid #555;border-radius:8px;margin-bottom:4px}
+#fo button{padding:14px 28px;font-size:18px;margin:10px 8px 10px 0;background:#2a6;color:#fff;border:none;border-radius:8px}
+#fo button.cancel{background:#a33}
+#fo h2{margin-bottom:16px}
+#fo .hidden{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+</head>
+<body>
+<div id="gc"></div>
+<div id="fo" role="dialog" aria-label="Mission Creator" aria-modal="true">
+<h2>Create Mission</h2>
+<div aria-live="polite" class="sr" id="fa"></div>
+<form id="mf">
+<label for="mn">Mission Name</label>
+<input id="mn" required placeholder="e.g. Warehouse Raid">
+<span class="hint">Example: "Warehouse Raid", "Night Extraction", "Last Stand". Spoken when the mission begins and shown in the mission list.</span>
+<label for="md">Description</label>
+<textarea id="md" rows="2" placeholder="What happens"></textarea>
+<span class="hint">Spoken aloud when you select the mission. Purely informational, does not affect gameplay.</span>
+<label for="me">Number of Enemies (1 to 30)</label>
+<input type="number" id="me" min="1" max="30" value="5">
+<span class="hint">3 warmup, 5 standard, 10 challenging, 20 extreme. For 8 or fewer all spawn immediately. For more, half spawn now and the rest walk in from the edges over 20 seconds.</span>
+<label for="mf2">Difficulty</label>
+<select id="mf2"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="extreme">Extreme</option></select>
+<span class="hint">Easy: 18 HP, slow, shoot every 4s, 35% accuracy. Medium: 30 HP, normal, 2.5s, 50%. Hard: 42 HP, fast, 1.8s, 65%. Extreme: 60 HP, very fast, 1.2s, 75%.</span>
+<label for="mo">Objective Type</label>
+<select id="mo"><option value="eliminate">Eliminate All Enemies</option><option value="survive">Survive for Duration</option><option value="rescue">Rescue NPC (kill enemies first)</option></select>
+<span class="hint">Eliminate: Kill every enemy, mission ends instantly. Survive: Stay alive until timer expires. You can ALSO win early by killing all enemies AND rescuing the NPC, in ANY order. Rescue: Kill all enemies first, then NPC beacon activates, find and long press to rescue.</span>
+<div id="dur-wrap">
+<label for="mdur">Survival Duration (seconds)</label>
+<input type="number" id="mdur" min="10" max="300" value="60">
+<span class="hint">Only for Survive. Voice announces time every 10 seconds.</span>
+</div>
+<label for="ma">Arena Size</label>
+<select id="ma"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option></select>
+<span class="hint">Small 15m intense. Medium 25m balanced. Large 40m enemies approach from distance.</span>
+<label for="mnp">NPC Allies</label>
+<select id="mnp"><option value="none">None</option><option value="one">One Ally</option><option value="two">Two Allies</option></select>
+<span class="hint">None: pure combat. One: Alpha. Two: Alpha and Bravo. In Rescue you must find them after killing enemies. In Survive they are optional for early victory in any order.</span>
+<button type="submit">Save Mission</button>
+<button type="button" id="bx">Export .stsk</button>
+<button type="button" class="cancel" id="bc">Cancel</button>
+</form>
+</div>
+<input type="file" id="fi" accept=".stsk" style="display:none">
+<div aria-live="assertive" class="sr" id="sl"></div>
+<script>
+'use strict';
+const AC=new(window.AudioContext||window.webkitAudioContext)();
+const MG=AC.createGain();MG.gain.value=0.85;
+const comp=AC.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=12;comp.attack.value=0.003;comp.release.value=0.25;
+MG.connect(comp);comp.connect(AC.destination);
+const rLen=AC.sampleRate*2.5;const rBuf=AC.createBuffer(2,rLen,AC.sampleRate);
+for(let c=0;c<2;c++){const d=rBuf.getChannelData(c);for(let i=0;i<rLen;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/rLen,2.2);}
+const rev=AC.createConvolver();rev.buffer=rBuf;const rG=AC.createGain();rG.gain.value=0.3;rev.connect(rG);rG.connect(MG);
+const dry=AC.createGain();dry.gain.value=0.85;dry.connect(MG);
+function out(n){n.connect(dry);n.connect(rev);}
+const syn=window.speechSynthesis;let blocked=false,_sr=1.1;
+function speak(t,o={}){const{int=true,block=false}=o;if(blocked&&!block)return;if(int||block)syn.cancel();if(block)blocked=true;const u=new SpeechSynthesisUtterance(t);u.rate=_sr;u.onend=()=>{if(block)blocked=false;};u.onerror=()=>{if(block)blocked=false;};syn.speak(u);}
+function vib(p){if(window._vib!==false&&navigator.vibrate)navigator.vibrate(p);}
+const S={nc:null,
+noise(d){if(!this.nc||this.nc.duration<d){const l=AC.sampleRate*Math.max(d,3);const b=AC.createBuffer(1,l,AC.sampleRate);const a=b.getChannelData(0);for(let i=0;i<l;i++)a[i]=Math.random()*2-1;this.nc=b;}return this.nc;},
+pn(d,v,p,fl,fh){const s=AC.createBufferSource();s.buffer=this.noise(d);const g=AC.createGain();g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);const pn=AC.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,p||0));if(fl||fh){const f=AC.createBiquadFilter();f.type=fl&&fh?'bandpass':fl?'highpass':'lowpass';f.frequency.value=fl||fh;f.Q.value=0.8;s.connect(f);f.connect(g);}else s.connect(g);g.connect(pn);out(pn);s.start();s.stop(AC.currentTime+d);},
+t(f,d,ty,v,p){const o=AC.createOscillator();o.type=ty||'sine';o.frequency.value=f;const g=AC.createGain();g.gain.setValueAtTime(v||0.2,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);const pn=AC.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,p||0));o.connect(g);g.connect(pn);out(pn);o.start();o.stop(AC.currentTime+d);},
+pistol(p){this.t(3000,0.015,'square',0.1,p);this.pn(0.08,0.5,p,300,5000);this.t(90,0.12,'sine',0.3,p);this.t(60,0.15,'sine',0.15,p);this.pn(0.03,0.35,p,2500,9000);},
+shotgun(p){this.t(2000,0.02,'square',0.12,p);this.pn(0.2,0.7,p,100,3000);this.t(50,0.3,'sine',0.5,p);this.t(35,0.35,'sine',0.35,p);this.t(70,0.2,'sawtooth',0.2,p);this.pn(0.08,0.5,p,1500,6000);},
+eshot(p,d){const v=Math.max(0.1,0.4-d*0.018);this.pn(0.07,v,p,300,3000);this.t(180,0.05,'sawtooth',v*0.5,p);},
+hit(p){this.t(1800,0.04,'sine',0.3,p);this.t(2400,0.03,'sine',0.2,p);this.pn(0.03,0.15,p,3000,6000);},
+kill(p){this.t(880,0.08,'sine',0.3,p);setTimeout(()=>this.t(1100,0.08,'sine',0.3,p),60);setTimeout(()=>this.t(1320,0.12,'sine',0.35,p),120);},
+reloadPistol(){this.t(400,0.03,'square',0.12);setTimeout(()=>{this.t(600,0.03,'square',0.15);},300);setTimeout(()=>{this.t(1200,0.03,'sine',0.15);},550);},
+reloadShotgun(){this.t(200,0.05,'square',0.15);setTimeout(()=>{this.t(150,0.06,'square',0.18);},500);setTimeout(()=>{this.t(350,0.04,'square',0.15);},1000);setTimeout(()=>{this.t(900,0.04,'sine',0.15);},1800);},
+empty(){this.t(100,0.02,'square',0.12);},
+step(p){this.pn(0.08,0.22,p,80,900);this.t(65,0.06,'sine',0.15,p);this.t(45,0.08,'sine',0.1,p);},
+estep(p,d){const v=Math.max(0.04,0.25-d*0.012);this.pn(0.06,v,p,60,700);this.t(55,0.05,'sine',v*0.6,p);},
+dmg(){this.t(90,0.25,'sawtooth',0.35);this.t(60,0.3,'sine',0.25);this.pn(0.12,0.3,0,100,2000);vib([100,50,100]);},
+radar(p,d){const f=400+Math.max(0,(15-d))*80;const v=Math.max(0.06,0.35-d*0.018);this.t(f,0.06,'sine',v,p);},
+beacon(p,d){const v=Math.max(0.06,0.35-d*0.016);this.t(523,0.12,'sine',v,p);setTimeout(()=>this.t(659,0.12,'sine',v,p),130);setTimeout(()=>this.t(784,0.15,'sine',v*1.1,p),260);},
+npcFound(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>this.t(f,0.15,'sine',0.3),i*100));},
+nav(){this.t(700,0.05,'sine',0.12);},sel(){this.t(600,0.06,'sine',0.2);setTimeout(()=>this.t(900,0.08,'sine',0.2),70);},
+back(){this.t(500,0.06,'sine',0.14);setTimeout(()=>this.t(350,0.08,'sine',0.1),70);},
+adjU(){this.t(800,0.04,'sine',0.14);},adjD(){this.t(400,0.04,'sine',0.14);},
+adjOk(){this.t(700,0.05,'sine',0.2);setTimeout(()=>this.t(1050,0.07,'sine',0.2),60);},
+bound(){this.t(150,0.08,'square',0.14);},
+objDone(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>this.t(f,0.2,'sine',0.3),i*120));},
+mDone(){[523,659,784,1047,1319,1568].forEach((f,i)=>setTimeout(()=>this.t(f,0.3,'sine',0.3),i*140));},
+mFail(){[400,350,300,200].forEach((f,i)=>setTimeout(()=>this.t(f,0.3,'sawtooth',0.2),i*200));},
+tutOk(){this.t(660,0.08,'sine',0.25);setTimeout(()=>this.t(880,0.1,'sine',0.25),80);setTimeout(()=>this.t(1100,0.12,'sine',0.3),160);},
+lock(p){this.t(1200,0.06,'sine',0.22,p);this.t(1600,0.06,'sine',0.16,p);},
+gunSwitch(toS){if(toS){this.t(200,0.06,'square',0.2);setTimeout(()=>this.t(120,0.08,'square',0.25),100);}else{this.t(500,0.04,'square',0.15);setTimeout(()=>this.t(800,0.04,'sine',0.15),80);}},
+trackPing(p,d){const v=Math.max(0.08,0.4-d*0.02);const f=600+Math.max(0,(20-d))*30;this.t(f,0.1,'triangle',v,p);},
+all:[['Pistol',()=>S.pistol(0)],['Shotgun',()=>S.shotgun(0)],['Enemy Shot',()=>S.eshot(0,5)],['Hit',()=>S.hit(0)],['Kill',()=>S.kill(0)],['Pistol Reload',()=>S.reloadPistol()],['Shotgun Reload',()=>S.reloadShotgun()],['Empty',()=>S.empty()],['Step',()=>S.step(0)],['Enemy Step',()=>S.estep(0,5)],['Radar',()=>S.radar(0,5)],['Beacon',()=>S.beacon(0,5)],['NPC Found',()=>S.npcFound()],['Damage',()=>S.dmg()],['Gun Switch',()=>S.gunSwitch(true)],['Track Ping',()=>S.trackPing(0,5)],['Nav',()=>S.nav()],['Select',()=>S.sel()],['Back',()=>S.back()],['Obj Done',()=>S.objDone()],['Win',()=>S.mDone()],['Fail',()=>S.mFail()],['Tut OK',()=>S.tutOk()],['Lock',()=>S.lock(0)]]};
+let ambNodes=null,ambMelodyInt=null;const PENT=[261.6,293.7,329.6,392.0,440.0,523.3,587.3,659.3];
+function startAmbient(){stopAmbient();const o1=AC.createOscillator();o1.type='triangle';o1.frequency.value=130.8;const o2=AC.createOscillator();o2.type='triangle';o2.frequency.value=131.5;const o3=AC.createOscillator();o3.type='sine';o3.frequency.value=65.4;const padG=AC.createGain();padG.gain.value=0.04;const lfo=AC.createOscillator();lfo.type='sine';lfo.frequency.value=0.15;const lfoG=AC.createGain();lfoG.gain.value=0.015;lfo.connect(lfoG);lfoG.connect(padG.gain);const pf=AC.createBiquadFilter();pf.type='lowpass';pf.frequency.value=400;o1.connect(pf);o2.connect(pf);o3.connect(pf);pf.connect(padG);out(padG);o1.start();o2.start();o3.start();lfo.start();ambNodes={o1,o2,o3,lfo};
+function ping(){if(st!==ST.PLAY&&st!==ST.TUT){ambMelodyInt=setTimeout(ping,4000);return;}const note=PENT[Math.floor(Math.random()*PENT.length)];const pan=Math.random()*1.6-0.8;const vol=0.04+Math.random()*0.04;S.t(note,0.8,'sine',vol,pan);if(Math.random()>0.5)setTimeout(()=>S.t(note*1.5,0.6,'sine',vol*0.6,pan*0.5),200+Math.random()*300);ambMelodyInt=setTimeout(ping,3000+Math.random()*5000);}ambMelodyInt=setTimeout(ping,2000);}
+function stopAmbient(){if(ambNodes){try{ambNodes.o1.stop();ambNodes.o2.stop();ambNodes.o3.stop();ambNodes.lfo.stop();}catch{}ambNodes=null;}if(ambMelodyInt){clearTimeout(ambMelodyInt);ambMelodyInt=null;}}
+const GUNS={pistol:{name:'Pistol',ammo:12,reload:1100,dmgMin:15,dmgMax:25,cone:0.5,snd:'pistol'},shotgun:{name:'Shotgun',ammo:6,reload:2000,dmgMin:40,dmgMax:60,cone:0.85,snd:'shotgun'}};
+const ST={MENU:0,MISS:1,PLAY:2,PAUSE:3,FORM:4,SET:5,TUT:6,SND:7,OVER:8,WIN:9,TRACK:10};
+let st=ST.MENU,mI=0,msI=0,setI=0,sndI=0,adj=false,inpBlock=false;
+const MENU=['Play Mission','Create Mission','Import Mission','Tutorial','Sound Library','Settings'];
+const sets=[{id:'vib',l:'Vibration',ty:'tog',v:true},{id:'vol',l:'Master Volume',ty:'sl',mn:10,mx:100,st:5,v:85,u:'%'},{id:'sr',l:'Speech Rate',ty:'sl',mn:50,mx:200,st:10,v:110,u:'%'},{id:'sens',l:'Turn Sensitivity',ty:'sl',mn:10,mx:100,st:5,v:40,u:'%'},{id:'evol',l:'Enemy Audio',ty:'sl',mn:10,mx:100,st:5,v:75,u:'%'},{id:'ping',l:'Radar Rate',ty:'sl',mn:300,mx:3000,st:100,v:1000,u:'ms'},{id:'hap',l:'Haptic',ty:'sl',mn:0,mx:100,st:10,v:60,u:'%'},{id:'back',l:'Back to Menu',ty:'act',v:null}];
+let P={x:0,y:0,a:0,hp:100,ammo:12,mx:12,rld:false,arena:25,gun:'pistol'};
+let ens=[],npcs=[],mis=null,score=0,mTimer=0,npcRevealed=false;
+let missionWon=false;
+// INDEPENDENT WIN CONDITION FLAGS - order does not matter
+let flagAllEnemiesDead=false;
+let flagAllNpcsRescued=false;
+let gLoop=null,radLoop=null,eStepInt=null,lockInt=null,trackInt=null,bconLoop=null,winCheckLoop=null;
+let trackTarget=null,trackIdx=0,trackList=[],pendingSpawns=0;
+const gM=()=>{try{return JSON.parse(localStorage.getItem('ssm')||'[]')}catch{return[]}};
+const sM=m=>localStorage.setItem('ssm',JSON.stringify(m));
+function addM(m){const a=gM();m.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);m.created=new Date().toISOString();a.push(m);sM(a);return m;}
+function expM(m){const d=JSON.stringify({format:'stsk',version:1,mission:m},null,2);const b=new Blob([d],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=(m.name||'mission').replace(/[^a-z0-9]/gi,'_')+'.stsk';a.click();URL.revokeObjectURL(u);speak('Exported');vib(50);}
+function impM(f){const r=new FileReader();r.onload=e=>{try{const d=JSON.parse(e.target.result);if(d.format==='stsk'&&d.mission){addM(d.mission);speak('Imported: '+d.mission.name);vib([50,30,50]);}else speak('Invalid');}catch{speak('Error');}};r.readAsText(f);}
+const gc=document.getElementById('gc');let tX=0,tY=0,tT=0,lng=null,isL=false,lastT=0,touches={},twoSwipe=null;
+gc.addEventListener('touchstart',e=>{e.preventDefault();if(AC.state==='suspended')AC.resume();if(inpBlock)return;for(let t of e.changedTouches)touches[t.identifier]={x:t.clientX,y:t.clientY};const ids=Object.keys(touches);if(ids.length===1){tX=e.changedTouches[0].clientX;tY=e.changedTouches[0].clientY;tT=Date.now();isL=false;lng=setTimeout(()=>{isL=true;doLong();},600);}if(ids.length===2){clearTimeout(lng);twoSwipe={x0:(touches[ids[0]].x+touches[ids[1]].x)/2,done:false};}if(ids.length>=3){clearTimeout(lng);doThree();}},{passive:false});
+gc.addEventListener('touchmove',e=>{e.preventDefault();if(inpBlock)return;for(let t of e.changedTouches){if(touches[t.identifier])touches[t.identifier]={x:t.clientX,y:t.clientY};}const ids=Object.keys(touches);if(ids.length===2&&twoSwipe&&!twoSwipe.done){const mx=(touches[ids[0]].x+touches[ids[1]].x)/2;const dx=mx-twoSwipe.x0;if(Math.abs(dx)>45){twoSwipe.done=true;doGunSwitch(dx>0?1:-1);}}},{passive:false});
+gc.addEventListener('touchend',e=>{e.preventDefault();clearTimeout(lng);if(inpBlock)return;for(let t of e.changedTouches)delete touches[t.identifier];const ids=Object.keys(touches);if(ids.length<2)twoSwipe=null;if(isL){isL=false;return;}if(ids.length>=1)return;const dx=e.changedTouches[0].clientX-tX,dy=e.changedTouches[0].clientY-tY;const dt=Date.now()-tT,dist=Math.hypot(dx,dy);if(dist<20&&dt<300){const now=Date.now();if(now-lastT<300){doDbl();lastT=0;}else{lastT=now;setTimeout(()=>{if(lastT!==0)doTap();},310);}}else if(dist>=20)doSwipe(dx,dy);},{passive:false});
+gc.addEventListener('touchcancel',e=>{for(let t of e.changedTouches)delete touches[t.identifier];if(Object.keys(touches).length<2)twoSwipe=null;clearTimeout(lng);},{passive:false});
+document.addEventListener('keydown',e=>{if(st===ST.FORM||inpBlock)return;switch(e.key){case'ArrowUp':doSwipe(0,-50);break;case'ArrowDown':doSwipe(0,50);break;case'ArrowLeft':doSwipe(-50,0);break;case'ArrowRight':doSwipe(50,0);break;case'Enter':case' ':doTap();break;case'r':doDbl();break;case'e':doLong();break;case'Escape':doThree();break;case'q':doGunSwitch(-1);break;}});
+function doGunSwitch(dir){if(st!==ST.PLAY&&st!==ST.TUT)return;const ng=dir>0?'shotgun':'pistol';if(P.gun===ng)return;P.gun=ng;const g=GUNS[ng];P.ammo=g.ammo;P.mx=g.ammo;P.rld=false;S.gunSwitch(ng==='shotgun');vib([20,10,20]);speak(g.name+'. '+g.ammo+' rounds.');}
+function doTap(){switch(st){case ST.MENU:menuSel();break;case ST.MISS:missSel();break;case ST.PLAY:shoot();break;case ST.PAUSE:resume();break;case ST.SET:setTap();break;case ST.SND:S.all[sndI][1]();vib(12);break;case ST.TUT:tutTap();break;case ST.OVER:case ST.WIN:toMenu();break;case ST.TRACK:trackSelect();break;}}
+function doDbl(){if(st===ST.PLAY)openTrack();else if(st===ST.TRACK)closeTrack();else if(st===ST.TUT)tutDbl();else if(st===ST.MENU||st===ST.MISS||st===ST.SET||st===ST.SND){S.back();toMenu();}}
+function doSwipe(dx,dy){const h=Math.abs(dx)>Math.abs(dy);if(st===ST.MENU||st===ST.MISS||st===ST.SND){if(dy<-25)nav(-1);else if(dy>25)nav(1);}else if(st===ST.SET){if(adj){if(dy<-15)adjV(1);else if(dy>15)adjV(-1);}else{if(dy<-25)nav(-1);else if(dy>25)nav(1);}}else if(st===ST.PLAY){if(h){if(dx>30)turn(1);else if(dx<-30)turn(-1);}else{if(dy<-30)move(1);else if(dy>30)move(-1);}}else if(st===ST.TUT)tutSwipe(dx,dy,h);else if(st===ST.TRACK){if(dy<-25)trackNav(-1);else if(dy>25)trackNav(1);}}
+function doLong(){if(st===ST.PLAY)interact();else if(st===ST.TUT)tutLong();}
+function doThree(){if(st===ST.PLAY)pause();else if(st===ST.PAUSE)resume();else if(st===ST.TUT)tutThree();else if(st===ST.TRACK)closeTrack();}
+function openTrack(){trackList=[];ens.forEach((e,i)=>{if(e.alive){const d=Math.hypot(e.x-P.x,e.y-P.y);trackList.push({type:'enemy',idx:i,label:'Enemy '+(i+1)+'. '+Math.round(d)+'m. '+getDir(e.x,e.y)});}});npcs.forEach((n,i)=>{if(!n.found){const d=Math.hypot(n.x-P.x,n.y-P.y);trackList.push({type:'npc',idx:i,label:n.name+'. '+Math.round(d)+'m. '+getDir(n.x,n.y)});}});
+if(!trackList.length){speak('No targets. All clear.');S.empty();tryWin();return;}
+st=ST.TRACK;trackIdx=0;S.nav();vib(15);speak('Track. '+trackList.length+' targets. '+trackList[0].label+'.');}
+function closeTrack(){st=ST.PLAY;S.back();if(trackTarget)stopTracking();}
+function trackNav(d){S.nav();vib(8);trackIdx=(trackIdx+d+trackList.length)%trackList.length;speak(trackList[trackIdx].label);}
+function trackSelect(){const t=trackList[trackIdx];S.sel();vib(20);trackTarget=t;st=ST.PLAY;speak('Tracking.');startTracking();}
+function getDir(x,y){const dx=x-P.x,dy=y-P.y;let ang=Math.atan2(dy,dx)-P.a;while(ang>Math.PI)ang-=Math.PI*2;while(ang<-Math.PI)ang+=Math.PI*2;const d=Math.hypot(dx,dy);if(d<3)return'here';if(Math.abs(ang)<0.4)return'ahead';if(Math.abs(ang)>2.7)return'behind';return ang>0?'right':'left';}
+function startTracking(){if(trackInt)clearInterval(trackInt);trackInt=setInterval(()=>{if(st!==ST.PLAY||!trackTarget){stopTracking();return;}let tx,ty;if(trackTarget.type==='enemy'){const e=ens[trackTarget.idx];if(!e||!e.alive){speak('Target gone.');stopTracking();return;}tx=e.x;ty=e.y;}else{const n=npcs[trackTarget.idx];if(!n||n.found){speak('Reached.');stopTracking();return;}tx=n.x;ty=n.y;}const dx=tx-P.x,dy=ty-P.y,d=Math.hypot(dx,dy);let ang=Math.atan2(dy,dx)-P.a;while(ang>Math.PI)ang-=Math.PI*2;while(ang<-Math.PI)ang+=Math.PI*2;S.trackPing(Math.sin(ang),d);if(d<3){speak('At target.');stopTracking();}},600);}
+function stopTracking(){if(trackInt){clearInterval(trackInt);trackInt=null;}trackTarget=null;}
+function nav(d){S.nav();vib(8);if(st===ST.MENU){mI=(mI+d+MENU.length)%MENU.length;speak(MENU[mI]);}else if(st===ST.MISS){const ms=gM();const it=ms.length?ms.map(m=>m.name):['No missions'];msI=(msI+d+it.length)%it.length;speak(it[msI]);}else if(st===ST.SET){setI=(setI+d+sets.length)%sets.length;speak(setLbl(setI));}else if(st===ST.SND){sndI=(sndI+d+S.all.length)%S.all.length;speak(S.all[sndI][0]);}}
+function menuSel(){S.sel();vib(20);switch(mI){case 0:st=ST.MISS;msI=0;const ms=gM();speak(ms.length?'Missions. '+ms.length+'. '+ms[0].name+'.':'No missions.');break;case 1:openForm();break;case 2:document.getElementById('fi').click();break;case 3:openTut();break;case 4:st=ST.SND;sndI=0;speak('Sounds. '+S.all[0][0]+'.');break;case 5:st=ST.SET;setI=0;adj=false;speak('Settings. '+setLbl(0)+'.');break;}}
+function missSel(){const ms=gM();if(!ms.length){speak('No missions');return;}S.sel();vib(20);startMis(ms[msI]);}
+function toMenu(){stopG();stopAmbient();st=ST.MENU;mI=0;adj=false;S.back();speak('Menu. '+MENU[0]);}
+function pause(){st=ST.PAUSE;S.nav();vib([25,15,25]);speak('Paused.');}
+function resume(){st=ST.PLAY;S.sel();speak('Resumed');}
+function setLbl(i){const s=sets[i];return s.ty==='tog'?s.l+': '+(s.v?'On':'Off'):s.ty==='sl'?s.l+': '+s.v+s.u:s.l;}
+function setTap(){const s=sets[setI];if(s.ty==='act'){S.back();adj=false;st=ST.MENU;mI=0;speak('Menu.');return;}if(s.ty==='tog'){s.v=!s.v;S.sel();vib(20);speak(s.l+': '+(s.v?'On':'Off'));applySet(s);return;}if(s.ty==='sl'){if(!adj){adj=true;S.adjOk();speak(s.l+'. Swipe up down. Tap confirm. '+s.v+s.u);}else{adj=false;S.adjOk();speak(s.l+' set. '+s.v+s.u);applySet(s);}}}
+function adjV(d){const s=sets[setI];if(s.ty!=='sl')return;const o=s.v;s.v=Math.max(s.mn,Math.min(s.mx,s.v+d*s.st));if(s.v!==o){S.t(200+((s.v-s.mn)/(s.mx-s.mn))*800,0.05,'sine',0.14);vib(6);speak(s.v+s.u);applySet(s);}else{S.bound();speak(d>0?'Max':'Min');}}
+function applySet(s){switch(s.id){case'vib':window._vib=s.v;break;case'vol':MG.gain.value=s.v/100;break;case'sr':_sr=s.v/100;break;case'sens':window._sens=s.v/100;break;case'evol':window._eVol=s.v/100;break;case'ping':window._ping=s.v;if(radLoop){clearInterval(radLoop);startRad();}break;case'hap':window._hap=s.v/100;break;}localStorage.setItem('sss',JSON.stringify(sets));}
+function loadSets(){try{const sv=JSON.parse(localStorage.getItem('sss'));if(sv)sv.forEach((s,i)=>{if(sets[i]&&s.id===sets[i].id)sets[i].v=s.v;});sets.forEach(applySet);}catch{}}
+let tutStep=0,tutWait=false,tutTgt=null,tutNpc=null,tutEn=null,tutBconInt=null,tutEnInt=null,tutLockInt=null;
+const TUTS=[{say:'Welcome. Swipe up to move forward.',act:'up'},{say:'Good. Swipe down to move backward.',act:'down'},{say:'Swipe left to turn left.',act:'left'},{say:'Swipe right to turn right.',act:'right'},{say:'Turning IS aiming. Lock-on pips mean on target. Tap to shoot. Target in front. Tap to fire.',act:'shoot',spawn:'target'},{say:'Hit! When ammo hits zero, tapping auto-reloads. Keep tapping.',act:'reload'},{say:'Switch guns: two-finger swipe left or right. Try it.',act:'gunswitch'},{say:'NPC nearby. Hear beacon? Walk toward it. Long press when close.',act:'npc',spawn:'npc'},{say:'Ally found! Enemy approaching. Hear footsteps and radar. Tap when beeping rapid.',act:'enemy',spawn:'enemy'},{say:'Enemy down! Double tap opens Track Menu. Try it.',act:'track'},{say:'Three finger tap pauses. Try it.',act:'three'},{say:'Done! Swipe move. Turn aim. Tap shoot. Auto-reload. Two-finger gun switch. Double tap track. Long press NPC. Three finger pause. Good luck!',act:'done'}];
+function openTut(){st=ST.TUT;tutStep=0;tutWait=true;tutTgt=null;tutNpc=null;tutEn=null;P={x:0,y:0,a:0,hp:100,ammo:12,mx:12,rld:false,arena:30,gun:'pistol'};ens=[];npcs=[];clearTutI();startAmbient();speak(TUTS[0].say);}
+function clearTutI(){[tutBconInt,tutEnInt,tutLockInt].forEach(i=>{if(i)clearInterval(i);});tutBconInt=tutEnInt=tutLockInt=null;}
+function tutSwipe(dx,dy,h){if(!tutWait)return;const s=TUTS[tutStep];if(h){if(dx>30)turn(1);else if(dx<-30)turn(-1);}else{if(dy<-30)move(1);else if(dy>30)move(-1);}if(s.act==='up'&&dy<-30){tutNext();return;}if(s.act==='down'&&dy>30){tutNext();return;}if(s.act==='left'&&dx<-30){tutNext();return;}if(s.act==='right'&&dx>30){tutNext();return;}}
+function tutTap(){if(!tutWait)return;const s=TUTS[tutStep];if(s.act==='shoot'&&tutTgt){const dx=tutTgt.x-P.x,dy=tutTgt.y-P.y;let diff=Math.abs(Math.atan2(dy,dx)-P.a);if(diff>Math.PI)diff=Math.PI*2-diff;S.pistol(0);P.ammo--;vib(20);if(diff<0.6){S.hit(0);tutNext();}}else if(s.act==='reload'){if(P.ammo<=0){S.reloadPistol();P.rld=true;setTimeout(()=>{P.ammo=P.mx;P.rld=false;tutNext();},1100);}else{P.ammo--;S.pistol(0);if(P.ammo<=0){S.reloadPistol();P.rld=true;setTimeout(()=>{P.ammo=P.mx;P.rld=false;tutNext();},1100);}}}else if(s.act==='enemy'&&tutEn&&tutEn.alive){const dx=tutEn.x-P.x,dy=tutEn.y-P.y;let diff=Math.abs(Math.atan2(dy,dx)-P.a);if(diff>Math.PI)diff=Math.PI*2-diff;S.pistol(0);P.ammo--;vib(20);if(diff<0.6){S.kill(0);tutEn.alive=false;tutNext();}}else if(s.act==='done')toMenu();}
+function tutDbl(){if(tutWait&&TUTS[tutStep].act==='track'){S.nav();speak('Track menu.');setTimeout(tutNext,2000);}}
+function tutLong(){if(!tutWait)return;if(TUTS[tutStep].act==='npc'&&tutNpc){if(Math.hypot(tutNpc.x-P.x,tutNpc.y-P.y)<7){S.npcFound();vib([50,30,50]);tutNext();}else speak('Closer.');}}
+function tutThree(){if(tutWait&&TUTS[tutStep].act==='three')tutNext();}
+const origGS=doGunSwitch;doGunSwitch=function(dir){if(st===ST.TUT&&tutWait&&TUTS[tutStep].act==='gunswitch'){S.gunSwitch(dir>0);vib([20,10,20]);P.gun=dir>0?'shotgun':'pistol';const g=GUNS[P.gun];P.ammo=g.ammo;P.mx=g.ammo;speak(g.name+'.');tutNext();return;}origGS(dir);};
+function tutNext(){S.tutOk();vib([25,12,25]);tutStep++;clearTutI();if(tutStep>=TUTS.length){toMenu();return;}tutWait=true;const s=TUTS[tutStep];if(s.spawn==='target'){tutTgt={x:P.x+Math.cos(P.a)*8,y:P.y+Math.sin(P.a)*8};startTutLock(()=>tutTgt);}if(s.spawn==='npc'){const a=P.a+1;tutNpc={x:P.x+Math.cos(a)*10,y:P.y+Math.sin(a)*10};tutBconInt=setInterval(()=>{if(st!==ST.TUT||!tutNpc){clearInterval(tutBconInt);return;}S.beacon(Math.sin(Math.atan2(tutNpc.y-P.y,tutNpc.x-P.x)-P.a),Math.hypot(tutNpc.x-P.x,tutNpc.y-P.y));},2000);}if(s.spawn==='enemy'){const a=P.a+Math.PI;tutEn={x:P.x+Math.cos(a)*14,y:P.y+Math.sin(a)*14,alive:true};tutEnInt=setInterval(()=>{if(st!==ST.TUT||!tutEn||!tutEn.alive){clearInterval(tutEnInt);return;}const dx=P.x-tutEn.x,dy=P.y-tutEn.y,d=Math.hypot(dx,dy);if(d>3){tutEn.x+=dx/d*0.4;tutEn.y+=dy/d*0.4;}S.estep(Math.sin(Math.atan2(tutEn.y-P.y,tutEn.x-P.x)-P.a),d);let diff=Math.abs(Math.atan2(dy,dx)-P.a);if(diff>Math.PI)diff=Math.PI*2-diff;if(diff<0.6&&d<18)S.radar(0,d);},700);startTutLock(()=>tutEn&&tutEn.alive?tutEn:null);}setTimeout(()=>speak(s.say),500);}
+function startTutLock(getT){if(tutLockInt)clearInterval(tutLockInt);tutLockInt=setInterval(()=>{if(st!==ST.TUT){clearInterval(tutLockInt);return;}const tgt=getT();if(!tgt)return;const dx=tgt.x-P.x,dy=tgt.y-P.y;let diff=Math.abs(Math.atan2(dy,dx)-P.a);if(diff>Math.PI)diff=Math.PI*2-diff;if(diff<0.5&&Math.hypot(dx,dy)<25)S.lock(0);},400);}
+
+// ===================== GAMEPLAY =====================
+function startMis(m){
+mis=m;st=ST.PLAY;score=0;npcRevealed=false;trackTarget=null;pendingSpawns=0;
+missionWon=false;flagAllEnemiesDead=false;flagAllNpcsRescued=false;
+const ar=m.arena==='small'?15:m.arena==='large'?40:25;const g=GUNS.pistol;
+P={x:0,y:0,a:0,hp:100,ammo:g.ammo,mx:g.ammo,rld:false,arena:ar,gun:'pistol'};
+ens=[];npcs=[];
+const df=m.difficulty==='easy'?0.6:m.difficulty==='hard'?1.4:m.difficulty==='extreme'?2:1;
+const ec=m.enemies||5;const useWaves=ec>8;const immediate=useWaves?Math.ceil(ec/2):ec;
+for(let i=0;i<ec;i++){const a=(Math.PI*2/ec)*i+Math.random()*0.5;const d=6+Math.random()*(ar-8);
+const en={x:Math.cos(a)*d,y:Math.sin(a)*d,hp:Math.round(30*df),mx:Math.round(30*df),spd:0.3*df,si:Math.max(800,2500/df),ls:0,alive:true};
+if(i<immediate)ens.push(en);else{pendingSpawns++;setTimeout(()=>{if(!missionWon){ens.push(en);pendingSpawns--;speak('Enemy approaching.');}},3000+(i-immediate)*2500);}}
+const nc=m.npc==='one'?1:m.npc==='two'?2:0;
+for(let i=0;i<nc;i++){const a=Math.random()*Math.PI*2,d=6+Math.random()*12;npcs.push({x:Math.cos(a)*d,y:Math.sin(a)*d,found:false,name:['Alpha','Bravo'][i]||'Ally'});}
+// If no NPCs, flag is already satisfied
+if(npcs.length===0)flagAllNpcsRescued=true;
+mTimer=m.objective==='survive'?m.duration:0;
+speak(mis.name+'. '+objTxt(m)+'. '+ec+' enemies. Go.');vib([40,20,40]);
+startLoops();startAmbient();}
+function objTxt(m){if(m.objective==='eliminate')return'Kill all enemies.';if(m.objective==='survive')return'Survive '+m.duration+'s. Or kill all and rescue NPC in any order for early win.';if(m.objective==='rescue')return'Kill all, then rescue ally.';return'Go.';}
+function startLoops(){stopG();gLoop=setInterval(update,100);startRad();startESteps();startLock();if(mis&&mis.objective!=='rescue')startBcons();winCheckLoop=setInterval(()=>{tryWin();},500);}
+function stopG(){stopTracking();[gLoop,radLoop,eStepInt,lockInt,bconLoop,winCheckLoop].forEach(l=>{if(l)clearInterval(l);});gLoop=radLoop=eStepInt=lockInt=bconLoop=winCheckLoop=null;}
+function startRad(){const rate=window._ping||1000;radLoop=setInterval(()=>{if(st!==ST.PLAY&&st!==ST.TRACK)return;ens.forEach(e=>{if(!e.alive)return;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d>20)return;let diff=Math.abs(Math.atan2(dy,dx)-P.a);if(diff>Math.PI)diff=Math.PI*2-diff;if(diff<0.5)S.radar(Math.sin(Math.atan2(dy,dx)-P.a),d);});},rate);}
+function startESteps(){eStepInt=setInterval(()=>{if(st!==ST.PLAY&&st!==ST.TRACK)return;ens.forEach(e=>{if(!e.alive)return;const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);if(d>3){e.x+=dx/d*e.spd*0.15;e.y+=dy/d*e.spd*0.15;S.estep(Math.sin(Math.atan2(e.y-P.y,e.x-P.x)-P.a),d);}});},650);}
+function startBcons(){if(bconLoop)clearInterval(bconLoop);bconLoop=setInterval(()=>{if(st!==ST.PLAY&&st!==ST.TRACK)return;npcs.forEach(n=>{if(n.found)return;S.beacon(Math.sin(Math.atan2(n.y-P.y,n.x-P.x)-P.a),Math.hypot(n.x-P.x,n.y-P.y));});},2500);}
+function startLock(){lockInt=setInterval(()=>{if(st!==ST.PLAY)return;let any=false;ens.forEach(e=>{if(!e.alive)return;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);let diff=Math.abs(Math.atan2(dy,dx)-P.a);if(diff>Math.PI)diff=Math.PI*2-diff;if(diff<0.45&&d<20)any=true;});if(any)S.lock(0);},500);}
+
+// ===================== WIN SYSTEM - INDEPENDENT FLAGS =====================
+function refreshFlags(){
+// Recalculate both flags from actual game state
+if(pendingSpawns===0&&ens.length>0&&ens.every(e=>!e.alive))flagAllEnemiesDead=true;
+if(npcs.length===0||npcs.every(n=>n.found))flagAllNpcsRescued=true;
+}
+function tryWin(){
+if(missionWon)return;
+if(!mis)return;
+// Always refresh from actual state
+refreshFlags();
+if(mis.objective==='eliminate'){
+if(flagAllEnemiesDead){doWin();return;}
+}
+if(mis.objective==='survive'){
+// EITHER condition: timer expired (handled in update) OR both flags set (any order)
+if(flagAllEnemiesDead&&flagAllNpcsRescued){doWin();return;}
+}
+if(mis.objective==='rescue'){
+if(flagAllEnemiesDead&&flagAllNpcsRescued){doWin();return;}
+}
+}
+function doWin(){
+if(missionWon)return;
+missionWon=true;
+stopG();stopAmbient();st=ST.WIN;inpBlock=true;
+S.mDone();vib([40,20,40,20,40,20,80]);
+speak('Mission Complete! '+mis.name+'. Score '+score+'. Well done. Tap to continue.',{block:true,int:true});
+setTimeout(()=>{inpBlock=false;},4000);
+}
+function doFail(){
+if(missionWon)return;missionWon=true;
+stopG();stopAmbient();st=ST.OVER;inpBlock=true;
+S.mFail();vib([200,100,200,100,400]);
+speak('Failed. Score '+score+'. Tap to continue.',{block:true,int:true});
+setTimeout(()=>{inpBlock=false;},3500);
+}
+function update(){
+if(missionWon)return;
+if(st!==ST.PLAY&&st!==ST.TRACK)return;
+const now=Date.now();
+ens.forEach(e=>{if(!e.alive)return;const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);
+if(now-e.ls>e.si&&d<20){e.ls=now;S.eshot(Math.sin(Math.atan2(dy,dx)-P.a),d);
+if(Math.random()<Math.max(0.15,0.55-d*0.025)){const dmg=Math.round(5+Math.random()*10);P.hp-=dmg;S.dmg();speak('Health '+Math.max(0,P.hp));if(P.hp<=0){doFail();return;}}}});
+if(mis&&mis.objective==='survive'&&!missionWon){mTimer-=0.1;if(mTimer<=0){doWin();return;}if(Math.abs(mTimer%10)<0.12&&mTimer>0)speak(Math.ceil(mTimer)+' left');}
+if(mis&&mis.objective==='rescue'&&!npcRevealed&&pendingSpawns===0&&ens.length>0&&ens.every(e=>!e.alive)){npcRevealed=true;startBcons();speak('All enemies down! NPC beacon active.');S.objDone();vib([40,20,40]);}
+tryWin();
+}
+function shoot(){
+if(inpBlock||P.rld||missionWon)return;
+if(P.ammo<=0){S.empty();speak('Reloading...');vib(20);P.rld=true;const g=GUNS[P.gun];if(P.gun==='pistol')S.reloadPistol();else S.reloadShotgun();setTimeout(()=>{P.ammo=P.mx;P.rld=false;S.t(1000,0.05,'sine',0.14);speak('Loaded.');vib(15);},g.reload);return;}
+P.ammo--;const g=GUNS[P.gun];if(g.snd==='pistol')S.pistol(0);else S.shotgun(0);
+vib(Math.round((P.gun==='shotgun'?35:20)*(window._hap||0.6)));
+let hitE=null,cl=Infinity;
+ens.forEach(e=>{if(!e.alive)return;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);let diff=Math.abs(Math.atan2(dy,dx)-P.a);if(diff>Math.PI)diff=Math.PI*2-diff;if(diff<g.cone&&d<cl){cl=d;hitE=e;}});
+if(hitE){const dmg=Math.round(g.dmgMin+Math.random()*(g.dmgMax-g.dmgMin));hitE.hp-=dmg;const pan=Math.sin(Math.atan2(hitE.y-P.y,hitE.x-P.x)-P.a);
+if(hitE.hp<=0){hitE.alive=false;S.kill(pan);score+=100;vib([25,12,25]);speak('Kill. '+score);tryWin();}
+else{S.hit(pan);vib(12);}}
+if(P.ammo===0&&!missionWon)speak('Empty. Tap to reload.');}
+function move(dir){P.x+=Math.cos(P.a)*dir;P.y+=Math.sin(P.a)*dir;const b=P.arena;P.x=Math.max(-b,Math.min(b,P.x));P.y=Math.max(-b,Math.min(b,P.y));S.step(0);vib(6);
+npcs.forEach(n=>{if(!n.found&&(npcRevealed||!mis||mis.objective!=='rescue')&&Math.hypot(n.x-P.x,n.y-P.y)<4)speak(n.name+' close. Long press.');});}
+function turn(dir){P.a+=dir*(window._sens||0.4);S.t(220+dir*20,0.03,'sine',0.05);vib(5);}
+function interact(){
+if(missionWon)return;
+if(mis&&mis.objective==='rescue'&&!npcRevealed){speak('Kill enemies first.');return;}
+let cl=null,cd=Infinity;
+npcs.forEach(n=>{if(n.found)return;const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<cd&&d<7){cd=d;cl=n;}});
+if(cl){cl.found=true;S.npcFound();vib([40,20,40]);speak(cl.name+' rescued!');
+// Set flag immediately and check win
+flagAllNpcsRescued=(npcs.length===0||npcs.every(n=>n.found));
+tryWin();
+}else speak('Nothing here');}
+function openForm(){st=ST.FORM;document.getElementById('fo').classList.add('active');document.getElementById('mn').focus();speak('Mission form.');updateDurVis();}
+function closeForm(){document.getElementById('fo').classList.remove('active');st=ST.MENU;mI=0;speak('Form closed.');}
+function updateDurVis(){document.getElementById('dur-wrap').classList.toggle('hidden',document.getElementById('mo').value!=='survive');}
+document.getElementById('mo').addEventListener('change',()=>{updateDurVis();document.getElementById('fa').textContent=document.getElementById('mo').value==='survive'?'Duration visible.':'Duration hidden.';});
+document.getElementById('mf').addEventListener('submit',e=>{e.preventDefault();const obj=document.getElementById('mo').value;const m={name:document.getElementById('mn').value||'Unnamed',desc:document.getElementById('md').value,enemies:+document.getElementById('me').value||5,difficulty:document.getElementById('mf2').value,objective:obj,duration:obj==='survive'?(+document.getElementById('mdur').value||60):0,arena:document.getElementById('ma').value,npc:document.getElementById('mnp').value};addM(m);speak('Saved: '+m.name);vib([40,20,40]);closeForm();});
+document.getElementById('bx').addEventListener('click',()=>{const obj=document.getElementById('mo').value;const m={name:document.getElementById('mn').value||'Unnamed',desc:document.getElementById('md').value,enemies:+document.getElementById('me').value||5,difficulty:document.getElementById('mf2').value,objective:obj,duration:obj==='survive'?(+document.getElementById('mdur').value||60):0,arena:document.getElementById('ma').value,npc:document.getElementById('mnp').value};expM(m);});
+document.getElementById('bc').addEventListener('click',closeForm);
+document.getElementById('fi').addEventListener('change',e=>{if(e.target.files.length){impM(e.target.files[0]);e.target.value='';}});
+function init(){loadSets();if(!gM().length){addM({name:'First Contact',desc:'Kill all hostiles.',enemies:3,difficulty:'easy',objective:'eliminate',duration:0,arena:'small',npc:'none'});addM({name:'Survival',desc:'Survive 45s or kill all and rescue NPC in any order.',enemies:6,difficulty:'medium',objective:'survive',duration:45,arena:'medium',npc:'one'});addM({name:'Rescue Op',desc:'Kill enemies then rescue ally.',enemies:4,difficulty:'medium',objective:'rescue',duration:0,arena:'large',npc:'one'});}speak('Shadow Strike. Tap to begin.');vib([25,15,25]);}
+let go=false;
+gc.addEventListener('touchstart',function f(){if(!go){go=true;if(AC.state==='suspended')AC.resume();init();}},{once:false});
+document.addEventListener('keydown',function f(){if(!go){go=true;if(AC.state==='suspended')AC.resume();init();}},{once:true});
+</script>
+</body>
+</html>

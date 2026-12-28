@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lane Dodge - dodge what you hear coming</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0d1219; color:#e9eff7; font:18px/1.55 system-ui, sans-serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; margin:.2em 0 .4em; }
+  h2 { font-size:1.05em; margin:.6em 0 .3em; }
+  .panel { border:1px solid #2d3846; border-radius:10px; padding:12px 14px; margin:12px 0; background:#131b24; }
+  button { font:inherit; padding:9px 13px; border-radius:8px; border:1px solid #3c4859; background:#1c2632; color:#e9eff7; cursor:pointer; margin:0 6px 6px 0; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1c2632; border:1px solid #3c4859; border-radius:4px; padding:1px 6px; font-size:.9em; }
+  .muted { color:#9db0c4; }
+  #lane, #score { font-weight:700; }
+</style>
+</head>
+<body>
+<h1>Lane Dodge</h1>
+<p class="muted">Three lanes. Something is coming down one of them and you can hear which: a tone on the left, in the middle, or on the right. Move out of its lane before it arrives. It gets faster.</p>
+
+<div class="panel">
+  <p>You are in the <span id="lane">middle</span> lane.</p>
+  <p id="score">No dodges yet.</p>
+  <p id="status">Press Enter to start.</p>
+  <p><button id="start">Start</button> <button id="speech">Speech: on</button></p>
+</div>
+
+<div class="panel">
+  <h2>Keys</h2>
+  <ul>
+    <li><kbd>Left</kbd> and <kbd>Right</kbd> move one lane, <kbd>Up</kbd> or <kbd>Space</kbd> stay put</li>
+    <li><kbd>Enter</kbd> start, <kbd>R</kbd> repeat the last warning, <kbd>V</kbd> speech on or off</li>
+  </ul>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LANES = ['left', 'middle', 'right'];
+  var lane = 1, target = 1, dodges = 0, lives = 3, running = false, warned = false;
+  var arrivalTimer = null, speed = 2200, lastWarning = '', speechOn = true, voices = [];
+  var statusEl = document.getElementById('status');
+  var scoreEl = document.getElementById('score');
+  var laneEl = document.getElementById('lane');
+  var live = document.getElementById('live');
+
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    lastWarning = text;
+    statusEl.textContent = text;
+    live.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.25;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+    return ac;
+  }
+  function tone(f, d, v, pan, type) {
+    var a = ctx(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain(), p = a.createStereoPanner ? a.createStereoPanner() : null;
+    o.type = type || 'sine'; o.frequency.value = f;
+    if (p) p.pan.value = Math.max(-1, Math.min(1, pan || 0));
+    o.connect(g);
+    if (p) { g.connect(p); p.connect(a.destination); } else { g.connect(a.destination); }
+    var t = a.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v || 0.2, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.start(t); o.stop(t + d + 0.02);
+  }
+
+  function nextWarning() {
+    if (!running) return;
+    target = Math.floor(Math.random() * 3);
+    warned = true;
+    var pan = target === 0 ? -0.85 : (target === 2 ? 0.85 : 0);
+    // three pings that get closer together, then it arrives
+    tone(520, 0.12, 0.18, pan);
+    setTimeout(function () { if (running) tone(560, 0.1, 0.2, pan); }, Math.max(160, speed * 0.25));
+    setTimeout(function () { if (running) tone(620, 0.1, 0.24, pan); }, Math.max(300, speed * 0.5));
+    speak('Coming in the ' + LANES[target] + ' lane.', true);
+    arrivalTimer = setTimeout(arrive, speed);
+  }
+
+  function arrive() {
+    if (!running) return;
+    warned = false;
+    if (lane === target) {
+      lives--;
+      tone(120, 0.35, 0.25, 0, 'square');
+      if (lives <= 0) {
+        running = false;
+        speak('Hit. You dodged ' + dodges + ' in a row. Press Enter to play again.', true);
+        return;
+      }
+      speak('Hit. ' + lives + (lives === 1 ? ' life' : ' lives') + ' left.', true);
+    } else {
+      dodges++;
+      speed = Math.max(700, speed - 90);
+      scoreEl.textContent = dodges + (dodges === 1 ? ' dodge.' : ' dodges.') + ' ' + lives + (lives === 1 ? ' life left.' : ' lives left.');
+      tone(880, 0.1, 0.16, 0);
+      if (dodges % 5 === 0) speak('Five dodged. ' + dodges + ' so far, and faster now.', true);
+    }
+    setTimeout(nextWarning, 650);
+  }
+
+  function start() {
+    lane = 1; dodges = 0; lives = 3; speed = 2200; running = true; warned = false;
+    laneEl.textContent = LANES[lane];
+    scoreEl.textContent = 'No dodges yet.';
+    tone(440, 0.12, 0.18, 0);
+    speak('Three lanes, three lives. Listen for the lane and move.', true);
+    setTimeout(nextWarning, 1200);
+  }
+
+  function move(dir) {
+    if (!running) { speak('Press Enter to start.', true); return; }
+    var next = Math.max(0, Math.min(2, lane + dir));
+    if (next === lane) { tone(200, 0.08, 0.12, dir < 0 ? -0.8 : 0.8); speak('You are against the edge, in the ' + LANES[lane] + ' lane.', true); return; }
+    lane = next;
+    laneEl.textContent = LANES[lane];
+    tone(320, 0.06, 0.12, dir < 0 ? -0.6 : 0.6);
+    speak('You are in the ' + LANES[lane] + ' lane.', false);
+  }
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on.', true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (k === 'ArrowLeft') { e.preventDefault(); move(-1); return; }
+    if (k === 'ArrowRight') { e.preventDefault(); move(1); return; }
+    if (k === 'Enter') { e.preventDefault(); start(); return; }
+    if (k === 'ArrowUp' || k === ' ') { e.preventDefault(); if (running) speak('Holding the ' + LANES[lane] + ' lane.', false); return; }
+    if (k === 'r' || k === 'R') { e.preventDefault(); if (warned) speak('Coming in the ' + LANES[target] + ' lane.', true); else speak('Nothing coming right now.', true); return; }
+    if (k === 'v' || k === 'V') { e.preventDefault(); toggleSpeech(); return; }
+  });
+
+  document.getElementById('start').addEventListener('click', start);
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('start').focus();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Interval Trainer - name the gap between two notes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0d1219; color:#e9eff7; font:18px/1.55 system-ui, sans-serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; margin:.2em 0 .4em; }
+  h2 { font-size:1.05em; margin:.6em 0 .3em; }
+  .panel { border:1px solid #2d3846; border-radius:10px; padding:12px 14px; margin:12px 0; background:#131b24; }
+  button { font:inherit; padding:9px 13px; border-radius:8px; border:1px solid #3c4859; background:#1c2632; color:#e9eff7; cursor:pointer; margin:0 6px 6px 0; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1c2632; border:1px solid #3c4859; border-radius:4px; padding:1px 6px; font-size:.9em; }
+  .muted { color:#9db0c4; }
+  #score { font-weight:700; }
+  ol { padding-left:1.2em; }
+</style>
+</head>
+<body>
+<h1>Interval Trainer</h1>
+<p class="muted">Two notes play, one after the other. Name the gap between them. Ear training you can do with the keyboard.</p>
+
+<div class="panel">
+  <p id="score">Nothing asked yet.</p>
+  <p id="status">Press Enter, or the Ask button, to hear your first interval.</p>
+  <p><button id="ask">Ask me one</button> <button id="replay">Hear it again</button> <button id="speech">Speech: on</button></p>
+</div>
+
+<div class="panel">
+  <h2>Answers</h2>
+  <ol>
+    <li>minor second, 1 semitone</li>
+    <li>major second, 2 semitones</li>
+    <li>minor third, 3</li>
+    <li>major third, 4</li>
+    <li>perfect fourth, 5</li>
+    <li>tritone, 6</li>
+    <li>perfect fifth, 7</li>
+    <li>minor sixth, 8</li>
+    <li>major sixth, 9</li>
+    <li>minor seventh, 10</li>
+    <li>major seventh, 11</li>
+    <li>octave, 12</li>
+  </ol>
+  <p class="muted">Press the number of semitones, 1 to 12, or use the arrow keys to move through the list and Enter to answer.</p>
+</div>
+
+<div class="panel">
+  <h2>Keys</h2>
+  <ul>
+    <li><kbd>1</kbd> to <kbd>9</kbd> answer with that many semitones, <kbd>0</kbd> for ten, <kbd>-</kbd> eleven, <kbd>=</kbd> twelve</li>
+    <li><kbd>Enter</kbd> new interval or answer the highlighted one, <kbd>Space</kbd> hear it again</li>
+    <li><kbd>H</kbd> instructions, <kbd>V</kbd> speech on or off</li>
+  </ul>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var NAMES = ['', 'minor second', 'major second', 'minor third', 'major third', 'perfect fourth', 'tritone',
+               'perfect fifth', 'minor sixth', 'major sixth', 'minor seventh', 'major seventh', 'octave'];
+  var semis = 0, correct = 0, asked = 0, speechOn = true, voices = [], waiting = false;
+  var statusEl = document.getElementById('status');
+  var scoreEl = document.getElementById('score');
+  var live = document.getElementById('live');
+
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    statusEl.textContent = text;
+    live.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.05;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+    return ac;
+  }
+
+  function note(freq, when, dur) {
+    var a = ctx(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    o.connect(g); g.connect(a.destination);
+    var t = a.currentTime + (when || 0), d = dur || 0.7;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.start(t); o.stop(t + d + 0.02);
+  }
+
+  function playInterval() {
+    if (!semis) return;
+    var root = 220 * Math.pow(2, Math.floor(Math.random() * 5) / 12);   // keep it in a comfortable range
+    var top = root * Math.pow(2, semis / 12);
+    note(root, 0);
+    note(top, 0.8);
+  }
+
+  function ask() {
+    semis = 1 + Math.floor(Math.random() * 12);
+    waiting = true;
+    playInterval();
+    speak('Here it is. How many semitones?', true);
+  }
+
+  function answer(n) {
+    if (!waiting) { speak('Press Enter to hear an interval first.', true); return; }
+    if (n < 1 || n > 12) return;
+    asked++;
+    waiting = false;
+    if (n === semis) {
+      correct++;
+      note(880, 0, 0.25);
+      speak('Right, ' + NAMES[semis] + '. ' + correct + ' of ' + asked + '. Press Enter for the next one.', true);
+    } else {
+      note(180, 0, 0.3);
+      speak('It was ' + NAMES[semis] + ', ' + semis + ' semitones. You said ' + n + '. ' + correct + ' of ' + asked + '. Press Enter for the next one.', true);
+    }
+    scoreEl.textContent = correct + ' right out of ' + asked + '.';
+  }
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on.', true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  var DIGITS = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '0': 10, '-': 11, '=': 12 };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (DIGITS[k] !== undefined) { e.preventDefault(); answer(DIGITS[k]); return; }
+    if (k === 'Enter') { e.preventDefault(); ask(); return; }
+    if (k === ' ') { e.preventDefault(); if (semis) { playInterval(); speak('Again.', false); } else ask(); return; }
+    if (k === 'h' || k === 'H') { e.preventDefault(); speak('Two notes play. Name the gap: press 1 to 9 for one to nine semitones, zero for ten, minus for eleven, equals for twelve. Enter asks a new one. Space plays the same one again. V turns speech on or off.', true); return; }
+    if (k === 'v' || k === 'V') { e.preventDefault(); toggleSpeech(); return; }
+  });
+
+  document.getElementById('ask').addEventListener('click', ask);
+  document.getElementById('replay').addEventListener('click', function () { if (semis) { playInterval(); speak('Again.', false); } });
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('ask').focus();
+})();
+</script>
+</body>
+</html>

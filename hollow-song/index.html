@@ -1,0 +1,3814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Hollow Song</title>
+  <meta name="description" content="Hollow Song: an echolocation adventure. The world is pitch-black and you see only by singing. Gather the lost notes, and stay quiet, because something in the dark is listening.">
+  <meta name="theme-color" content="#04050a">
+  <meta property="og:title" content="Hollow Song">
+  <meta property="og:description" content="Sing into the dark. Something is listening.">
+  <meta property="og:type" content="website">
+  
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZyIgY3g9IjUwJSIgY3k9IjUwJSIgcj0iNTAlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iI2JmZjRmZiIgc3RvcC1vcGFjaXR5PSIwLjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNzhlNGZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSIjMDQwNTBhIi8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0yNTYgOTJhMTY0IDE2NCAwIDAgMSAxNjQgMTY0IiBzdHJva2U9IiM3OGU0ZmYiIHN0cm9rZS13aWR0aD0iMTQiIG9wYWNpdHk9IjAuMzUiLz4KICAgIDxwYXRoIGQ9Ik05MiAyNTZBMTY0IDE2NCAwIDAgMSAyNTYgOTIiIHN0cm9rZT0iIzc4ZTRmZiIgc3Ryb2tlLXdpZHRoPSIxNCIgb3BhY2l0eT0iMC4zNSIvPgogICAgPHBhdGggZD0iTTI1NiAxNTBhMTA2IDEwNiAwIDAgMSAxMDYgMTA2IiBzdHJva2U9IiM3OGU0ZmYiIHN0cm9rZS13aWR0aD0iMTQiIG9wYWNpdHk9IjAuNjUiLz4KICAgIDxwYXRoIGQ9Ik0xNTAgMjU2YTEwNiAxMDYgMCAwIDEgMTA2LTEwNiIgc3Ryb2tlPSIjNzhlNGZmIiBzdHJva2Utd2lkdGg9IjE0IiBvcGFjaXR5PSIwLjY1Ii8+CiAgICA8cGF0aCBkPSJNMjU2IDQyMGExNjQgMTY0IDAgMCAxLTE2NC0xNjQiIHN0cm9rZT0iI2ZmZDQ3OCIgc3Ryb2tlLXdpZHRoPSIxNCIgb3BhY2l0eT0iMC41Ii8+CiAgICA8cGF0aCBkPSJNNDIwIDI1NmExNjQgMTY0IDAgMCAxLTE2NCAxNjQiIHN0cm9rZT0iI2ZmNGE3OCIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWRhc2hhcnJheT0iNCAyMiIgb3BhY2l0eT0iMC43Ii8+CiAgPC9nPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iODAiIGZpbGw9InVybCgjZykiLz4KICA8Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjE2IiBmaWxsPSIjZmZmZmZmIi8+Cjwvc3ZnPgo=" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZyIgY3g9IjUwJSIgY3k9IjUwJSIgcj0iNTAlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iI2JmZjRmZiIgc3RvcC1vcGFjaXR5PSIwLjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNzhlNGZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSIjMDQwNTBhIi8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0yNTYgOTJhMTY0IDE2NCAwIDAgMSAxNjQgMTY0IiBzdHJva2U9IiM3OGU0ZmYiIHN0cm9rZS13aWR0aD0iMTQiIG9wYWNpdHk9IjAuMzUiLz4KICAgIDxwYXRoIGQ9Ik05MiAyNTZBMTY0IDE2NCAwIDAgMSAyNTYgOTIiIHN0cm9rZT0iIzc4ZTRmZiIgc3Ryb2tlLXdpZHRoPSIxNCIgb3BhY2l0eT0iMC4zNSIvPgogICAgPHBhdGggZD0iTTI1NiAxNTBhMTA2IDEwNiAwIDAgMSAxMDYgMTA2IiBzdHJva2U9IiM3OGU0ZmYiIHN0cm9rZS13aWR0aD0iMTQiIG9wYWNpdHk9IjAuNjUiLz4KICAgIDxwYXRoIGQ9Ik0xNTAgMjU2YTEwNiAxMDYgMCAwIDEgMTA2LTEwNiIgc3Ryb2tlPSIjNzhlNGZmIiBzdHJva2Utd2lkdGg9IjE0IiBvcGFjaXR5PSIwLjY1Ii8+CiAgICA8cGF0aCBkPSJNMjU2IDQyMGExNjQgMTY0IDAgMCAxLTE2NC0xNjQiIHN0cm9rZT0iI2ZmZDQ3OCIgc3Ryb2tlLXdpZHRoPSIxNCIgb3BhY2l0eT0iMC41Ii8+CiAgICA8cGF0aCBkPSJNNDIwIDI1NmExNjQgMTY0IDAgMCAxLTE2NCAxNjQiIHN0cm9rZT0iI2ZmNGE3OCIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWRhc2hhcnJheT0iNCAyMiIgb3BhY2l0eT0iMC43Ii8+CiAgPC9nPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iODAiIGZpbGw9InVybCgjZykiLz4KICA8Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjE2IiBmaWxsPSIjZmZmZmZmIi8+Cjwvc3ZnPgo=">
+  <style>
+:root {
+  --bg: #04050a;
+  --ink: #dff6ff;
+  --dim: #8aa3b5;
+  --cyan: #78e4ff;
+  --gold: #ffd478;
+  --violet: #c496ff;
+  --red: #ff4a78;
+  --green: #96ffcd;
+  --panel: rgba(8, 12, 22, 0.78);
+  --line: rgba(120, 228, 255, 0.22);
+  --font: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+canvas#game { position: fixed; inset: 0; display: block; touch-action: none; }
+body.playing canvas#game { cursor: crosshair; }
+
+[hidden] { display: none !important; }
+
+kbd {
+  display: inline-block;
+  padding: 0 0.4em;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.85em;
+  color: var(--cyan);
+  background: rgba(120, 228, 255, 0.06);
+}
+b.gold, .gold { color: var(--gold); }
+b.violet, .violet { color: var(--violet); }
+b.red, .red { color: var(--red); }
+b.green, .green { color: var(--green); }
+
+/* ---------- screens ---------- */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  z-index: 10;
+  animation: fadein 0.5s ease;
+}
+#scrTitle { background: radial-gradient(ellipse at center, rgba(4, 5, 10, 0) 0%, rgba(4, 5, 10, 0.55) 100%); }
+#scrCard, #scrPause, #scrComplete, #scrDead, #scrHow, #scrSettings, #scrJourney, #scrEnding, #scrCredits {
+  background: rgba(2, 3, 7, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+.title-wrap { text-align: center; }
+.logo {
+  margin: 0;
+  font-weight: 200;
+  font-size: clamp(42px, 9vw, 104px);
+  letter-spacing: 0.32em;
+  line-height: 1.02;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-left: 0.32em;
+  color: #eafaff;
+  text-shadow: 0 0 18px rgba(120, 228, 255, 0.55), 0 0 60px rgba(120, 228, 255, 0.25);
+  animation: breathe 5s ease-in-out infinite;
+}
+.logo span:last-child { color: var(--gold); text-shadow: 0 0 18px rgba(255, 212, 120, 0.5), 0 0 60px rgba(255, 212, 120, 0.2); }
+@keyframes breathe { 50% { opacity: 0.82; letter-spacing: 0.36em; } }
+.tag { color: var(--dim); letter-spacing: 0.12em; margin: 14px 0 30px; font-size: clamp(13px, 2vw, 16px); }
+.foot { color: var(--dim); font-size: 13px; margin-top: 26px; opacity: 0.8; }
+
+.menu { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.menu button { min-width: 260px; }
+
+button {
+  font: inherit;
+  color: var(--ink);
+  background: rgba(120, 228, 255, 0.05);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 11px 26px;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+button:not(:disabled):hover, button:focus-visible {
+  background: rgba(120, 228, 255, 0.14);
+  border-color: rgba(120, 228, 255, 0.7);
+  box-shadow: 0 0 18px rgba(120, 228, 255, 0.25);
+  outline: none;
+}
+button:active { transform: scale(0.97); }
+button.primary { border-color: rgba(255, 212, 120, 0.6); background: rgba(255, 212, 120, 0.1); color: #fff3d6; }
+button.primary:hover, button.primary:focus-visible { background: rgba(255, 212, 120, 0.2); box-shadow: 0 0 20px rgba(255, 212, 120, 0.3); border-color: var(--gold); }
+button.danger { border-color: rgba(255, 74, 120, 0.45); color: #ffc2d2; }
+button:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+button small { color: var(--dim); font-size: 12px; margin-left: 4px; }
+button.link { border: 0; background: none; padding: 0; color: var(--cyan); font-size: inherit; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; box-shadow: none; }
+
+.panel {
+  width: min(560px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 28px clamp(18px, 4vw, 36px);
+  box-shadow: 0 20px 80px rgba(0, 0, 0, 0.6), inset 0 0 40px rgba(120, 228, 255, 0.04);
+}
+.panel.narrow { width: min(420px, 100%); text-align: center; }
+.panel.wide { width: min(860px, 100%); }
+.panel.card { text-align: center; }
+.panel h2 { margin: 0 0 8px; font-weight: 300; letter-spacing: 0.12em; font-size: clamp(24px, 4vw, 32px); }
+.panel h3 { margin: 6px 0 4px; font-weight: 500; font-size: 16px; }
+.eyebrow { margin: 0 0 6px; color: var(--gold); letter-spacing: 0.2em; text-transform: uppercase; font-size: 12px; }
+.story { color: #c9dde9; line-height: 1.65; font-size: 16px; }
+.sub { color: var(--dim); font-size: 14px; line-height: 1.6; }
+.red-title { color: #ffb3c6; }
+.row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+
+.hints { list-style: none; padding: 0; margin: 18px 0 0; text-align: left; display: grid; gap: 8px; }
+.hints li { padding: 9px 14px; border-left: 2px solid rgba(120, 228, 255, 0.5); background: rgba(120, 228, 255, 0.05); border-radius: 0 10px 10px 0; color: #d2e6f2; font-size: 15px; line-height: 1.5; }
+
+.how-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 16px 0; }
+.how-grid > div { padding: 14px; border: 1px solid rgba(120, 228, 255, 0.1); border-radius: 12px; background: rgba(255, 255, 255, 0.02); }
+.how-grid p { margin: 0; color: #bcd2df; font-size: 14px; line-height: 1.55; }
+.ico { font-size: 22px; }
+.ico.cyan { color: var(--cyan); } .ico.gold { color: var(--gold); } .ico.violet { color: var(--violet); }
+.ico.red { color: var(--red); } .ico.white { color: #eee; } .ico.green { color: var(--green); }
+
+.settings { display: grid; gap: 14px; margin-top: 16px; }
+.settings label { display: grid; gap: 6px; font-size: 15px; color: #cfe3ee; }
+.settings label.check { grid-template-columns: auto 1fr; align-items: start; gap: 10px; }
+.settings label.check span { color: #a9c0cd; font-size: 14px; line-height: 1.45; }
+.settings label.check b { color: var(--ink); font-weight: 500; }
+input[type='range'] { width: 100%; accent-color: var(--cyan); }
+input[type='checkbox'] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--gold); }
+select { font: inherit; color: var(--ink); background: #0b1220; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+
+.depth-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+.depth-grid button { border-radius: 12px; padding: 12px; display: grid; gap: 2px; text-align: left; letter-spacing: 0; }
+.depth-grid b { font-size: 20px; font-weight: 300; color: var(--cyan); }
+.depth-grid span { font-size: 13px; color: #cfe3ee; }
+.depth-grid em { font-style: normal; font-size: 13px; color: rgba(255, 255, 255, 0.2); }
+.depth-grid em i { font-style: normal; }
+.depth-grid em i.on { color: var(--gold); }
+
+.stars { font-size: 34px; letter-spacing: 8px; margin: 6px 0 4px; color: rgba(255, 255, 255, 0.15); }
+.stars span.on { color: var(--gold); text-shadow: 0 0 14px rgba(255, 212, 120, 0.7); }
+.stats { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; margin: 16px auto 0; max-width: 300px; text-align: left; }
+.stats dt { color: var(--dim); }
+.stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- HUD ---------- */
+#hud {
+  position: fixed;
+  inset: 0 0 auto 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+  z-index: 5;
+  font-size: 14px;
+}
+.hud-left { display: grid; gap: 8px; justify-items: start; }
+#hearts { font-size: 20px; letter-spacing: 3px; transform-origin: left center; transition: transform 0.08s; }
+.heart { color: rgba(255, 255, 255, 0.15); }
+.heart.on { color: var(--red); text-shadow: 0 0 10px rgba(255, 74, 120, 0.6); }
+.breath { position: relative; width: 150px; height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+#breathFill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #4fd1ff, #b8f3ff); border-radius: 6px; box-shadow: 0 0 10px rgba(120, 228, 255, 0.6); }
+#costFill { position: absolute; top: 0; bottom: 0; background: var(--gold); opacity: 0.9; }
+#hud.warn .breath { animation: shake 0.3s; background: rgba(255, 74, 120, 0.35); }
+@keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.hud-center { text-align: center; }
+#melody { display: flex; gap: 8px; justify-content: center; padding-top: 4px; }
+.slot { width: 12px; height: 12px; transform: rotate(45deg); border: 1px solid rgba(255, 212, 120, 0.45); }
+.slot.on { background: var(--gold); box-shadow: 0 0 12px rgba(255, 212, 120, 0.9); border-color: var(--gold); }
+.hud-right { text-align: right; color: var(--dim); display: grid; gap: 4px; justify-items: end; }
+#depthLabel { color: var(--ink); letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; }
+.hud-row { display: flex; gap: 12px; font-variant-numeric: tabular-nums; }
+#pebbles { color: #e6e6f0; }
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  transform: translate(-50%, 20px);
+  max-width: min(560px, 92vw);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(8, 12, 22, 0.85);
+  border: 1px solid var(--line);
+  color: #d8eef8;
+  font-size: 15px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s, transform 0.35s;
+  z-index: 30;
+}
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+body.playing #toast { bottom: max(28px, env(safe-area-inset-bottom)); }
+
+/* ---------- touch ---------- */
+#touch { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+#joyzone { position: absolute; left: 0; top: 70px; bottom: 0; width: 55%; pointer-events: auto; touch-action: none; }
+#joybase {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  margin: -56px 0 0 -56px;
+  border-radius: 50%;
+  border: 1px solid rgba(120, 228, 255, 0.25);
+  background: rgba(120, 228, 255, 0.05);
+  left: 90px;
+  top: calc(100% - 110px);
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+#joybase.on { opacity: 1; }
+#joyknob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: rgba(120, 228, 255, 0.25);
+  border: 1px solid rgba(120, 228, 255, 0.6);
+}
+.tbtn {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  border-radius: 50%;
+  padding: 0;
+  width: 96px;
+  height: 96px;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(34px, env(safe-area-inset-bottom));
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  background: rgba(255, 212, 120, 0.1);
+  border: 1px solid rgba(255, 212, 120, 0.5);
+  color: #fff3d6;
+}
+.tbtn.down { background: rgba(255, 212, 120, 0.35); box-shadow: 0 0 30px rgba(255, 212, 120, 0.5); }
+.tbtn.small { width: 64px; height: 64px; right: max(132px, calc(env(safe-area-inset-right) + 110px)); bottom: max(28px, env(safe-area-inset-bottom)); font-size: 11px; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.35); color: #eee; }
+.tbtn.tiny { width: 42px; height: 42px; right: max(16px, env(safe-area-inset-right)); top: max(64px, env(safe-area-inset-top)); bottom: auto; font-size: 12px; letter-spacing: 0; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.25); color: #ddd; }
+
+@media (max-width: 520px) {
+  .menu button { min-width: 230px; }
+  .breath { width: 110px; }
+  #hud { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo { animation: none; }
+  .screen { animation: none; }
+}
+
+</style>
+</head>
+<body>
+  <canvas id="game" aria-label="Hollow Song game view"></canvas>
+
+  <!-- In-game HUD -->
+  <div id="hud" hidden>
+    <div class="hud-left">
+      <div id="hearts" aria-label="Hearts"></div>
+      <div class="breath" aria-label="Breath">
+        <div id="breathFill"></div>
+        <div id="costFill"></div>
+      </div>
+    </div>
+    <div class="hud-center">
+      <div id="melody" aria-label="Notes found"></div>
+    </div>
+    <div class="hud-right">
+      <div id="depthLabel"></div>
+      <div class="hud-row"><span id="pebbles" title="Pebbles"></span><span id="timer"></span></div>
+    </div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Touch controls -->
+  <div id="touch" hidden>
+    <div id="joyzone"><div id="joybase"><div id="joyknob"></div></div></div>
+    <button id="tPulse" class="tbtn" aria-label="Sing">SING</button>
+    <button id="tLure" class="tbtn small" aria-label="Throw a pebble">LURE</button>
+    <button id="tPause" class="tbtn tiny" aria-label="Pause">II</button>
+  </div>
+
+  <!-- Title -->
+  <section class="screen" id="scrTitle">
+    <div class="title-wrap">
+      <h1 class="logo"><span>HOLLOW</span><span>SONG</span></h1>
+      <p class="tag">Sing into the dark. Something is listening.</p>
+      <nav class="menu">
+        <button data-act="journey" class="primary">Journey</button>
+        <button data-act="endless">Endless Descent</button>
+        <button data-act="daily">Daily Echo <small id="dailyInfo"></small></button>
+        <button data-act="how">How to Play</button>
+        <button data-act="settings">Settings</button>
+      </nav>
+      <p class="foot">Best with headphones · <button class="link" data-act="credits">About</button></p>
+    </div>
+  </section>
+
+  <!-- Journey depth select -->
+  <section class="screen" id="scrJourney" hidden>
+    <div class="panel">
+      <h2>Journey</h2>
+      <p class="sub">Ten depths to the Heart of the Hollow. Your progress is saved.</p>
+      <div id="depthGrid" class="depth-grid"></div>
+      <div class="row">
+        <button data-act="back">Back</button>
+        <button data-act="continue" class="primary" id="btnContinue">Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Level intro card -->
+  <section class="screen" id="scrCard" hidden>
+    <div class="panel card">
+      <p class="eyebrow" id="cardEyebrow"></p>
+      <h2 id="cardTitle"></h2>
+      <p class="story" id="cardStory"></p>
+      <ul class="hints" id="cardHints"></ul>
+      <div class="row">
+        <button data-act="begin" class="primary" id="btnBegin">Begin</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- How to play -->
+  <section class="screen" id="scrHow" hidden>
+    <div class="panel wide">
+      <h2>How to Play</h2>
+      <div class="how-grid">
+        <div><span class="ico cyan">◌</span><h3>Sing to see</h3><p>The cave is pitch-black. Tap <kbd>Space</kbd> / click / <b>SING</b> to send out your echo. Hold to charge a louder song that reaches much farther.</p></div>
+        <div><span class="ico gold">◆</span><h3>Gather the notes</h3><p>Golden notes chime now and then. Follow the sound (headphones help). Every note you find is added back to your song.</p></div>
+        <div><span class="ico violet">◎</span><h3>Open the gate</h3><p>When every note is found, the gate starts to sing. An arrow at the edge of the screen points the way.</p></div>
+        <div><span class="ico red">✷</span><h3>Beware the Hushers</h3><p>Blind hunters walk toward every sound. Loud songs carry far. They feel running feet up close, so <b>tiptoe</b> (<kbd>Shift</kbd>) near them.</p></div>
+        <div><span class="ico white">●</span><h3>Throw pebbles</h3><p><kbd>Q</kbd> / right-click / <b>LURE</b> throws a pebble. Its clatter pulls Hushers away from you.</p></div>
+        <div><span class="ico green">✦</span><h3>Breathe</h3><p>Singing costs breath, which comes back slowly. Green motes refill it. Violet crystals echo your song from afar.</p></div>
+      </div>
+      <p class="sub">Keys: <kbd>WASD</kbd>/arrows move · <kbd>Space</kbd> sing · <kbd>Shift</kbd> tiptoe · <kbd>Q</kbd> lure · <kbd>Esc</kbd> pause · <kbd>M</kbd> mute. Gamepads work too.</p>
+      <div class="row"><button data-act="back" class="primary">Got it</button></div>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section class="screen" id="scrSettings" hidden>
+    <div class="panel">
+      <h2>Settings</h2>
+      <div class="settings">
+        <label>Master volume <input type="range" min="0" max="1" step="0.05" data-set="master"></label>
+        <label>Music &amp; ambience <input type="range" min="0" max="1" step="0.05" data-set="music"></label>
+        <label>Effects <input type="range" min="0" max="1" step="0.05" data-set="sfx"></label>
+        <label class="check"><input type="checkbox" data-set="calm"> <span><b>Calm mode</b>: no Hushers, no damage. Just explore and listen.</span></label>
+        <label class="check"><input type="checkbox" data-set="memory"> <span><b>Cave memory</b>: walls you have seen stay faintly drawn.</span></label>
+        <label class="check"><input type="checkbox" data-set="longEchoes"> <span><b>Long echoes</b>: the revealed cave fades more slowly.</span></label>
+        <label class="check"><input type="checkbox" data-set="highContrast"> <span><b>High contrast</b>: thicker, brighter lines.</span></label>
+        <label class="check"><input type="checkbox" data-set="reduceMotion"> <span><b>Reduce motion</b>: no screen shake, softer flashes.</span></label>
+        <label>Touch controls
+          <select data-set="touch">
+            <option value="auto">Automatic</option>
+            <option value="on">Always show</option>
+            <option value="off">Hide</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <button data-act="reset" class="danger" id="btnReset">Reset progress</button>
+        <button data-act="back" class="primary">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section class="screen" id="scrPause" hidden>
+    <div class="panel narrow">
+      <h2>Paused</h2>
+      <nav class="menu">
+        <button data-act="resume" class="primary">Resume</button>
+        <button data-act="restart">Restart depth</button>
+        <button data-act="how">How to Play</button>
+        <button data-act="settings">Settings</button>
+        <button data-act="quit">Quit to title</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Level complete -->
+  <section class="screen" id="scrComplete" hidden>
+    <div class="panel narrow">
+      <p class="eyebrow" id="doneEyebrow"></p>
+      <h2 id="doneTitle">The song grows</h2>
+      <div class="stars" id="doneStars"></div>
+      <dl class="stats" id="doneStats"></dl>
+      <div class="row" id="doneRow"></div>
+    </div>
+  </section>
+
+  <!-- Game over -->
+  <section class="screen" id="scrDead" hidden>
+    <div class="panel narrow">
+      <h2 class="red-title">The Hush takes you</h2>
+      <p class="story" id="deadText"></p>
+      <dl class="stats" id="deadStats"></dl>
+      <div class="row" id="deadRow"></div>
+    </div>
+  </section>
+
+  <!-- Ending -->
+  <section class="screen" id="scrEnding" hidden>
+    <div class="panel card">
+      <p class="eyebrow">The Heart of the Hollow</p>
+      <h2>The Song is whole</h2>
+      <p class="story" id="endingText"></p>
+      <p class="sub">Endless Descent and the Daily Echo are waiting whenever you want to go deeper.</p>
+      <div class="row"><button data-act="quit" class="primary">Return to the surface</button></div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="screen" id="scrCredits" hidden>
+    <div class="panel">
+      <h2>About Hollow Song</h2>
+      <p class="story">An original echolocation adventure. You cannot see: you can only sing and listen. Every cave is generated, every sound is synthesized in your browser as you play, and there are no image or audio files at all.</p>
+      <p class="sub">Made with plain JavaScript, Canvas and the Web Audio API. Works offline once loaded, and can be installed to your home screen.</p>
+      <div class="row"><button data-act="back" class="primary">Back</button></div>
+    </div>
+  </section>
+
+
+  <script>
+/* ---- rng.js ---- */
+// Small, fast, seedable random number generator (mulberry32) plus helpers.
+
+function hashString(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+class RNG {
+  constructor(seed = 1) {
+    this.state = (seed >>> 0) || 0x9e3779b9;
+  }
+  float() {
+    let a = (this.state = (this.state + 0x6d2b79f5) | 0);
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  range(a, b) {
+    return a + (b - a) * this.float();
+  }
+  int(a, b) {
+    return a + Math.floor(this.float() * (b - a + 1));
+  }
+  pick(arr) {
+    return arr[Math.floor(this.float() * arr.length)];
+  }
+  chance(p) {
+    return this.float() < p;
+  }
+  shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(this.float() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+}
+
+
+/* ---- audio.js ---- */
+// Every sound in Hollow Song is synthesized live with the Web Audio API:
+// no audio files. A generated impulse response gives the whole game a cave reverb.
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const PENTA = [0, 3, 5, 7, 10];
+
+// Frequency of a minor-pentatonic scale degree above `root`.
+function noteFreq(root, deg) {
+  const oct = Math.floor(deg / 5);
+  const s = PENTA[((deg % 5) + 5) % 5] + 12 * oct;
+  return root * Math.pow(2, s / 12);
+}
+
+class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.volumes = { master: 0.8, music: 0.55, sfx: 0.9 };
+    this.muted = false;
+    this.drone = null;
+    this.pendingRoot = null;
+    this.chargeVoice = null;
+  }
+
+  get ready() {
+    return !!this.ctx && this.ctx.state === 'running';
+  }
+
+  // Must be called from a user gesture (browsers block audio until then).
+  unlock() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const c = (this.ctx = new AC());
+    this.master = c.createGain();
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -16;
+    comp.ratio.value = 4;
+    this.master.connect(comp);
+    comp.connect(c.destination);
+    this.sfxBus = c.createGain();
+    this.musicBus = c.createGain();
+    this.sfxBus.connect(this.master);
+    this.musicBus.connect(this.master);
+    this.revIn = c.createGain();
+    const rev = c.createConvolver();
+    rev.buffer = this._impulse(3.4);
+    const revOut = c.createGain();
+    revOut.gain.value = 0.6;
+    this.revIn.connect(rev);
+    rev.connect(revOut);
+    revOut.connect(this.master);
+    this.noiseBuf = this._noiseBuffer(2);
+    this._apply();
+    if (this.pendingRoot) {
+      const r = this.pendingRoot;
+      this.pendingRoot = null;
+      this.startDrone(r);
+    }
+  }
+
+  _impulse(sec) {
+    const c = this.ctx;
+    const len = Math.floor(c.sampleRate * sec);
+    const buf = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        // early reflections + long, dark tail
+        const early = i < c.sampleRate * 0.08 && Math.random() < 0.004 ? 0.8 : 0;
+        d[i] = ((Math.random() * 2 - 1) * Math.pow(1 - t, 2.8) + early) * (1 - 0.5 * t);
+      }
+    }
+    return buf;
+  }
+
+  _noiseBuffer(sec) {
+    const c = this.ctx;
+    const buf = c.createBuffer(1, Math.floor(c.sampleRate * sec), c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  setVolumes(v) {
+    Object.assign(this.volumes, v);
+    this._apply();
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    this._apply();
+    return this.muted;
+  }
+
+  _apply() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(this.muted ? 0 : this.volumes.master, t, 0.05);
+    this.musicBus.gain.setTargetAtTime(this.volumes.music, t, 0.05);
+    this.sfxBus.gain.setTargetAtTime(this.volumes.sfx, t, 0.05);
+  }
+
+  _panner(pan) {
+    const c = this.ctx;
+    if (c.createStereoPanner) {
+      const p = c.createStereoPanner();
+      p.pan.value = clamp(pan, -1, 1);
+      return p;
+    }
+    return c.createGain();
+  }
+
+  _route(node, pan, send, bus) {
+    const p = this._panner(pan);
+    node.connect(p);
+    p.connect(bus === 'music' ? this.musicBus : this.sfxBus);
+    let s = null;
+    if (send > 0) {
+      s = this.ctx.createGain();
+      s.gain.value = send;
+      p.connect(s);
+      s.connect(this.revIn);
+    }
+    return () => {
+      try {
+        p.disconnect();
+        if (s) s.disconnect();
+      } catch {
+        /* already gone */
+      }
+    };
+  }
+
+  tone({ type = 'sine', freq = 440, freqEnd = 0, dur = 0.5, gain = 0.2, attack = 0.005, pan = 0, send = 0.3, filter = 0, q = 1, when = 0, bus = 'sfx', detune = 0 }) {
+    if (!this.ready) return;
+    const c = this.ctx;
+    const t0 = c.currentTime + when;
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+    o.detune.value = detune;
+    let node = o;
+    let f = null;
+    if (filter) {
+      f = c.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = filter;
+      f.Q.value = q;
+      o.connect(f);
+      node = f;
+    }
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    node.connect(g);
+    const off = this._route(g, pan, send, bus);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+    o.onended = () => {
+      try {
+        o.disconnect();
+        if (f) f.disconnect();
+        g.disconnect();
+      } catch {
+        /* noop */
+      }
+      off();
+    };
+  }
+
+  noise({ dur = 0.2, gain = 0.2, filter = 1200, type = 'bandpass', q = 1, pan = 0, send = 0.2, when = 0, attack = 0.002, filterEnd = 0 }) {
+    if (!this.ready) return;
+    const c = this.ctx;
+    const t0 = c.currentTime + when;
+    const s = c.createBufferSource();
+    s.buffer = this.noiseBuf;
+    s.loop = true;
+    const f = c.createBiquadFilter();
+    f.type = type;
+    f.frequency.setValueAtTime(filter, t0);
+    if (filterEnd) f.frequency.exponentialRampToValueAtTime(filterEnd, t0 + dur);
+    f.Q.value = q;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f);
+    f.connect(g);
+    const off = this._route(g, pan, send, 'sfx');
+    s.start(t0, Math.random());
+    s.stop(t0 + dur + 0.05);
+    s.onended = () => {
+      try {
+        s.disconnect();
+        f.disconnect();
+        g.disconnect();
+      } catch {
+        /* noop */
+      }
+      off();
+    };
+  }
+
+  // ---- Game sounds ---------------------------------------------------------
+
+  // The Echo's song. `hollow` = this note of the melody has not been found yet.
+  ping(freq, loud = 1, pan = 0, hollow = false, vol = 1) {
+    const g = (0.1 + 0.05 * loud) * vol;
+    const dur = 0.9 + 0.6 * loud;
+    this.noise({ dur: 0.05, gain: 0.05 * vol, filter: 4200, type: 'highpass', pan, send: 0.5 });
+    if (hollow) {
+      this.tone({ type: 'sine', freq: freq / 2, dur, gain: g * 0.9, attack: 0.01, pan, send: 0.7 });
+      this.tone({ type: 'triangle', freq: freq * 0.75, dur: dur * 0.6, gain: g * 0.25, attack: 0.02, pan, send: 0.7, filter: 700 });
+    } else {
+      this.tone({ type: 'sine', freq, dur, gain: g, attack: 0.008, pan, send: 0.65 });
+      this.tone({ type: 'triangle', freq: freq * 2, dur: dur * 0.5, gain: g * 0.22, attack: 0.008, pan, send: 0.65 });
+      this.tone({ type: 'sine', freq: freq * 3.01, dur: 0.35, gain: g * 0.1, attack: 0.004, pan, send: 0.5 });
+    }
+  }
+
+  chime(freq, gain = 0.15, pan = 0, when = 0) {
+    this.tone({ type: 'sine', freq, dur: 1.8, gain, attack: 0.004, pan, send: 0.55, when });
+    this.tone({ type: 'sine', freq: freq * 2.756, dur: 0.6, gain: gain * 0.28, attack: 0.002, pan, send: 0.55, when });
+    this.tone({ type: 'sine', freq: freq * 5.404, dur: 0.25, gain: gain * 0.1, attack: 0.002, pan, send: 0.4, when });
+  }
+
+  pickup(freq) {
+    this.chime(freq, 0.26);
+    this.chime(freq * 1.5, 0.12, -0.3, 0.09);
+    this.chime(freq * 2, 0.1, 0.3, 0.18);
+  }
+
+  mote(pan = 0) {
+    this.tone({ type: 'sine', freq: 1100, freqEnd: 1750, dur: 0.28, gain: 0.07, attack: 0.01, pan, send: 0.4 });
+  }
+
+  item(pan = 0) {
+    this.tone({ type: 'triangle', freq: 520, freqEnd: 880, dur: 0.18, gain: 0.08, pan, send: 0.3 });
+    this.noise({ dur: 0.06, gain: 0.06, filter: 2500, q: 4, pan });
+  }
+
+  hurt() {
+    this.noise({ dur: 0.45, gain: 0.35, filter: 700, type: 'lowpass', send: 0.3 });
+    this.tone({ type: 'sawtooth', freq: 140, freqEnd: 50, dur: 0.55, gain: 0.16, filter: 900, send: 0.3 });
+  }
+
+  bump() {
+    this.tone({ type: 'sine', freq: 180, freqEnd: 90, dur: 0.2, gain: 0.12, send: 0.2 });
+  }
+
+  heartbeat(intensity) {
+    const g = 0.15 + 0.3 * intensity;
+    this.tone({ type: 'sine', freq: 64, freqEnd: 38, dur: 0.2, gain: g, attack: 0.004, send: 0.05 });
+    this.tone({ type: 'sine', freq: 58, freqEnd: 36, dur: 0.22, gain: g * 0.7, attack: 0.004, send: 0.05, when: 0.17 });
+  }
+
+  growl(pan = 0, gain = 0.2) {
+    if (gain < 0.01) return;
+    this.tone({ type: 'sawtooth', freq: 78, freqEnd: 52, dur: 0.75, gain, attack: 0.06, filter: 420, q: 8, pan, send: 0.5 });
+    this.noise({ dur: 0.6, gain: gain * 0.6, filter: 260, q: 2, pan, send: 0.5, attack: 0.05 });
+  }
+
+  clack(pan = 0, gain = 0.2) {
+    this.noise({ dur: 0.08, gain, filter: 2600, q: 3, pan, send: 0.6 });
+    this.tone({ type: 'triangle', freq: 950, freqEnd: 600, dur: 0.07, gain: gain * 0.5, pan, send: 0.6 });
+  }
+
+  whoosh() {
+    this.noise({ dur: 0.25, gain: 0.08, filter: 600, filterEnd: 2400, q: 1.5, send: 0.2, attack: 0.05 });
+  }
+
+  breathless() {
+    this.noise({ dur: 0.35, gain: 0.06, filter: 1800, type: 'highpass', send: 0.2, attack: 0.08 });
+  }
+
+  crystal(pan = 0, gain = 0.15) {
+    this.chime(1568, gain, pan);
+    this.chime(2349, gain * 0.6, pan, 0.06);
+    this.chime(3136, gain * 0.35, pan, 0.12);
+  }
+
+  gateOpen(root) {
+    [0, 2, 4, 5, 7].forEach((d, i) => this.chime(noteFreq(root * 2, d), 0.16, (i - 2) * 0.3, i * 0.12));
+    this.tone({ type: 'sine', freq: root / 2, dur: 3, gain: 0.18, attack: 0.4, send: 0.6 });
+  }
+
+  melody(freqs, gap = 0.3) {
+    freqs.forEach((f, i) => this.chime(f, 0.2, Math.sin(i) * 0.4, i * gap));
+    const end = freqs.length * gap;
+    const root = freqs[0] / 2;
+    [1, 1.5, 2].forEach((m) => this.tone({ type: 'sine', freq: root * m, dur: 3.2, gain: 0.08, attack: 0.3, send: 0.7, when: end }));
+  }
+
+  death() {
+    this.tone({ type: 'sine', freq: 220, freqEnd: 55, dur: 2.2, gain: 0.2, attack: 0.02, send: 0.8 });
+    this.noise({ dur: 1.6, gain: 0.2, filter: 400, filterEnd: 80, type: 'lowpass', send: 0.6 });
+  }
+
+  ui() {
+    this.tone({ type: 'sine', freq: 740, dur: 0.12, gain: 0.05, attack: 0.003, send: 0.3 });
+  }
+
+  // A rising hum while the song is being charged.
+  chargeStart() {
+    if (!this.ready || this.chargeVoice) return;
+    const c = this.ctx;
+    const o = c.createOscillator();
+    o.type = 'triangle';
+    o.frequency.value = 180;
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 900;
+    const g = c.createGain();
+    g.gain.value = 0.0001;
+    g.gain.exponentialRampToValueAtTime(0.03, c.currentTime + 0.15);
+    o.connect(f);
+    f.connect(g);
+    const off = this._route(g, 0, 0.3, 'sfx');
+    o.start();
+    this.chargeVoice = { o, g, f, off };
+  }
+
+  chargeSet(level) {
+    const v = this.chargeVoice;
+    if (!v) return;
+    const t = this.ctx.currentTime;
+    v.o.frequency.setTargetAtTime(180 + 260 * level, t, 0.05);
+    v.f.frequency.setTargetAtTime(900 + 1800 * level, t, 0.05);
+    v.g.gain.setTargetAtTime(0.03 + 0.05 * level, t, 0.05);
+  }
+
+  chargeStop() {
+    const v = this.chargeVoice;
+    if (!v) return;
+    this.chargeVoice = null;
+    const t = this.ctx.currentTime;
+    v.g.gain.cancelScheduledValues(t);
+    v.g.gain.setTargetAtTime(0.0001, t, 0.03);
+    v.o.stop(t + 0.2);
+    v.o.onended = () => {
+      try {
+        v.o.disconnect();
+        v.f.disconnect();
+        v.g.disconnect();
+      } catch {
+        /* noop */
+      }
+      v.off();
+    };
+  }
+
+  // Ambient cave drone + wind, a different key for every depth.
+  startDrone(root) {
+    if (!this.ready) {
+      this.pendingRoot = root;
+      return;
+    }
+    if (this.drone && this.drone.root === root) return;
+    this.stopDrone();
+    const c = this.ctx;
+    const t = c.currentTime;
+    const out = c.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(1, t + 3);
+    out.connect(this.musicBus);
+    const send = c.createGain();
+    send.gain.value = 0.45;
+    out.connect(send);
+    send.connect(this.revIn);
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 360;
+    lp.Q.value = 3;
+    lp.connect(out);
+    const nodes = [out, send, lp];
+    const lfo = c.createOscillator();
+    lfo.frequency.value = 0.05;
+    const lfoG = c.createGain();
+    lfoG.gain.value = 200;
+    lfo.connect(lfoG);
+    lfoG.connect(lp.frequency);
+    lfo.start();
+    nodes.push(lfo, lfoG);
+    const voice = (type, freq, gain, detune = 0, dest = lp) => {
+      const o = c.createOscillator();
+      o.type = type;
+      o.frequency.value = freq;
+      o.detune.value = detune;
+      const g = c.createGain();
+      g.gain.value = gain;
+      o.connect(g);
+      g.connect(dest);
+      o.start();
+      nodes.push(o, g);
+    };
+    voice('sawtooth', root / 2, 0.05, -6);
+    voice('sawtooth', root / 2, 0.05, 7);
+    voice('sawtooth', (root / 2) * 1.5, 0.018, 3);
+    voice('sine', root / 4, 0.11, 0, out);
+    // wind
+    const n = c.createBufferSource();
+    n.buffer = this.noiseBuf;
+    n.loop = true;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 450;
+    bp.Q.value = 0.8;
+    const ng = c.createGain();
+    ng.gain.value = 0.03;
+    const wl = c.createOscillator();
+    wl.frequency.value = 0.08;
+    const wlg = c.createGain();
+    wlg.gain.value = 250;
+    wl.connect(wlg);
+    wlg.connect(bp.frequency);
+    n.connect(bp);
+    bp.connect(ng);
+    ng.connect(out);
+    n.start();
+    wl.start();
+    nodes.push(n, bp, ng, wl, wlg);
+    this.drone = { root, out, nodes };
+  }
+
+  stopDrone() {
+    this.pendingRoot = null;
+    const d = this.drone;
+    if (!d || !this.ctx) return;
+    this.drone = null;
+    const t = this.ctx.currentTime;
+    d.out.gain.cancelScheduledValues(t);
+    d.out.gain.setTargetAtTime(0.0001, t, 0.5);
+    setTimeout(() => {
+      for (const n of d.nodes) {
+        try {
+          if (n.stop) n.stop();
+          n.disconnect();
+        } catch {
+          /* noop */
+        }
+      }
+    }, 2500);
+  }
+}
+
+
+/* ---- level.js ---- */
+// Procedural cave generation: cellular automata caves, guaranteed-connected
+// placement of notes, gate, hunters, crystals, thorns and pickups.
+// Pure module (no DOM) so it can be tested in Node.
+
+
+const TILE = 20;
+const FLOOR = 0;
+const WALL = 1;
+const THORN = 2;
+
+const N4 = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+function generateLevel(seed, params) {
+  const p = { fill: 0.45, minSpan: 18, ...params };
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const rng = new RNG((seed + attempt * 7919) >>> 0);
+    const lvl = tryGenerate(rng, p);
+    if (lvl) {
+      lvl.seed = seed >>> 0;
+      lvl.attempt = attempt;
+      return lvl;
+    }
+  }
+  throw new Error('Could not generate a cave for seed ' + seed);
+}
+
+function automaton(rng, w, h, fill) {
+  let g = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const border = x === 0 || y === 0 || x === w - 1 || y === h - 1;
+      g[y * w + x] = border ? WALL : rng.float() < fill ? WALL : FLOOR;
+    }
+  }
+  for (let it = 0; it < 5; it++) {
+    const n = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) {
+          n[i] = WALL;
+          continue;
+        }
+        let c1 = 0;
+        let c2 = 0;
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const xx = x + dx;
+            const yy = y + dy;
+            const wall = xx < 0 || yy < 0 || xx >= w || yy >= h ? 1 : g[yy * w + xx];
+            if (wall) {
+              c2++;
+              if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1) c1++;
+            }
+          }
+        }
+        n[i] = c1 >= 5 || (it < 3 && c2 <= 2) ? WALL : FLOOR;
+      }
+    }
+    g = n;
+  }
+  return g;
+}
+
+function keepLargestRegion(g, w, h) {
+  const label = new Int32Array(w * h).fill(-1);
+  const stack = new Int32Array(w * h);
+  let bestId = -1;
+  let bestSize = 0;
+  let id = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (g[i] !== FLOOR || label[i] >= 0) continue;
+    let sp = 0;
+    let size = 0;
+    stack[sp++] = i;
+    label[i] = id;
+    while (sp) {
+      const c = stack[--sp];
+      size++;
+      const x = c % w;
+      const y = (c / w) | 0;
+      for (const [dx, dy] of N4) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const n = ny * w + nx;
+        if (g[n] === FLOOR && label[n] < 0) {
+          label[n] = id;
+          stack[sp++] = n;
+        }
+      }
+    }
+    if (size > bestSize) {
+      bestSize = size;
+      bestId = id;
+    }
+    id++;
+  }
+  for (let i = 0; i < w * h; i++) {
+    if (g[i] === FLOOR && label[i] !== bestId) g[i] = WALL;
+  }
+  return bestSize;
+}
+
+// Breadth-first distances over 4-connected passable cells.
+function bfs(grid, w, h, start, passable) {
+  const dist = new Int32Array(w * h).fill(-1);
+  const q = new Int32Array(w * h);
+  let qh = 0;
+  let qt = 0;
+  dist[start] = 0;
+  q[qt++] = start;
+  while (qh < qt) {
+    const c = q[qh++];
+    const x = c % w;
+    const d = dist[c] + 1;
+    if (x > 0) {
+      const n = c - 1;
+      if (dist[n] < 0 && passable(grid[n])) {
+        dist[n] = d;
+        q[qt++] = n;
+      }
+    }
+    if (x < w - 1) {
+      const n = c + 1;
+      if (dist[n] < 0 && passable(grid[n])) {
+        dist[n] = d;
+        q[qt++] = n;
+      }
+    }
+    if (c >= w) {
+      const n = c - w;
+      if (dist[n] < 0 && passable(grid[n])) {
+        dist[n] = d;
+        q[qt++] = n;
+      }
+    }
+    if (c < w * (h - 1)) {
+      const n = c + w;
+      if (dist[n] < 0 && passable(grid[n])) {
+        dist[n] = d;
+        q[qt++] = n;
+      }
+    }
+  }
+  return dist;
+}
+
+function tryGenerate(rng, p) {
+  const { w, h } = p;
+  const g = automaton(rng, w, h, p.fill);
+  const size = keepLargestRegion(g, w, h);
+  if (size < w * h * 0.3) return null;
+
+  const cx = (c) => c % w;
+  const cy = (c) => (c / w) | 0;
+  const isOpen = (c) => {
+    const x = cx(c);
+    const y = cy(c);
+    if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) return false;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (g[(y + dy) * w + x + dx] !== FLOOR) return false;
+      }
+    }
+    return true;
+  };
+  const wallAdj = (c) => {
+    let n = 0;
+    const x = cx(c);
+    const y = cy(c);
+    for (const [dx, dy] of N4) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || g[ny * w + nx] === WALL) n++;
+    }
+    return n;
+  };
+
+  const floor = [];
+  const open = [];
+  for (let i = 0; i < w * h; i++) {
+    if (g[i] !== FLOOR) continue;
+    floor.push(i);
+    if (isOpen(i)) open.push(i);
+  }
+  if (open.length < 30) return null;
+
+  const start = rng.pick(open);
+  const dist = bfs(g, w, h, start, (v) => v !== WALL);
+  let maxD = 0;
+  for (const c of floor) if (dist[c] > maxD) maxD = dist[c];
+  if (maxD < p.minSpan) return null;
+
+  const exitCands = open.filter((c) => dist[c] >= maxD * 0.8);
+  if (!exitCands.length) return null;
+  const exit = rng.pick(exitCands);
+
+  // Farthest-point style spreading with a little randomness.
+  const spread = (cands, count, minSep, taken) => {
+    const out = [];
+    if (!cands.length) return out;
+    for (let k = 0; k < count; k++) {
+      let best = -1;
+      let bestScore = -1;
+      for (let s = 0; s < 40; s++) {
+        const c = cands[Math.floor(rng.float() * cands.length)];
+        let m = Infinity;
+        for (const t of taken) {
+          const dx = cx(c) - cx(t);
+          const dy = cy(c) - cy(t);
+          const d2 = dx * dx + dy * dy;
+          if (d2 < m) m = d2;
+        }
+        if (m > bestScore) {
+          bestScore = m;
+          best = c;
+        }
+      }
+      if (best < 0 || bestScore < minSep * minSep) break;
+      out.push(best);
+      taken.push(best);
+    }
+    return out;
+  };
+
+  const taken = [start, exit];
+  const noteCands = floor.filter((c) => dist[c] >= Math.min(8, maxD * 0.25) && c !== exit);
+  const notes = spread(noteCands, p.notes, 5, taken);
+  if (notes.length < p.notes) return null;
+
+  const hunterCands = floor.filter((c) => dist[c] >= Math.max(14, maxD * 0.35));
+  const hunters = spread(hunterCands, p.hunters || 0, 6, [start]);
+
+  const crystals = spread(
+    open.filter((c) => dist[c] >= 6),
+    p.crystals || 0,
+    8,
+    taken,
+  );
+  const items = spread(
+    floor.filter((c) => dist[c] >= 5),
+    p.pebbleItems || 0,
+    6,
+    taken,
+  );
+
+  const capCands = floor.filter((c) => wallAdj(c) >= 2);
+  const glowcaps = [];
+  if ((p.glowcaps || 0) > 0 && capCands.length) {
+    // one glowcap close to the start so the first moments feel safe
+    const near = capCands.filter((c) => dist[c] >= 2 && dist[c] <= 7);
+    if (near.length) glowcaps.push(rng.pick(near));
+    const rest = spread(capCands, p.glowcaps - glowcaps.length, 9, [start, ...glowcaps]);
+    glowcaps.push(...rest);
+  }
+
+  const motes = spread(
+    floor.filter((c) => dist[c] >= 3),
+    p.motes || 0,
+    4,
+    [...taken],
+  );
+
+  // Thorns: grown in small patches along walls, never cutting off anything important.
+  const thorns = [];
+  if ((p.thorns || 0) > 0) {
+    const protect = new Uint8Array(w * h);
+    for (const c of floor) if (dist[c] <= 5) protect[c] = 1;
+    const guard = (c, r) => {
+      const x = cx(c);
+      const y = cy(c);
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && ny >= 0 && nx < w && ny < h) protect[ny * w + nx] = 1;
+        }
+      }
+    };
+    guard(exit, 2);
+    for (const c of notes) guard(c, 1);
+    for (const c of items) guard(c, 1);
+    for (const c of crystals) guard(c, 1);
+    const key = [exit, ...notes, ...items];
+    const reachOK = () => {
+      const d2 = bfs(g, w, h, start, (v) => v === FLOOR);
+      for (const c of key) if (d2[c] < 0) return false;
+      return true;
+    };
+    const seeds = floor.filter((c) => !protect[c] && wallAdj(c) >= 1);
+    for (let k = 0; k < p.thorns && seeds.length; k++) {
+      let cur = rng.pick(seeds);
+      const len = rng.int(2, 5);
+      for (let j = 0; j < len; j++) {
+        if (g[cur] === FLOOR && !protect[cur]) {
+          g[cur] = THORN;
+          if (!reachOK()) {
+            g[cur] = FLOOR;
+            break;
+          }
+          thorns.push(cur);
+        }
+        const x = cx(cur);
+        const y = cy(cur);
+        const nbrs = [];
+        for (const [dx, dy] of N4) {
+          const n = (y + dy) * w + x + dx;
+          if (g[n] === FLOOR && !protect[n] && wallAdj(n) >= 1) nbrs.push(n);
+        }
+        if (!nbrs.length) break;
+        cur = rng.pick(nbrs);
+      }
+    }
+  }
+
+  return {
+    w,
+    h,
+    grid: g,
+    start,
+    exit,
+    notes,
+    hunters,
+    crystals,
+    items,
+    glowcaps,
+    motes: motes.filter((c) => g[c] === FLOOR),
+    thorns,
+    maxDist: maxD,
+    floorCount: floor.length,
+  };
+}
+
+// 8-directional BFS path (no corner cutting). Returns cells after `from`, or null.
+let pfPrev = null;
+let pfStamp = null;
+let pfQueue = null;
+let pfGen = 0;
+
+function findPath(grid, w, h, from, to, maxNodes = 25000) {
+  if (from === to) return [];
+  if (to < 0 || to >= w * h || grid[to] === WALL) return null;
+  const n = w * h;
+  if (!pfPrev || pfPrev.length < n) {
+    pfPrev = new Int32Array(n);
+    pfStamp = new Int32Array(n);
+    pfQueue = new Int32Array(n);
+    pfGen = 0;
+  }
+  pfGen++;
+  let qh = 0;
+  let qt = 0;
+  pfQueue[qt++] = from;
+  pfStamp[from] = pfGen;
+  pfPrev[from] = -1;
+  let found = false;
+  while (qh < qt && qh < maxNodes) {
+    const c = pfQueue[qh++];
+    if (c === to) {
+      found = true;
+      break;
+    }
+    const x = c % w;
+    const y = (c / w) | 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const nb = ny * w + nx;
+        if (pfStamp[nb] === pfGen || grid[nb] === WALL) continue;
+        if (dx && dy && (grid[y * w + nx] === WALL || grid[ny * w + x] === WALL)) continue;
+        pfStamp[nb] = pfGen;
+        pfPrev[nb] = c;
+        pfQueue[qt++] = nb;
+      }
+    }
+  }
+  if (!found) return null;
+  const path = [];
+  let c = to;
+  while (c !== from && c >= 0) {
+    path.push(c);
+    c = pfPrev[c];
+  }
+  return path.reverse();
+}
+
+
+/* ---- raycast.js ---- */
+// Grid ray casting (DDA). Writes results into `out` to avoid allocations.
+// out.dist  - distance travelled in world units
+// out.cell  - index of the wall cell that was hit, or -1
+// out.side  - side of that wall cell facing the ray: 0 N, 1 E, 2 S, 3 W
+
+const RAY = { dist: 0, cell: -1, side: -1 };
+
+function castRay(grid, w, h, ox, oy, dx, dy, maxDist, tile, out = RAY) {
+  const x = ox / tile;
+  const y = oy / tile;
+  let cx = Math.floor(x);
+  let cy = Math.floor(y);
+  out.cell = -1;
+  out.side = -1;
+  if (cx < 0 || cy < 0 || cx >= w || cy >= h || grid[cy * w + cx] === 1) {
+    out.dist = 0;
+    return out;
+  }
+  const stepX = dx > 0 ? 1 : -1;
+  const stepY = dy > 0 ? 1 : -1;
+  const tDeltaX = dx !== 0 ? Math.abs(1 / dx) : Infinity;
+  const tDeltaY = dy !== 0 ? Math.abs(1 / dy) : Infinity;
+  let tMaxX = dx > 0 ? (cx + 1 - x) * tDeltaX : dx < 0 ? (x - cx) * tDeltaX : Infinity;
+  let tMaxY = dy > 0 ? (cy + 1 - y) * tDeltaY : dy < 0 ? (y - cy) * tDeltaY : Infinity;
+  const maxT = maxDist / tile;
+  let t = 0;
+  let side = -1;
+  for (;;) {
+    if (tMaxX < tMaxY) {
+      cx += stepX;
+      t = tMaxX;
+      tMaxX += tDeltaX;
+      side = stepX > 0 ? 3 : 1;
+    } else {
+      cy += stepY;
+      t = tMaxY;
+      tMaxY += tDeltaY;
+      side = stepY > 0 ? 0 : 2;
+    }
+    if (t > maxT) break;
+    if (cx < 0 || cy < 0 || cx >= w || cy >= h) {
+      out.dist = t * tile;
+      return out;
+    }
+    if (grid[cy * w + cx] === 1) {
+      out.dist = t * tile;
+      out.cell = cy * w + cx;
+      out.side = side;
+      return out;
+    }
+  }
+  out.dist = maxDist;
+  return out;
+}
+
+
+/* ---- input.js ---- */
+// Keyboard, mouse, touch and gamepad input, merged into one simple interface.
+
+const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
+
+class Input {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.keys = new Set();
+    this.mouse = { x: 0, y: 0, left: false, moved: false };
+    this.queue = { throw: 0, pause: 0, mute: 0, sing: 0 };
+    this.touch = { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0, pulse: false };
+    this.pad = { x: 0, y: 0, a: false, sneak: false, prevButtons: [] };
+    this.lastDevice = 'keyboard';
+    this.enabled = false; // only react to gameplay keys while playing
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+      this.lastDevice = 'keyboard';
+      if (this.enabled && MOVE_KEYS.has(e.code)) e.preventDefault();
+      if (e.repeat) return;
+      this.keys.add(e.code);
+      if (e.code === 'Space') this.queue.sing++;
+      if (e.code === 'KeyQ' || e.code === 'KeyE') this.queue.throw++;
+      if (e.code === 'Escape' || e.code === 'KeyP') this.queue.pause++;
+      if (e.code === 'KeyM') this.queue.mute++;
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => this.releaseAll());
+
+    canvas.addEventListener('mousedown', (e) => {
+      this.lastDevice = 'keyboard';
+      if (e.button === 0) {
+        this.mouse.left = true;
+        this.queue.sing++;
+      }
+      if (e.button === 2) this.queue.throw++;
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 0) this.mouse.left = false;
+    });
+    canvas.addEventListener('mousemove', (e) => {
+      this.mouse.x = e.clientX;
+      this.mouse.y = e.clientY;
+      this.mouse.moved = true;
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  releaseAll() {
+    this.keys.clear();
+    this.mouse.left = false;
+    this.touch.active = false;
+    this.touch.pulse = false;
+  }
+
+  // Touch controls: left half = floating joystick, buttons for sing / lure / pause.
+  bindTouch({ zone, base, knob, pulseBtn, lureBtn, pauseBtn }) {
+    const T = this.touch;
+    const R = 56;
+    const showKnob = () => {
+      base.style.left = T.ox + 'px';
+      base.style.top = T.oy + 'px';
+      let dx = T.x - T.ox;
+      let dy = T.y - T.oy;
+      const d = Math.hypot(dx, dy);
+      if (d > R) {
+        dx = (dx / d) * R;
+        dy = (dy / d) * R;
+      }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+    zone.addEventListener('pointerdown', (e) => {
+      this.lastDevice = 'touch';
+      if (T.active) return;
+      T.active = true;
+      T.id = e.pointerId;
+      T.ox = T.x = e.clientX;
+      T.oy = T.y = e.clientY;
+      base.classList.add('on');
+      showKnob();
+      zone.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (!T.active || e.pointerId !== T.id) return;
+      T.x = e.clientX;
+      T.y = e.clientY;
+      showKnob();
+    });
+    const end = (e) => {
+      if (e.pointerId !== T.id) return;
+      T.active = false;
+      T.id = null;
+      base.classList.remove('on');
+      knob.style.transform = 'translate(0,0)';
+    };
+    zone.addEventListener('pointerup', end);
+    zone.addEventListener('pointercancel', end);
+
+    const hold = (btn, on, off) => {
+      btn.addEventListener('pointerdown', (e) => {
+        this.lastDevice = 'touch';
+        e.preventDefault();
+        btn.setPointerCapture(e.pointerId);
+        btn.classList.add('down');
+        on();
+      });
+      const up = () => {
+        btn.classList.remove('down');
+        off && off();
+      };
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+    };
+    hold(
+      pulseBtn,
+      () => {
+        T.pulse = true;
+        this.queue.sing++;
+      },
+      () => (T.pulse = false),
+    );
+    hold(lureBtn, () => this.queue.throw++);
+    hold(pauseBtn, () => this.queue.pause++);
+  }
+
+  pollGamepad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let gp = null;
+    for (const p of pads) if (p && p.connected) gp = gp || p;
+    if (!gp) {
+      this.pad.x = this.pad.y = 0;
+      this.pad.a = false;
+      this.pad.sneak = false;
+      return;
+    }
+    const dz = (v) => (Math.abs(v) < 0.18 ? 0 : v);
+    let x = dz(gp.axes[0] || 0);
+    let y = dz(gp.axes[1] || 0);
+    const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+    if (b(14)) x = -1;
+    if (b(15)) x = 1;
+    if (b(12)) y = -1;
+    if (b(13)) y = 1;
+    this.pad.x = x;
+    this.pad.y = y;
+    this.pad.a = b(0) || b(7);
+    this.pad.sneak = b(6) || b(4);
+    const prev = this.pad.prevButtons;
+    const pressed = (i) => b(i) && !prev[i];
+    if (pressed(0) || pressed(7)) this.queue.sing++;
+    if (pressed(1) || pressed(2) || pressed(5)) this.queue.throw++;
+    if (pressed(9)) this.queue.pause++;
+    this.pad.prevButtons = gp.buttons.map((bt) => bt.pressed);
+    if (x || y || this.pad.a) this.lastDevice = 'gamepad';
+  }
+
+  // Movement as a vector with magnitude 0..1, plus whether it came from an analog source.
+  move() {
+    const k = this.keys;
+    let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    let y = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0);
+    if (x || y) {
+      const m = Math.hypot(x, y);
+      return { x: x / m, y: y / m, mag: 1, analog: false };
+    }
+    if (this.touch.active) {
+      const dx = this.touch.x - this.touch.ox;
+      const dy = this.touch.y - this.touch.oy;
+      const d = Math.hypot(dx, dy);
+      if (d > 6) {
+        const mag = Math.min(1, d / 56);
+        return { x: dx / d, y: dy / d, mag, analog: true };
+      }
+    }
+    if (this.pad.x || this.pad.y) {
+      const d = Math.hypot(this.pad.x, this.pad.y);
+      return { x: this.pad.x / d, y: this.pad.y / d, mag: Math.min(1, d), analog: true };
+    }
+    return { x: 0, y: 0, mag: 0, analog: false };
+  }
+
+  get pulseHeld() {
+    return this.keys.has('Space') || this.mouse.left || this.touch.pulse || this.pad.a;
+  }
+
+  get sneak() {
+    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.pad.sneak;
+  }
+
+  take(name) {
+    const n = this.queue[name];
+    this.queue[name] = 0;
+    return n > 0;
+  }
+
+  clearQueues() {
+    this.queue.throw = this.queue.pause = this.queue.mute = this.queue.sing = 0;
+  }
+}
+
+
+/* ---- story.js ---- */
+// Level data, story text and difficulty curves.
+
+
+// Roots of the minor-pentatonic song for each depth (Hz). The melody plays an octave above.
+const ROOTS = [146.83, 164.81, 130.81, 174.61, 196.0, 155.56, 138.59, 185.0, 123.47, 146.83];
+const rootFor = (depth) => ROOTS[(depth - 1) % ROOTS.length];
+
+const base = { pebbles: 0, pebbleItems: 0, hunters: 0, thorns: 0, crystals: 0, hunterSpeed: 1 };
+
+const JOURNEY = [
+  {
+    name: 'The First Breath',
+    params: { ...base, w: 44, h: 32, notes: 3, glowcaps: 7, motes: 8 },
+    story:
+      'Long ago the Hollow sang. Every stone had a voice, every drop of water a note. Then came the Hush, and the song shattered into the dark. You are the last Echo. When you sing, the cave answers, and for a heartbeat you can see.',
+    hints: ['move', 'sing', 'notes', 'gate'],
+  },
+  {
+    name: 'A Deeper Voice',
+    params: { ...base, w: 54, h: 38, notes: 4, glowcaps: 6, motes: 10 },
+    story:
+      'The further you go, the quieter the world becomes. A small voice is not enough down here. Fill your lungs.',
+    hints: ['charge', 'breath', 'memory'],
+  },
+  {
+    name: 'The Listening Dark',
+    params: { ...base, w: 58, h: 42, notes: 4, hunters: 1, hunterSpeed: 0.9, pebbles: 3, pebbleItems: 1, glowcaps: 6, motes: 10 },
+    story:
+      'Something moved when you sang. The Hushers have no eyes. They do not need them. They hunt the song itself.',
+    hints: ['hushers', 'sneak', 'lure', 'heartbeat'],
+  },
+  {
+    name: 'Thornway',
+    params: { ...base, w: 64, h: 44, notes: 5, hunters: 2, hunterSpeed: 0.95, thorns: 8, pebbles: 3, pebbleItems: 2, glowcaps: 5, motes: 11 },
+    story: 'Here the Hush left scars: thorned stone that bites whoever brushes against it.',
+    hints: ['thorns'],
+  },
+  {
+    name: 'The Glass Choir',
+    params: { ...base, w: 68, h: 48, notes: 5, hunters: 2, thorns: 8, crystals: 3, pebbles: 3, pebbleItems: 2, glowcaps: 5, motes: 12 },
+    story:
+      'Crystals grew where the old song pooled. Strike one with your voice and it will sing back from where it stands.',
+    hints: ['crystals', 'decoy'],
+  },
+  {
+    name: 'Undertow',
+    params: { ...base, w: 78, h: 54, notes: 6, hunters: 3, hunterSpeed: 1.05, thorns: 12, crystals: 2, pebbles: 3, pebbleItems: 2, glowcaps: 4, motes: 13 },
+    story: 'The tunnels twist like roots. Trust your ears more than your eyes.',
+    hints: ['listen'],
+  },
+  {
+    name: 'Many Ears',
+    params: { ...base, w: 82, h: 58, notes: 6, hunters: 5, hunterSpeed: 1.05, thorns: 14, crystals: 3, pebbles: 4, pebbleItems: 3, glowcaps: 4, motes: 14 },
+    story: 'The deeper dark is crowded. Every sound you make is a choice.',
+    hints: ['quiet'],
+  },
+  {
+    name: 'Lanternless',
+    params: { ...base, w: 84, h: 60, notes: 6, hunters: 4, hunterSpeed: 1.1, thorns: 14, crystals: 3, pebbles: 4, pebbleItems: 3, glowcaps: 0, motes: 16 },
+    story: 'No glowcaps grow this deep. Only your voice will light the way.',
+    hints: ['lanternless'],
+  },
+  {
+    name: 'The Long Fall',
+    params: { ...base, w: 96, h: 66, notes: 7, hunters: 6, hunterSpeed: 1.12, thorns: 18, crystals: 4, pebbles: 4, pebbleItems: 3, glowcaps: 3, motes: 16 },
+    story: 'You can feel the Heart of the Hollow beating below you. Or is that your own?',
+    hints: ['heartbeat'],
+  },
+  {
+    name: 'Heart of the Hollow',
+    params: { ...base, w: 100, h: 72, notes: 8, hunters: 7, hunterSpeed: 1.15, thorns: 20, crystals: 5, pebbles: 5, pebbleItems: 4, glowcaps: 3, motes: 18 },
+    story:
+      'Here the first song was born. Here it will be sung again, if you can gather every note of it.',
+    hints: ['final'],
+  },
+];
+
+const ENDING =
+  'The last note settles into place. For the first time in an age, the Hollow sings back: not as an echo, but as a voice of its own. Water drips in rhythm. Stones hum. Far above, people stop and listen. You are no longer the last Echo.';
+
+const journeySeed = (depth) => hashString('hollow-song/journey/' + depth);
+
+function endlessParams(depth) {
+  const d = Math.max(1, depth);
+  return {
+    w: Math.min(46 + d * 5, 120),
+    h: Math.min(34 + Math.floor(d * 3.5), 88),
+    notes: Math.min(3 + Math.floor(d / 2), 8),
+    hunters: d < 2 ? 0 : Math.min(1 + Math.floor((d - 2) / 1.5), 10),
+    hunterSpeed: 0.92 + Math.min(0.03 * d, 0.36),
+    thorns: d < 3 ? 0 : Math.min(3 + d * 2, 40),
+    crystals: d < 4 ? 0 : Math.min(1 + Math.floor((d - 4) / 2), 6),
+    glowcaps: Math.max(1, 8 - Math.floor(d / 2)),
+    motes: 6 + Math.min(d, 12),
+    pebbles: 3,
+    pebbleItems: d < 2 ? 0 : Math.min(1 + Math.floor(d / 4), 4),
+  };
+}
+
+function dailyParams() {
+  return { ...endlessParams(7), w: 86, h: 60, notes: 6 };
+}
+
+const ADJ = ['Weeping', 'Hollow', 'Drowned', 'Silent', 'Glass', 'Sunken', 'Murmuring', 'Forgotten', 'Endless', 'Breathing', 'Shivering', 'Velvet', 'Starless', 'Humming', 'Broken'];
+const NOUN = ['Vaults', 'Throat', 'Galleries', 'Chapel', 'Roots', 'Cisterns', 'Warrens', 'Nave', 'Crossing', 'Choir', 'Wells', 'Labyrinth', 'Deep', 'Cradle', 'Halls'];
+function endlessName(seed) {
+  return 'The ' + ADJ[seed % ADJ.length] + ' ' + NOUN[(seed >>> 8) % NOUN.length];
+}
+
+// Hint text, adapted to the device the player is using.
+function hintText(key, touch) {
+  const T = touch;
+  const map = {
+    move: T ? 'Drag on the left side of the screen to move.' : 'Move with <kbd>WASD</kbd> or the arrow keys.',
+    sing: T
+      ? 'Tap <b>SING</b>: your echo outlines the cave for a moment.'
+      : 'Tap <kbd>Space</kbd> or click to <b>sing</b>: your echo outlines the cave for a moment.',
+    notes: 'Find the <b class="gold">golden notes</b>. They chime now and then: follow the sound (headphones help).',
+    gate: 'When every note is found, the <b class="violet">gate</b> opens. Reach it to descend.',
+    charge: T
+      ? 'Hold <b>SING</b> to charge a louder song that travels much farther.'
+      : 'Hold <kbd>Space</kbd> (or the mouse) to charge a louder song that travels much farther.',
+    breath: 'Singing costs <b>breath</b> (the bar, top left). <b class="green">Green motes</b> restore it.',
+    memory: 'Faint lines remember the walls you have already seen.',
+    hushers: '<b class="red">Hushers</b> are blind. They walk toward every sound you make, and loud songs carry far.',
+    sneak: T
+      ? 'Push the stick only a little to <b>tiptoe</b>. Hushers feel running feet up close.'
+      : 'Hold <kbd>Shift</kbd> to <b>tiptoe</b>. Hushers feel running feet up close.',
+    lure: T
+      ? 'Tap <b>LURE</b> to throw a pebble. Its clatter draws Hushers away from you.'
+      : 'Press <kbd>Q</kbd> or right-click to throw a pebble toward the cursor. Its clatter draws Hushers away.',
+    heartbeat: 'When a Husher is near, you will hear your heartbeat quicken.',
+    thorns: '<b class="red">Red</b> echoes mark thorns. Do not walk through them.',
+    crystals: '<b class="violet">Violet crystals</b> echo your song from where they stand, lighting up distant halls.',
+    decoy: 'A crystal echo is loud. Hushers will hunt the crystal, not you.',
+    listen: 'Every note sings with direction. Turn the sound up and follow it.',
+    quiet: 'Short songs are quiet songs. Sing only as loud as you need.',
+    lanternless: 'Charged songs reveal more. Plan your breath.',
+    final: 'Eight notes. Seven Hushers. One song.',
+  };
+  return map[key] || '';
+}
+
+
+/* ---- game.js ---- */
+// Hollow Song: core simulation and rendering.
+// The world is dark. The player sees only what their song (echo pulses) touches.
+
+
+const TAU = Math.PI * 2;
+const PLAYER_R = 7;
+const HUNTER_R = 9;
+const RAYBUF = { dist: 0, cell: -1, side: -1 };
+const clampGame = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+const COL = {
+  edge: [120, 228, 255],
+  thorn: [255, 72, 120],
+  hunter: [255, 58, 92],
+  note: [255, 212, 120],
+  gate: [196, 150, 255],
+  crystal: [178, 128, 255],
+  mote: [150, 255, 205],
+  cap: [120, 255, 175],
+  player: [215, 246, 255],
+  pebble: [235, 235, 245],
+};
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+// Pre-rendered soft glow sprites (much cheaper than shadowBlur).
+const glowCache = new Map();
+function glow(c) {
+  const key = c.join(',');
+  let s = glowCache.get(key);
+  if (s) return s;
+  s = document.createElement('canvas');
+  s.width = s.height = 128;
+  const g = s.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, rgba(c, 1));
+  gr.addColorStop(0.18, rgba(c, 0.55));
+  gr.addColorStop(0.5, rgba(c, 0.14));
+  gr.addColorStop(1, rgba(c, 0));
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 128, 128);
+  glowCache.set(key, s);
+  return s;
+}
+
+class Game {
+  constructor(o) {
+    this.mode = o.mode;
+    this.depth = o.depth;
+    this.settings = o.settings || {};
+    this.audio = o.audio;
+    this.demo = !!o.demo;
+    this.seed = o.seed >>> 0;
+    this.root = o.root || 146.83;
+    const params = { ...o.params };
+    if (this.settings.calm) params.hunters = 0;
+    this.params = params;
+    this.lvl = generateLevel(this.seed, params);
+    this.w = this.lvl.w;
+    this.h = this.lvl.h;
+    this.grid = this.lvl.grid;
+    this.rng = new RNG((this.seed ^ 0x5bd1e995) >>> 0);
+    this.events = [];
+    this.t = 0;
+    this.over = false;
+    this.completed = false;
+    this.fade = this.settings.longEchoes ? 3.4 : 2.0;
+    this.memAlpha = this.settings.memory === false ? 0 : this.settings.highContrast ? 0.17 : 0.09;
+    this.lineW = this.settings.highContrast ? 2.6 : 1.7;
+    this._buildEdges();
+    this._buildMelody();
+    this._spawn(o);
+    this.cam = { x: this.player.x, y: this.player.y };
+    this.scale = 1;
+    this.vw = 800;
+    this.vh = 600;
+    this.shake = 0;
+    this.flash = 0;
+    this.hbT = 0;
+    this.hbPulse = 0;
+    this.prevHeld = true; // require a fresh press before the first song
+    this.demoT = 0.4;
+    this.breathWarn = 0;
+  }
+
+  // ---------------------------------------------------------------- setup
+
+  _buildEdges() {
+    const { w, h, grid } = this;
+    const T = TILE;
+    this.edgeIdx = new Int32Array(w * h * 4).fill(-1);
+    const a1 = [];
+    const a2 = [];
+    const a3 = [];
+    const a4 = [];
+    // Jitter shared vertices so the grid reads as organic rock, not tiles.
+    const V = (vx, vy) => {
+      let hs = Math.imul(vx * 73856093 ^ vy * 19349663, 0x9e3779b1) >>> 0;
+      hs ^= hs >>> 15;
+      hs = Math.imul(hs, 0x85ebca6b) >>> 0;
+      const jx = ((hs & 1023) / 1023 - 0.5) * 7;
+      const jy = (((hs >>> 10) & 1023) / 1023 - 0.5) * 7;
+      return [vx * T + jx, vy * T + jy];
+    };
+    const sides = [
+      [0, 0, -1, 0, 0, 1, 0],
+      [1, 1, 0, 1, 0, 1, 1],
+      [2, 0, 1, 0, 1, 1, 1],
+      [3, -1, 0, 0, 0, 0, 1],
+    ];
+    for (let cy = 0; cy < h; cy++) {
+      for (let cx = 0; cx < w; cx++) {
+        const i = cy * w + cx;
+        if (grid[i] !== WALL) continue;
+        for (const [side, ndx, ndy, x1, y1, x2, y2] of sides) {
+          const nx = cx + ndx;
+          const ny = cy + ndy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          if (grid[ny * w + nx] === WALL) continue;
+          this.edgeIdx[i * 4 + side] = a1.length;
+          const p = V(cx + x1, cy + y1);
+          const q = V(cx + x2, cy + y2);
+          a1.push(p[0]);
+          a2.push(p[1]);
+          a3.push(q[0]);
+          a4.push(q[1]);
+        }
+      }
+    }
+    const n = a1.length;
+    this.nEdges = n;
+    this.ex1 = Float32Array.from(a1);
+    this.ey1 = Float32Array.from(a2);
+    this.ex2 = Float32Array.from(a3);
+    this.ey2 = Float32Array.from(a4);
+    this.edgeLit = new Float32Array(n).fill(-99);
+    this.edgeAmp = new Float32Array(n);
+    this.edgeSeen = new Uint8Array(n);
+    this.buckets = Array.from({ length: 10 }, () => []);
+  }
+
+  _buildMelody() {
+    const r = new RNG((this.seed ^ 0xa511e9b3) >>> 0);
+    const n = this.params.notes;
+    let deg = r.int(3, 6);
+    const mel = [deg];
+    for (let i = 1; i < n; i++) {
+      const step = r.pick([-2, -1, -1, 1, 1, 2, 3, -3]);
+      deg = clampGame(deg + step, 0, 9);
+      if (deg === mel[mel.length - 1]) deg = clampGame(deg + 1, 0, 9);
+      mel.push(deg);
+    }
+    this.melody = mel;
+    this.melodyFreqs = mel.map((d) => noteFreq(this.root * 2, d));
+    this.pulseCount = 0;
+  }
+
+  _cw(c) {
+    return { x: ((c % this.w) + 0.5) * TILE, y: (((c / this.w) | 0) + 0.5) * TILE };
+  }
+
+  _spawn(o) {
+    const L = this.lvl;
+    const R = this.rng;
+    const s = this._cw(L.start);
+    this.player = {
+      x: s.x,
+      y: s.y,
+      vx: 0,
+      vy: 0,
+      r: PLAYER_R,
+      hearts: o.hearts ?? 3,
+      maxHearts: o.maxHearts ?? 3,
+      breath: 100,
+      maxBreath: 100,
+      invuln: 0,
+      charging: false,
+      chargeT: 0,
+      charge: 0,
+      lastPulse: -9,
+      facing: 0,
+      pebbles: this.params.pebbles || 0,
+      moving: false,
+      sneaking: false,
+      trail: [],
+    };
+    this.notes = L.notes.map((c, i) => ({ id: 'n' + i, ...this._cw(c), i, collected: false, lit: -99, chime: 0.8 + i * 0.85 }));
+    this.hunters = L.hunters.map((c, i) => ({
+      id: 'h' + i,
+      ...this._cw(c),
+      vx: 0,
+      vy: 0,
+      r: HUNTER_R,
+      state: 'wander',
+      path: null,
+      pi: 0,
+      timer: R.range(0.5, 2.5),
+      lit: -99,
+      litX: 0,
+      litY: 0,
+      stun: 0,
+      lastFelt: -99,
+      repath: 0,
+      wob: R.range(0, TAU),
+      mul: this.params.hunterSpeed || 1,
+    }));
+    this.crystals = L.crystals.map((c, i) => ({ id: 'c' + i, ...this._cw(c), lit: -99, cool: 0, pending: -1, flash: -99 }));
+    this.items = L.items.map((c, i) => ({ id: 'i' + i, ...this._cw(c), lit: -99, taken: false }));
+    this.motes = L.motes.map((c, i) => {
+      const p = this._cw(c);
+      return { id: 'm' + i, bx: p.x, by: p.y, x: p.x, y: p.y, ph: R.range(0, TAU), taken: false };
+    });
+    this.gate = { id: 'gate', ...this._cw(L.exit), open: false, lit: -99, chime: 2, openedAt: -99 };
+    this.thorns = L.thorns.slice();
+    this.thornLit = new Float32Array(this.thorns.length).fill(-99);
+    this.thornSeen = new Uint8Array(this.thorns.length);
+    this.thornAt = new Map(this.thorns.map((c, k) => [c, k]));
+    this.pulses = [];
+    this.thrown = [];
+    this.particles = [];
+    this.ripples = [];
+    this.stats = { pulses: 0, damage: 0, motes: 0, notes: 0, time: 0, lures: 0 };
+
+    // Glowcaps: little luminous fungi, permanently lighting the rock around them.
+    this.glowcaps = [];
+    const capEdges = new Set();
+    for (const c of L.glowcaps) {
+      const p = this._cw(c);
+      // nudge toward an adjacent wall so it looks rooted
+      const x = c % this.w;
+      const y = (c / this.w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (this.grid[(y + dy) * this.w + x + dx] === WALL) {
+          p.x += dx * 6;
+          p.y += dy * 6;
+          break;
+        }
+      }
+      this.glowcaps.push({ ...p, ph: R.range(0, TAU) });
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * TAU;
+        castRay(this.grid, this.w, this.h, p.x, p.y, Math.cos(a), Math.sin(a), 80, TILE, RAYBUF);
+        if (RAYBUF.cell >= 0) {
+          const e = this.edgeIdx[RAYBUF.cell * 4 + RAYBUF.side];
+          if (e >= 0) capEdges.add(e);
+        }
+      }
+    }
+    this.capEdges = Int32Array.from(capEdges);
+    for (const e of this.capEdges) this.edgeSeen[e] = 1;
+  }
+
+  // ---------------------------------------------------------------- helpers
+
+  _cell(x, y) {
+    const cx = Math.floor(x / TILE);
+    const cy = Math.floor(y / TILE);
+    if (cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) return -1;
+    return cy * this.w + cx;
+  }
+
+  _wallC(cx, cy) {
+    if (cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) return true;
+    return this.grid[cy * this.w + cx] === WALL;
+  }
+
+  _collide(ent, r) {
+    const T = TILE;
+    const x0 = Math.floor((ent.x - r) / T);
+    const x1 = Math.floor((ent.x + r) / T);
+    const y0 = Math.floor((ent.y - r) / T);
+    const y1 = Math.floor((ent.y + r) / T);
+    let hit = false;
+    for (let cy = y0; cy <= y1; cy++) {
+      for (let cx = x0; cx <= x1; cx++) {
+        if (!this._wallC(cx, cy)) continue;
+        const nx = clampGame(ent.x, cx * T, cx * T + T);
+        const ny = clampGame(ent.y, cy * T, cy * T + T);
+        const dx = ent.x - nx;
+        const dy = ent.y - ny;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= r * r) continue;
+        hit = true;
+        if (d2 > 1e-6) {
+          const d = Math.sqrt(d2);
+          const k = (r - d) / d;
+          ent.x += dx * k;
+          ent.y += dy * k;
+        } else {
+          const l = ent.x - cx * T;
+          const rr = cx * T + T - ent.x;
+          const tp = ent.y - cy * T;
+          const b = cy * T + T - ent.y;
+          const m = Math.min(l, rr, tp, b);
+          if (m === l) ent.x = cx * T - r;
+          else if (m === rr) ent.x = cx * T + T + r;
+          else if (m === tp) ent.y = cy * T - r;
+          else ent.y = cy * T + T + r;
+        }
+      }
+    }
+    return hit;
+  }
+
+  _move(ent, dx, dy, r) {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / (r * 0.5)));
+    for (let i = 0; i < steps; i++) {
+      ent.x += dx / steps;
+      ent.y += dy / steps;
+      this._collide(ent, r);
+    }
+  }
+
+  _overlapWall(x, y, r) {
+    const T = TILE;
+    for (let cy = Math.floor((y - r) / T); cy <= Math.floor((y + r) / T); cy++) {
+      for (let cx = Math.floor((x - r) / T); cx <= Math.floor((x + r) / T); cx++) {
+        if (!this._wallC(cx, cy)) continue;
+        const nx = clampGame(x, cx * T, cx * T + T);
+        const ny = clampGame(y, cy * T, cy * T + T);
+        if ((x - nx) ** 2 + (y - ny) ** 2 < r * r) return true;
+      }
+    }
+    return false;
+  }
+
+  _path(ent, tx, ty) {
+    const from = this._cell(ent.x, ent.y);
+    let to = this._cell(tx, ty);
+    if (from < 0 || to < 0) return null;
+    if (this.grid[to] === WALL) {
+      const x = to % this.w;
+      const y = (to / this.w) | 0;
+      let found = -1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        if (!this._wallC(x + dx, y + dy)) {
+          found = (y + dy) * this.w + x + dx;
+          break;
+        }
+      }
+      if (found < 0) return null;
+      to = found;
+    }
+    return findPath(this.grid, this.w, this.h, from, to);
+  }
+
+  _randomPath(ent, radius) {
+    const c0 = this._cell(ent.x, ent.y);
+    if (c0 < 0) return null;
+    const x = c0 % this.w;
+    const y = (c0 / this.w) | 0;
+    for (let k = 0; k < 14; k++) {
+      const nx = x + this.rng.int(-radius, radius);
+      const ny = y + this.rng.int(-radius, radius);
+      if (this._wallC(nx, ny)) continue;
+      const p = findPath(this.grid, this.w, this.h, c0, ny * this.w + nx, 4000);
+      if (p && p.length > 1) return p;
+    }
+    return null;
+  }
+
+  _pan(x) {
+    return clampGame((x - this.player.x) / 420, -1, 1);
+  }
+
+  _distGain(x, y, base, falloff = 240) {
+    const d = Math.hypot(x - this.player.x, y - this.player.y);
+    return base / (1 + d / falloff);
+  }
+
+  _los(P, x, y, d) {
+    const a = Math.atan2(y - P.y, x - P.x);
+    const n = P.n;
+    let i = Math.round((a / TAU) * n);
+    i = ((i % n) + n) % n;
+    const m = d - 7;
+    return P.hd[i] >= m || P.hd[(i + 1) % n] >= m || P.hd[(i + n - 1) % n] >= m;
+  }
+
+  // ---------------------------------------------------------------- sound & light
+
+  _pulse(x, y, { radius, loud, rays, kind, source = null, speed = 560, amp = 1 }) {
+    const n = rays | 0;
+    const hd = new Float32Array(n);
+    const he = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU;
+      castRay(this.grid, this.w, this.h, x, y, Math.cos(a), Math.sin(a), radius, TILE, RAYBUF);
+      hd[i] = RAYBUF.dist;
+      he[i] = RAYBUF.cell >= 0 ? this.edgeIdx[RAYBUF.cell * 4 + RAYBUF.side] : -1;
+    }
+    const order = new Uint32Array(n);
+    for (let i = 0; i < n; i++) order[i] = i;
+    order.sort((a, b) => hd[a] - hd[b]);
+    const P = { x, y, r: 0, prevR: 0, maxR: radius, speed, loud, kind, source, n, hd, he, order, ptr: 0, th: [], tp: 0, seen: new Set(), amp };
+    for (let k = 0; k < this.thorns.length; k++) {
+      const c = this.thorns[k];
+      const p = this._cw(c);
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d <= radius && this._los(P, p.x, p.y, d)) P.th.push([k, d]);
+    }
+    P.th.sort((a, b) => a[1] - b[1]);
+    this.pulses.push(P);
+    return P;
+  }
+
+  _noise(x, y, loud) {
+    const range = 130 + 210 * loud;
+    for (const h of this.hunters) {
+      if (h.stun > 0 || h.state === 'chase') continue;
+      const d = Math.hypot(h.x - x, h.y - y);
+      if (d > range) continue;
+      const fresh = h.state !== 'investigate';
+      h.state = 'investigate';
+      h.path = this._path(h, x, y);
+      h.pi = 0;
+      if (fresh) {
+        this.ripples.push({ x: h.x, y: h.y, t0: this.t, kind: 'alert' });
+        if (!this.demo) this.audio?.growl(this._pan(h.x), this._distGain(h.x, h.y, 0.22, 260));
+      }
+    }
+  }
+
+  _firePulse(c) {
+    const p = this.player;
+    const loud = 1 + 2 * c;
+    const radius = 250 + 470 * c;
+    const rays = Math.round(300 + 340 * c);
+    const P = this._pulse(p.x, p.y, { radius, loud, rays, kind: 'song' });
+    P.charge = c;
+    const idx = this.pulseCount % this.melody.length;
+    this.pulseCount++;
+    const hollow = !this.demo && !this.notes[idx]?.collected;
+    this.audio?.ping(this.melodyFreqs[idx], loud, 0, hollow, this.demo ? 0.35 : 1);
+    if (!this.demo) {
+      this._noise(p.x, p.y, loud);
+      this.stats.pulses++;
+      p.lastPulse = this.t;
+      this.shake = Math.max(this.shake, 1.5 + 3 * c);
+    }
+  }
+
+  // ---------------------------------------------------------------- update
+
+  setView(vw, vh) {
+    this.vw = vw;
+    this.vh = vh;
+    this.scale = clampGame(Math.sqrt(vw * vh) / 700, 0.55, 2.6);
+  }
+
+  update(dt, input) {
+    this.t += dt;
+    if (this.demo) this._updateDemo(dt);
+    else if (!this.over && !this.completed) this._updatePlayer(dt, input);
+    this._updatePulses(dt);
+    this._updateCrystals(dt);
+    this._updateHunters(dt);
+    this._updateThrown(dt);
+    this._updateAmbient(dt);
+    if (!this.over && !this.completed && !this.demo) this.stats.time += dt;
+
+    const p = this.player;
+    const leadX = this.demo ? 0 : p.vx * 0.25;
+    const leadY = this.demo ? 0 : p.vy * 0.25;
+    const k = 1 - Math.exp(-5 * dt);
+    this.cam.x += (p.x + leadX - this.cam.x) * k;
+    this.cam.y += (p.y + leadY - this.cam.y) * k;
+    this.shake = Math.max(0, this.shake - dt * 18);
+    this.flash = Math.max(0, this.flash - dt * 2.2);
+    this.hbPulse = Math.max(0, this.hbPulse - dt * 3);
+    this.breathWarn = Math.max(0, this.breathWarn - dt);
+  }
+
+  _updateDemo(dt) {
+    const p = this.player;
+    if (!this.demoPath || this.demoPi >= this.demoPath.length) {
+      this.demoPath = this._randomPath(p, 12) || [];
+      this.demoPi = 0;
+    }
+    let tx = 0;
+    let ty = 0;
+    if (this.demoPi < this.demoPath.length) {
+      const q = this._cw(this.demoPath[this.demoPi]);
+      const dx = q.x - p.x;
+      const dy = q.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 5) this.demoPi++;
+      else {
+        tx = dx / d;
+        ty = dy / d;
+      }
+    }
+    const k = 1 - Math.exp(-6 * dt);
+    p.vx += (tx * 70 - p.vx) * k;
+    p.vy += (ty * 70 - p.vy) * k;
+    this._move(p, p.vx * dt, p.vy * dt, p.r);
+    this.demoT -= dt;
+    if (this.demoT <= 0) {
+      this.demoT = 1.5 + this.rng.range(0, 1.2);
+      this._firePulse(this.rng.chance(0.3) ? this.rng.range(0.5, 1) : this.rng.range(0, 0.3));
+    }
+  }
+
+  _updatePlayer(dt, input) {
+    const p = this.player;
+    const t = this.t;
+    const mv = input.move();
+    const sneak = input.sneak || (mv.analog && mv.mag > 0 && mv.mag < 0.55);
+    let speed = sneak ? 66 : 150;
+    if (p.charging) speed *= 0.55;
+    const m = mv.analog ? Math.min(1, mv.mag * 1.6) : mv.mag;
+    const k = 1 - Math.exp(-12 * dt);
+    p.vx += (mv.x * speed * m - p.vx) * k;
+    p.vy += (mv.y * speed * m - p.vy) * k;
+    this._move(p, p.vx * dt, p.vy * dt, p.r);
+    const sp = Math.hypot(p.vx, p.vy);
+    p.moving = sp > 22;
+    p.sneaking = sneak;
+    if (mv.mag > 0.1) p.facing = Math.atan2(mv.y, mv.x);
+    p.invuln = Math.max(0, p.invuln - dt);
+
+    // footsteps trail (visual only)
+    if (p.moving && (!p.trail.length || Math.hypot(p.trail[p.trail.length - 1].x - p.x, p.trail[p.trail.length - 1].y - p.y) > 9)) {
+      p.trail.push({ x: p.x, y: p.y, t });
+      if (p.trail.length > 24) p.trail.shift();
+    }
+
+    // thorns
+    const cell = this._cell(p.x, p.y);
+    if (cell >= 0 && this.grid[cell] === THORN) {
+      const k2 = this.thornAt.get(cell);
+      if (k2 !== undefined) {
+        this.thornLit[k2] = t;
+        this.thornSeen[k2] = 1;
+      }
+      if (p.invuln <= 0) {
+        this._hurt('thorn');
+        const d = Math.max(1, sp);
+        p.vx = (-p.vx / d) * 260;
+        p.vy = (-p.vy / d) * 260;
+      }
+    }
+
+    // breath
+    if (!p.charging && t - p.lastPulse > 0.5) p.breath = Math.min(p.maxBreath, p.breath + 15 * dt);
+
+    // singing: tap for a short song, hold to charge a loud one
+    const held = input.pulseHeld;
+    const tapped = input.take('sing'); // latched, so even a very quick tap counts
+    if (!p.charging && (tapped || (held && !this.prevHeld))) {
+      if (p.breath >= 12) {
+        p.charging = true;
+        p.chargeT = 0;
+        p.charge = 0;
+        this.audio?.chargeStart();
+      } else {
+        this.breathWarn = 1;
+        this.audio?.breathless();
+        this.events.push({ type: 'breathless' });
+      }
+    }
+    if (p.charging) {
+      p.chargeT += dt;
+      const afford = clampGame((p.breath - 12) / 33, 0, 1);
+      p.charge = Math.min(clampGame((p.chargeT - 0.12) / 0.9, 0, 1), afford);
+      this.audio?.chargeSet(p.charge);
+      if (!held) {
+        p.charging = false;
+        this.audio?.chargeStop();
+        p.breath -= 12 + 33 * p.charge;
+        this._firePulse(p.charge);
+        p.charge = 0;
+      }
+    }
+    this.prevHeld = held;
+
+    // aim & lure
+    let aim = p.facing;
+    if (input.mouse.moved && input.lastDevice === 'keyboard') {
+      const wpt = this.screenToWorld(input.mouse.x, input.mouse.y);
+      aim = Math.atan2(wpt.y - p.y, wpt.x - p.x);
+    }
+    p.aim = aim;
+    if (input.take('throw')) {
+      if (p.pebbles > 0) {
+        p.pebbles--;
+        this.stats.lures++;
+        this.thrown.push({ x: p.x, y: p.y, vx: Math.cos(aim) * 420 + p.vx * 0.3, vy: Math.sin(aim) * 420 + p.vy * 0.3, life: 0, trail: [] });
+        this.audio?.whoosh();
+      } else {
+        this.events.push({ type: 'nopebbles' });
+        this.audio?.bump();
+      }
+    }
+
+    // pickups
+    for (const mo of this.motes) {
+      if (mo.taken) continue;
+      if (Math.hypot(mo.x - p.x, mo.y - p.y) < 17) {
+        mo.taken = true;
+        p.breath = Math.min(p.maxBreath, p.breath + 30);
+        this.stats.motes++;
+        this._burst(mo.x, mo.y, COL.mote, 10, 60);
+        this.audio?.mote(0);
+      }
+    }
+    for (const it of this.items) {
+      if (it.taken) continue;
+      if (Math.hypot(it.x - p.x, it.y - p.y) < 17) {
+        it.taken = true;
+        p.pebbles++;
+        this._burst(it.x, it.y, COL.pebble, 8, 50);
+        this.audio?.item(0);
+        this.events.push({ type: 'pebble' });
+      }
+    }
+    for (const n of this.notes) {
+      if (n.collected) continue;
+      if (Math.hypot(n.x - p.x, n.y - p.y) < 19) {
+        n.collected = true;
+        this.stats.notes++;
+        this._burst(n.x, n.y, COL.note, 26, 120);
+        this.ripples.push({ x: n.x, y: n.y, t0: t, kind: 'note' });
+        this.audio?.pickup(this.melodyFreqs[n.i]);
+        const left = this.notes.filter((q) => !q.collected).length;
+        this.events.push({ type: 'note', left, total: this.notes.length });
+        if (!left) {
+          this.gate.open = true;
+          this.gate.openedAt = t;
+          this.gate.chime = 1.2;
+          this.audio?.gateOpen(this.root);
+          this.events.push({ type: 'gateOpen' });
+        }
+      }
+    }
+    const g = this.gate;
+    if (g.open && Math.hypot(g.x - p.x, g.y - p.y) < 22) {
+      this.completed = true;
+      this.audio?.chargeStop();
+      this.audio?.melody(this.melodyFreqs);
+      this._burst(g.x, g.y, COL.gate, 60, 200);
+      this.events.push({ type: 'complete' });
+    }
+  }
+
+  _hurt(kind) {
+    const p = this.player;
+    if (p.invuln > 0 || this.over || this.completed) return;
+    if (this.settings.calm) {
+      p.invuln = 0.9;
+      this.audio?.bump();
+      return;
+    }
+    p.hearts--;
+    p.invuln = 1.8;
+    this.stats.damage++;
+    if (!this.settings.reduceMotion) this.shake = Math.max(this.shake, 9);
+    this.flash = 1;
+    this.audio?.hurt();
+    this._burst(p.x, p.y, COL.hunter, 18, 110);
+    this.events.push({ type: 'hurt', kind });
+    if (p.hearts <= 0) {
+      this.over = true;
+      p.charging = false;
+      this.audio?.chargeStop();
+      this.audio?.death();
+      this.events.push({ type: 'dead' });
+    }
+  }
+
+  _updatePulses(dt) {
+    const t = this.t;
+    const fade = this.fade;
+    for (const P of this.pulses) {
+      P.prevR = P.r;
+      P.r = Math.min(P.maxR, P.r + P.speed * dt);
+      while (P.ptr < P.n) {
+        const i = P.order[P.ptr];
+        const d = P.hd[i];
+        if (d > P.r) break;
+        const e = P.he[i];
+        if (e >= 0) {
+          const amp = P.amp * (1 - 0.55 * (d / P.maxR));
+          const cur = this.edgeAmp[e] * Math.exp(-(t - this.edgeLit[e]) / fade);
+          this.edgeAmp[e] = Math.max(amp, cur);
+          this.edgeLit[e] = t;
+          this.edgeSeen[e] = 1;
+        }
+        P.ptr++;
+      }
+      while (P.tp < P.th.length && P.th[P.tp][1] <= P.r) {
+        const k = P.th[P.tp][0];
+        this.thornLit[k] = t;
+        this.thornSeen[k] = 1;
+        P.tp++;
+      }
+      const check = (e, cb) => {
+        if (P.seen.has(e.id)) return;
+        const d = Math.hypot(e.x - P.x, e.y - P.y);
+        if (d > P.r || d < P.prevR - 14) return;
+        P.seen.add(e.id);
+        if (this._los(P, e.x, e.y, d)) cb(e);
+      };
+      for (const h of this.hunters)
+        check(h, (h2) => {
+          h2.lit = t;
+          h2.litX = h2.x;
+          h2.litY = h2.y;
+        });
+      for (const n of this.notes) if (!n.collected) check(n, (n2) => (n2.lit = t));
+      for (const it of this.items) if (!it.taken) check(it, (i2) => (i2.lit = t));
+      check(this.gate, (g) => (g.lit = t));
+      for (const c of this.crystals)
+        check(c, (c2) => {
+          c2.lit = t;
+          if (P.source !== c2.id && c2.cool <= 0 && c2.pending < 0 && P.kind !== 'pebble') c2.pending = t + 0.32;
+        });
+      if (P.r >= P.maxR) P.done = true;
+    }
+    if (this.pulses.some((P) => P.done)) this.pulses = this.pulses.filter((P) => !P.done);
+  }
+
+  _updateCrystals(dt) {
+    for (const c of this.crystals) {
+      c.cool = Math.max(0, c.cool - dt);
+      if (c.pending >= 0 && this.t >= c.pending) {
+        c.pending = -1;
+        c.cool = 3.5;
+        c.flash = this.t;
+        this._pulse(c.x, c.y, { radius: 400, loud: 1.6, rays: 320, kind: 'echo', source: c.id, amp: 0.9 });
+        if (!this.demo) {
+          this._noise(c.x, c.y, 1.6);
+          this.audio?.crystal(this._pan(c.x), this._distGain(c.x, c.y, 0.16, 300));
+        }
+      }
+    }
+  }
+
+  _updateHunters(dt) {
+    const p = this.player;
+    const t = this.t;
+    const w = this.w;
+    let nearest = Infinity;
+    for (const h of this.hunters) {
+      h.wob += dt * (h.state === 'chase' ? 10 : 3);
+      const dx = p.x - h.x;
+      const dy = p.y - h.y;
+      const d = Math.hypot(dx, dy) || 1;
+      nearest = Math.min(nearest, d);
+      if (h.stun > 0) {
+        h.stun -= dt;
+        h.vx *= Math.exp(-4 * dt);
+        h.vy *= Math.exp(-4 * dt);
+        this._move(h, h.vx * dt, h.vy * dt, h.r);
+        continue;
+      }
+      const active = !this.demo && !this.over && !this.completed;
+      if (active) {
+        const feel = !p.moving ? 24 : p.sneaking ? 38 : 98;
+        if (d < feel) {
+          if (h.state !== 'chase') {
+            h.state = 'chase';
+            h.repath = 0;
+            this.ripples.push({ x: h.x, y: h.y, t0: t, kind: 'alert' });
+            this.audio?.growl(this._pan(h.x), 0.3);
+          }
+          h.lastFelt = t;
+        }
+      } else if (h.state === 'chase') {
+        h.state = 'search';
+        h.timer = 2;
+      }
+      let speed = 0;
+      switch (h.state) {
+        case 'chase':
+          speed = Math.min(124 * h.mul, 142);
+          if (t - h.lastFelt > 1.8) {
+            h.state = 'search';
+            h.timer = 2.5;
+            h.path = null;
+            break;
+          }
+          h.repath -= dt;
+          if (h.repath <= 0) {
+            h.path = this._path(h, p.x, p.y);
+            h.pi = 0;
+            h.repath = 0.35;
+          }
+          break;
+        case 'investigate':
+          speed = Math.min(100 * h.mul, 128);
+          if (!h.path || h.pi >= h.path.length) {
+            h.state = 'search';
+            h.timer = 2 + this.rng.range(0, 1.2);
+            h.path = null;
+          }
+          break;
+        case 'search':
+          speed = 30;
+          h.timer -= dt;
+          if (!h.path || h.pi >= h.path.length) {
+            h.path = this._randomPath(h, 3);
+            h.pi = 0;
+          }
+          if (h.timer <= 0) {
+            h.state = 'wander';
+            h.path = null;
+            h.timer = this.rng.range(0.6, 2);
+          }
+          break;
+        default:
+          speed = 42 * h.mul;
+          if (!h.path || h.pi >= h.path.length) {
+            h.timer -= dt;
+            if (h.timer <= 0) {
+              h.path = this._randomPath(h, 7);
+              h.pi = 0;
+              h.timer = this.rng.range(1, 3);
+            }
+          }
+      }
+      let tx = 0;
+      let ty = 0;
+      if (h.path && h.pi < h.path.length) {
+        const c = h.path[h.pi];
+        const qx = ((c % w) + 0.5) * TILE;
+        const qy = (((c / w) | 0) + 0.5) * TILE;
+        const ddx = qx - h.x;
+        const ddy = qy - h.y;
+        const dd = Math.hypot(ddx, ddy);
+        if (dd < 5) h.pi++;
+        else {
+          tx = ddx / dd;
+          ty = ddy / dd;
+        }
+      }
+      if (h.state === 'chase' && d < 42) {
+        tx = dx / d;
+        ty = dy / d;
+      }
+      const k = 1 - Math.exp(-8 * dt);
+      h.vx += (tx * speed - h.vx) * k;
+      h.vy += (ty * speed - h.vy) * k;
+      this._move(h, h.vx * dt, h.vy * dt, h.r);
+
+      if (active && d < h.r + p.r - 1 && p.invuln <= 0) {
+        // reveal the attacker at the moment of contact
+        h.lit = t;
+        h.litX = h.x;
+        h.litY = h.y;
+        this._hurt('hunter');
+        h.stun = 1.8;
+        h.state = 'search';
+        h.timer = 3;
+        h.path = null;
+        h.vx = (-dx / d) * 120;
+        h.vy = (-dy / d) * 120;
+        p.vx += (dx / d) * 300;
+        p.vy += (dy / d) * 300;
+      }
+    }
+    // heartbeat: tension rises as hunters close in, even unseen
+    if (!this.demo && !this.over && !this.completed && this.hunters.length) {
+      this.nearest = nearest;
+      this.hbT -= dt;
+      if (nearest < 330 && this.hbT <= 0) {
+        const i = 1 - nearest / 330;
+        this.audio?.heartbeat(i);
+        this.hbT = 1.05 - 0.6 * i;
+        this.hbPulse = 1;
+      }
+    }
+  }
+
+  _updateThrown(dt) {
+    for (const s of this.thrown) {
+      s.life += dt;
+      const f = Math.exp(-2.4 * dt);
+      s.vx *= f;
+      s.vy *= f;
+      let bounced = false;
+      s.x += s.vx * dt;
+      if (this._overlapWall(s.x, s.y, 3)) {
+        s.x -= s.vx * dt;
+        s.vx *= -0.55;
+        bounced = true;
+      }
+      s.y += s.vy * dt;
+      if (this._overlapWall(s.x, s.y, 3)) {
+        s.y -= s.vy * dt;
+        s.vy *= -0.55;
+        bounced = true;
+      }
+      s.trail.push({ x: s.x, y: s.y });
+      if (s.trail.length > 10) s.trail.shift();
+      const sp = Math.hypot(s.vx, s.vy);
+      if (bounced && sp > 110) {
+        this.audio?.clack(this._pan(s.x), this._distGain(s.x, s.y, 0.12));
+        this._noise(s.x, s.y, 0.8);
+      }
+      if (sp < 40 || s.life > 2.5) {
+        s.done = true;
+        this._noise(s.x, s.y, 2.2);
+        this._pulse(s.x, s.y, { radius: 120, loud: 0.5, rays: 140, kind: 'pebble', amp: 0.7 });
+        this.ripples.push({ x: s.x, y: s.y, t0: this.t, kind: 'land' });
+        this.audio?.clack(this._pan(s.x), this._distGain(s.x, s.y, 0.3));
+      }
+    }
+    if (this.thrown.some((s) => s.done)) this.thrown = this.thrown.filter((s) => !s.done);
+  }
+
+  _updateAmbient(dt) {
+    const t = this.t;
+    const p = this.player;
+    for (const mo of this.motes) {
+      if (mo.taken) continue;
+      mo.ph += dt;
+      mo.x = mo.bx + Math.sin(mo.ph * 0.9) * 4;
+      mo.y = mo.by + Math.cos(mo.ph * 0.7) * 4;
+    }
+    if (!this.demo) {
+      for (const n of this.notes) {
+        if (n.collected) continue;
+        n.chime -= dt;
+        if (n.chime <= 0) {
+          n.chime = 3.3 + this.rng.range(0, 1.3);
+          const d = Math.hypot(n.x - p.x, n.y - p.y);
+          if (d < 1000) {
+            this.ripples.push({ x: n.x, y: n.y, t0: t, kind: 'sparkle' });
+            this.audio?.chime(this.melodyFreqs[n.i], 0.12 / (1 + d / 200), this._pan(n.x));
+          }
+        }
+      }
+      const g = this.gate;
+      if (g.open && !this.completed) {
+        g.chime -= dt;
+        if (g.chime <= 0) {
+          g.chime = 2.4;
+          this.ripples.push({ x: g.x, y: g.y, t0: t, kind: 'gate' });
+          const freqs = this.melodyFreqs;
+          this.audio?.chime(freqs[Math.floor(t * 3) % freqs.length], 0.14 / (1 + Math.hypot(g.x - p.x, g.y - p.y) / 260), this._pan(g.x));
+        }
+      }
+    }
+    // Touch sense: walls right next to the Echo glow faintly, so it never feels lost.
+    const T = TILE;
+    const cx0 = Math.floor((p.x - 26) / T);
+    const cx1 = Math.floor((p.x + 26) / T);
+    const cy0 = Math.floor((p.y - 26) / T);
+    const cy1 = Math.floor((p.y + 26) / T);
+    for (let cy = cy0; cy <= cy1; cy++) {
+      for (let cx = cx0; cx <= cx1; cx++) {
+        if (!this._wallC(cx, cy) || cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) continue;
+        const i = cy * this.w + cx;
+        for (let s = 0; s < 4; s++) {
+          const e = this.edgeIdx[i * 4 + s];
+          if (e < 0) continue;
+          const cur = this.edgeAmp[e] * Math.exp(-(t - this.edgeLit[e]) / this.fade);
+          if (cur < 0.3) {
+            this.edgeAmp[e] = 0.3;
+            this.edgeLit[e] = t;
+          }
+          this.edgeSeen[e] = 1;
+        }
+      }
+    }
+    for (const q of this.particles) {
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.vx *= Math.exp(-2.5 * dt);
+      q.vy *= Math.exp(-2.5 * dt);
+      q.life -= dt;
+    }
+    if (this.particles.length) this.particles = this.particles.filter((q) => q.life > 0);
+    if (this.ripples.length) this.ripples = this.ripples.filter((r) => t - r.t0 < 2);
+  }
+
+  _burst(x, y, col, n, spd) {
+    if (this.settings.reduceMotion) n = Math.ceil(n / 2);
+    for (let i = 0; i < n; i++) {
+      const a = this.rng.range(0, TAU);
+      const s = this.rng.range(0.2, 1) * spd;
+      const life = this.rng.range(0.4, 1.1);
+      this.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, col, size: this.rng.range(1, 2.6) });
+    }
+  }
+
+  // ---------------------------------------------------------------- view
+
+  screenToWorld(sx, sy) {
+    return { x: (sx - this.vw / 2) / this.scale + this.cam.x, y: (sy - this.vh / 2) / this.scale + this.cam.y };
+  }
+
+  hud() {
+    const p = this.player;
+    return {
+      hearts: p.hearts,
+      maxHearts: p.maxHearts,
+      breath: p.breath / p.maxBreath,
+      charge: p.charging ? p.charge : 0,
+      cost: p.charging ? (12 + 33 * p.charge) / p.maxBreath : 0,
+      notes: this.notes.map((n) => n.collected),
+      pebbles: p.pebbles,
+      time: this.stats.time,
+      hb: this.hbPulse,
+      breathWarn: this.breathWarn,
+    };
+  }
+
+  render(ctx, vw, vh) {
+    const t = this.t;
+    const s = this.scale;
+    ctx.fillStyle = '#04050a';
+    ctx.fillRect(0, 0, vw, vh);
+
+    let shx = 0;
+    let shy = 0;
+    if (this.shake > 0 && !this.settings.reduceMotion) {
+      shx = (Math.random() - 0.5) * this.shake;
+      shy = (Math.random() - 0.5) * this.shake;
+    }
+    ctx.save();
+    ctx.translate(vw / 2, vh / 2);
+    ctx.scale(s, s);
+    ctx.translate(-this.cam.x + shx, -this.cam.y + shy);
+    const hw = vw / 2 / s + 40;
+    const hh = vh / 2 / s + 40;
+    const X0 = this.cam.x - hw;
+    const X1 = this.cam.x + hw;
+    const Y0 = this.cam.y - hh;
+    const Y1 = this.cam.y + hh;
+    const inView = (x, y, m = 0) => x > X0 - m && x < X1 + m && y > Y0 - m && y < Y1 + m;
+
+    ctx.globalCompositeOperation = 'lighter';
+
+    // floor wash inside each song
+    for (const P of this.pulses) {
+      const life = 1 - P.r / P.maxR;
+      const col = P.kind === 'echo' ? COL.crystal : P.charge > 0.5 ? COL.note : COL.edge;
+      ctx.fillStyle = rgba(col, 0.05 * life);
+      ctx.beginPath();
+      for (let i = 0; i < P.n; i += 2) {
+        const a = (i / P.n) * TAU;
+        const d = Math.min(P.r, P.hd[i]);
+        const x = P.x + Math.cos(a) * d;
+        const y = P.y + Math.sin(a) * d;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // footprints
+    const p = this.player;
+    if (!this.demo) {
+      for (const f of p.trail) {
+        const a = Math.max(0, 1 - (t - f.t) / 2.2) * 0.18;
+        if (a <= 0) continue;
+        ctx.fillStyle = rgba(COL.player, a);
+        ctx.fillRect(f.x - 1, f.y - 1, 2, 2);
+      }
+    }
+
+    // cave walls, bucketed by brightness
+    const fade = this.fade;
+    const mem = this.memAlpha;
+    const B = this.buckets;
+    for (const b of B) b.length = 0;
+    const { ex1, ey1, ex2, ey2, edgeLit, edgeAmp, edgeSeen } = this;
+    for (let e = 0; e < this.nEdges; e++) {
+      const mx = ex1[e];
+      const my = ey1[e];
+      if (mx < X0 || mx > X1 || my < Y0 || my > Y1) continue;
+      let a = edgeAmp[e] * Math.exp(-(t - edgeLit[e]) / fade);
+      if (edgeSeen[e] && a < mem) a = mem;
+      if (a < 0.02) continue;
+      B[Math.min(9, Math.floor(a * 10))].push(e);
+    }
+    ctx.lineCap = 'round';
+    for (let b = 0; b < 10; b++) {
+      const list = B[b];
+      if (!list.length) continue;
+      const a = (b + 0.5) / 10;
+      ctx.beginPath();
+      for (const e of list) {
+        ctx.moveTo(ex1[e], ey1[e]);
+        ctx.lineTo(ex2[e], ey2[e]);
+      }
+      if (a > 0.25) {
+        ctx.strokeStyle = rgba(COL.edge, a * 0.16);
+        ctx.lineWidth = this.lineW * 3.4;
+        ctx.stroke();
+      }
+      const wc = a > 0.8 ? [210, 248, 255] : COL.edge;
+      ctx.strokeStyle = rgba(wc, Math.min(1, a * 1.05));
+      ctx.lineWidth = this.lineW;
+      ctx.stroke();
+    }
+
+    // glowcaps
+    if (this.glowcaps.length) {
+      ctx.beginPath();
+      for (const e of this.capEdges) {
+        if (!inView(ex1[e], ey1[e])) continue;
+        ctx.moveTo(ex1[e], ey1[e]);
+        ctx.lineTo(ex2[e], ey2[e]);
+      }
+      ctx.strokeStyle = rgba(COL.cap, 0.32);
+      ctx.lineWidth = this.lineW;
+      ctx.stroke();
+      const spr = glow(COL.cap);
+      for (const c of this.glowcaps) {
+        if (!inView(c.x, c.y, 80)) continue;
+        const fl = 0.85 + 0.15 * Math.sin(t * 1.7 + c.ph);
+        ctx.globalAlpha = 0.33 * fl;
+        ctx.drawImage(spr, c.x - 70, c.y - 70, 140, 140);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = rgba(COL.cap, 0.9);
+        for (let k = 0; k < 3; k++) {
+          const a = c.ph + k * 2.1;
+          ctx.beginPath();
+          ctx.arc(c.x + Math.cos(a) * 3, c.y + Math.sin(a) * 3, 1.6 + (k === 0 ? 0.8 : 0), 0, TAU);
+          ctx.fill();
+        }
+      }
+    }
+
+    // thorns
+    for (let k = 0; k < this.thorns.length; k++) {
+      let a = Math.exp(-(t - this.thornLit[k]) / fade);
+      if (this.thornSeen[k] && a < mem * 1.6) a = mem * 1.6;
+      if (a < 0.03) continue;
+      const c = this.thorns[k];
+      const x0 = (c % this.w) * TILE;
+      const y0 = ((c / this.w) | 0) * TILE;
+      if (!inView(x0, y0, 20)) continue;
+      ctx.strokeStyle = rgba(COL.thorn, Math.min(1, a));
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let j = 0; j < 4; j++) {
+        const h = (c * 31 + j * 17) % 13;
+        const bx = x0 + 3 + ((j * 5 + h) % 14);
+        const by = y0 + 3 + ((j * 7 + h * 3) % 14);
+        ctx.moveTo(bx - 3, by + 3);
+        ctx.lineTo(bx, by - 4);
+        ctx.lineTo(bx + 3, by + 3);
+      }
+      ctx.stroke();
+    }
+
+    // motes (always faintly visible: little living lights)
+    const moteSpr = glow(COL.mote);
+    for (const mo of this.motes) {
+      if (mo.taken || !inView(mo.x, mo.y, 30)) continue;
+      const fl = 0.6 + 0.4 * Math.sin(mo.ph * 2.3);
+      ctx.globalAlpha = 0.45 * fl;
+      ctx.drawImage(moteSpr, mo.x - 14, mo.y - 14, 28, 28);
+      ctx.globalAlpha = 1;
+    }
+
+    // pebbles on the ground
+    for (const it of this.items) {
+      if (it.taken) continue;
+      const a = Math.exp(-(t - it.lit) / (fade * 1.6));
+      const near = Math.max(0, 1 - Math.hypot(it.x - p.x, it.y - p.y) / 60);
+      const al = Math.max(a, near);
+      if (al < 0.03 || !inView(it.x, it.y, 20)) continue;
+      ctx.fillStyle = rgba(COL.pebble, al);
+      ctx.beginPath();
+      ctx.ellipse(it.x - 2, it.y, 3, 2.2, 0.3, 0, TAU);
+      ctx.ellipse(it.x + 3, it.y + 1, 2.4, 1.8, -0.4, 0, TAU);
+      ctx.fill();
+    }
+
+    // crystals
+    const crySpr = glow(COL.crystal);
+    for (const c of this.crystals) {
+      const a = Math.max(Math.exp(-(t - c.lit) / (fade * 1.8)), Math.exp(-(t - c.flash) / 0.6));
+      if (a < 0.03 || !inView(c.x, c.y, 40)) continue;
+      ctx.globalAlpha = a * 0.6;
+      ctx.drawImage(crySpr, c.x - 40, c.y - 40, 80, 80);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = rgba(COL.crystal, Math.min(1, a * 1.2));
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * TAU + t * 0.2;
+        const r = k % 2 ? 6 : 10;
+        const x = c.x + Math.cos(ang) * r;
+        const y = c.y + Math.sin(ang) * r;
+        if (k === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    // notes
+    const noteSpr = glow(COL.note);
+    for (const n of this.notes) {
+      if (n.collected) continue;
+      const near = Math.max(0, 1 - Math.hypot(n.x - p.x, n.y - p.y) / 70);
+      const a = Math.max(Math.exp(-(t - n.lit) / (fade * 2.2)), near);
+      if (a < 0.03 || !inView(n.x, n.y, 40)) continue;
+      const bob = Math.sin(t * 2 + n.i) * 2;
+      ctx.globalAlpha = a * 0.8;
+      ctx.drawImage(noteSpr, n.x - 34, n.y - 34 + bob, 68, 68);
+      ctx.globalAlpha = 1;
+      ctx.save();
+      ctx.translate(n.x, n.y + bob);
+      ctx.rotate(t * 0.8 + n.i);
+      ctx.fillStyle = rgba([255, 240, 200], Math.min(1, a * 1.2));
+      ctx.beginPath();
+      ctx.moveTo(0, -7);
+      ctx.lineTo(5, 0);
+      ctx.lineTo(0, 7);
+      ctx.lineTo(-5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // gate
+    const g = this.gate;
+    {
+      const a = g.open ? 1 : Math.exp(-(t - g.lit) / (fade * 2));
+      if (a > 0.03 && inView(g.x, g.y, 80)) {
+        const col = COL.gate;
+        if (g.open) {
+          ctx.globalAlpha = 0.6 + 0.2 * Math.sin(t * 3);
+          ctx.drawImage(glow(col), g.x - 70, g.y - 70, 140, 140);
+          ctx.globalAlpha = 1;
+        }
+        ctx.lineWidth = 2;
+        for (let k = 0; k < 3; k++) {
+          ctx.strokeStyle = rgba(col, a * (g.open ? 0.9 - k * 0.2 : 0.5 - k * 0.12));
+          ctx.beginPath();
+          const r = 9 + k * 6 + (g.open ? Math.sin(t * 2 + k) * 1.5 : 0);
+          const off = (g.open ? t * (k % 2 ? -1 : 1) * 0.8 : 0) + k;
+          ctx.arc(g.x, g.y, r, off, off + TAU * (g.open ? 0.8 : 0.55));
+          ctx.stroke();
+        }
+        if (!g.open) {
+          ctx.fillStyle = rgba(col, a * 0.8);
+          const got = this.notes.filter((n) => n.collected).length;
+          const tot = this.notes.length;
+          for (let k = 0; k < tot; k++) {
+            const ang = (k / tot) * TAU - Math.PI / 2;
+            ctx.globalAlpha = k < got ? 1 : 0.3;
+            ctx.beginPath();
+            ctx.arc(g.x + Math.cos(ang) * 30, g.y + Math.sin(ang) * 30, 2, 0, TAU);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    // hunters: you only ever see where they *were* when your song touched them
+    for (const h of this.hunters) {
+      const a = Math.exp(-(t - h.lit) / 1.3);
+      if (a < 0.03 || !inView(h.litX, h.litY, 40)) continue;
+      const x = h.litX;
+      const y = h.litY;
+      ctx.globalAlpha = a * 0.5;
+      ctx.drawImage(glow(COL.hunter), x - 36, y - 36, 72, 72);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = rgba(COL.hunter, Math.min(1, a * 1.3));
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      const spikes = 11;
+      for (let k = 0; k <= spikes * 2; k++) {
+        const ang = (k / (spikes * 2)) * TAU;
+        const r = k % 2 ? 7 : 12 + Math.sin(h.wob + k) * 2;
+        const px = x + Math.cos(ang) * r;
+        const py = y + Math.sin(ang) * r;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      // a closed seam where eyes should be
+      ctx.beginPath();
+      ctx.moveTo(x - 5, y - 1);
+      ctx.quadraticCurveTo(x, y + 2, x + 5, y - 1);
+      ctx.stroke();
+    }
+
+    // thrown pebbles
+    for (const sPeb of this.thrown) {
+      ctx.strokeStyle = rgba(COL.pebble, 0.35);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      sPeb.trail.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+      ctx.stroke();
+      ctx.fillStyle = rgba(COL.pebble, 0.95);
+      ctx.beginPath();
+      ctx.arc(sPeb.x, sPeb.y, 2.4, 0, TAU);
+      ctx.fill();
+    }
+
+    // ripples: sounds made visible
+    for (const r of this.ripples) {
+      const k = (t - r.t0) / (r.kind === 'note' || r.kind === 'gate' ? 1.4 : 1);
+      if (k >= 1 || k < 0) continue;
+      let col = COL.note;
+      let R = 26;
+      if (r.kind === 'alert') {
+        col = COL.hunter;
+        R = 22;
+      } else if (r.kind === 'gate') {
+        col = COL.gate;
+        R = 46;
+      } else if (r.kind === 'land') {
+        col = COL.pebble;
+        R = 18;
+      } else if (r.kind === 'note') R = 70;
+      ctx.strokeStyle = rgba(col, (1 - k) * (r.kind === 'alert' ? 0.75 : 0.6));
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 3 + R * k, 0, TAU);
+      ctx.stroke();
+      if (r.kind === 'alert' && k < 0.5) {
+        ctx.fillStyle = rgba(col, (1 - k * 2) * 0.9);
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('!', r.x, r.y - 14 - k * 10);
+      }
+    }
+
+    // particles
+    for (const q of this.particles) {
+      ctx.fillStyle = rgba(q.col, Math.max(0, q.life / q.max));
+      ctx.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size);
+    }
+
+    // wavefronts
+    for (const P of this.pulses) {
+      const life = 1 - P.r / P.maxR;
+      if (life <= 0) continue;
+      const col = P.kind === 'echo' ? COL.crystal : P.kind === 'pebble' ? COL.pebble : P.charge > 0.5 ? COL.note : COL.edge;
+      ctx.strokeStyle = rgba(col, 0.75 * life);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      let open = false;
+      for (let i = 0; i <= P.n; i++) {
+        const j = i % P.n;
+        if (P.hd[j] > P.r) {
+          const a = (j / P.n) * TAU;
+          const x = P.x + Math.cos(a) * P.r;
+          const y = P.y + Math.sin(a) * P.r;
+          if (open) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+          open = true;
+        } else open = false;
+      }
+      ctx.stroke();
+    }
+
+    // the Echo
+    if (!this.demo) {
+      const blink = p.invuln > 0 && Math.floor(t * 12) % 2 === 0;
+      if (!blink && !this.over) {
+        const gl = p.sneaking ? 0.22 : 0.4;
+        ctx.globalAlpha = gl + 0.08 * Math.sin(t * 2.4);
+        ctx.drawImage(glow(COL.player), p.x - 46, p.y - 46, 92, 92);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = rgba([235, 252, 255], 1);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.2, 0, TAU);
+        ctx.fill();
+        if (p.charging) {
+          const c = p.charge;
+          ctx.strokeStyle = rgba(c > 0.5 ? COL.note : COL.edge, 0.4 + 0.5 * c);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 10 + 14 * c + Math.sin(t * 20) * c, 0, TAU * Math.max(0.05, c));
+          ctx.stroke();
+        }
+        if (p.pebbles > 0 && p.aim !== undefined && !p.charging) {
+          ctx.strokeStyle = rgba(COL.pebble, 0.18);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(p.x + Math.cos(p.aim) * 12, p.y + Math.sin(p.aim) * 12);
+          ctx.lineTo(p.x + Math.cos(p.aim) * 22, p.y + Math.sin(p.aim) * 22);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
+
+    // open-gate compass at the screen edge
+    if (g.open && !this.completed && !this.demo) {
+      const sx = (g.x - this.cam.x) * s + vw / 2;
+      const sy = (g.y - this.cam.y) * s + vh / 2;
+      const m = 34;
+      if (sx < m || sy < m || sx > vw - m || sy > vh - m) {
+        const ang = Math.atan2(sy - vh / 2, sx - vw / 2);
+        const ex = clampGame(sx, m, vw - m);
+        const ey = clampGame(sy, m + 40, vh - m);
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(ang);
+        ctx.fillStyle = rgba(COL.gate, 0.7 + 0.3 * Math.sin(t * 4));
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(-6, -8);
+        ctx.lineTo(-2, 0);
+        ctx.lineTo(-6, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // vignette
+    if (!this.vig || this.vig.w !== vw || this.vig.h !== vh) {
+      const gr = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.75);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(1, 'rgba(0,0,0,0.75)');
+      this.vig = { w: vw, h: vh, gr };
+    }
+    ctx.fillStyle = this.vig.gr;
+    ctx.fillRect(0, 0, vw, vh);
+
+    // hurt flash
+    if (this.flash > 0) {
+      const a = this.settings.reduceMotion ? this.flash * 0.15 : this.flash * 0.35;
+      ctx.fillStyle = `rgba(160,10,40,${a})`;
+      ctx.fillRect(0, 0, vw, vh);
+    }
+    // the edge of the screen breathes red when a Husher is close
+    if (!this.demo && this.nearest < 200 && !this.over) {
+      const i = (1 - this.nearest / 200) * (0.5 + 0.5 * this.hbPulse);
+      const gr = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.35, vw / 2, vh / 2, Math.max(vw, vh) * 0.7);
+      gr.addColorStop(0, 'rgba(120,0,30,0)');
+      gr.addColorStop(1, `rgba(120,0,30,${0.35 * i})`);
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, vw, vh);
+    }
+  }
+}
+
+
+/* ---- main.js ---- */
+// Hollow Song: boot, screens, progression, saving and the main loop.
+
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('game');
+const ctx = canvas.getContext('2d');
+
+// ------------------------------------------------------------------ save data
+const SAVE_KEY = 'hollowsong.v1';
+const DEFAULTS = {
+  journey: { unlocked: 1, stars: {}, completed: false },
+  endless: { best: 0, bestDepth: 0 },
+  daily: {},
+  settings: { master: 0.8, music: 0.55, sfx: 0.9, calm: false, memory: true, longEchoes: false, highContrast: false, reduceMotion: false, touch: 'auto' },
+};
+function loadSave() {
+  const fresh = JSON.parse(JSON.stringify(DEFAULTS));
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (!s) return fresh;
+    return {
+      journey: { ...fresh.journey, ...s.journey },
+      endless: { ...fresh.endless, ...s.endless },
+      daily: { ...s.daily },
+      settings: { ...fresh.settings, ...s.settings },
+    };
+  } catch {
+    return fresh;
+  }
+}
+let save = loadSave();
+function persist() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    /* private mode: progress just won't persist */
+  }
+}
+
+// ------------------------------------------------------------------ systems
+const audio = new AudioEngine();
+audio.setVolumes(save.settings);
+const input = new Input(canvas);
+input.bindTouch({ zone: $('joyzone'), base: $('joybase'), knob: $('joyknob'), pulseBtn: $('tPulse'), lureBtn: $('tLure'), pauseBtn: $('tPause') });
+
+const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+const touchUI = () => save.settings.touch === 'on' || (save.settings.touch === 'auto' && isTouchDevice());
+
+const unlockAudio = () => audio.unlock();
+window.addEventListener('pointerdown', unlockAudio, { capture: true });
+window.addEventListener('keydown', unlockAudio, { capture: true });
+
+let vw = 0;
+let vh = 0;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  vw = window.innerWidth;
+  vh = window.innerHeight;
+  canvas.width = Math.floor(vw * dpr);
+  canvas.height = Math.floor(vh * dpr);
+  canvas.style.width = vw + 'px';
+  canvas.style.height = vh + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ------------------------------------------------------------------ state
+let state = 'title'; // title | menu | card | playing | paused | complete | dead
+let game = null;
+let run = null;
+let returnTo = 'scrTitle';
+let pendingTimer = null;
+let tipShown = {};
+
+const demoParams = { w: 64, h: 46, notes: 3, hunters: 0, thorns: 0, crystals: 0, glowcaps: 7, motes: 14, pebbles: 0, pebbleItems: 0 };
+let demo = makeDemo();
+function makeDemo() {
+  return new Game({ mode: 'demo', depth: 1, params: demoParams, seed: (Math.random() * 2 ** 32) >>> 0, settings: { memory: true }, audio, demo: true, root: 146.83 });
+}
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach((s) => (s.hidden = s.id !== id));
+  const scr = $(id);
+  if (scr) {
+    const btn = scr.querySelector('button.primary') || scr.querySelector('button');
+    if (btn && !isTouchDevice()) setTimeout(() => btn.focus({ preventScroll: true }), 30);
+  }
+}
+function hideScreens() {
+  document.querySelectorAll('.screen').forEach((s) => (s.hidden = true));
+}
+
+function setPlayingUI(on) {
+  $('hud').hidden = !on;
+  $('touch').hidden = !(on && touchUI());
+  input.enabled = on;
+  document.body.classList.toggle('playing', on);
+}
+
+let toastTimer = null;
+function toast(html, ms = 2800) {
+  const el = $('toast');
+  el.innerHTML = html;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), ms);
+}
+
+const fmtTime = (s) => {
+  const m = Math.floor(s / 60);
+  const r = Math.floor(s % 60);
+  return `${m}:${String(r).padStart(2, '0')}`;
+};
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+// ------------------------------------------------------------------ runs
+function levelSpec() {
+  if (run.mode === 'journey') {
+    const lv = JOURNEY[run.depth - 1];
+    return { params: lv.params, seed: journeySeed(run.depth), root: rootFor(run.depth), name: lv.name, story: lv.story, hints: lv.hints };
+  }
+  if (run.mode === 'daily') {
+    return { params: dailyParams(), seed: hashString('daily/' + run.date), root: rootFor(hashString(run.date) % 10 + 1), name: 'Daily Echo', story: `The same cave for everyone on Earth today (${run.date}). Find the song as fast as you can.`, hints: [] };
+  }
+  const seed = run.seeds[run.depth] ?? (run.seeds[run.depth] = (Math.random() * 2 ** 32) >>> 0);
+  return { params: endlessParams(run.depth), seed, root: rootFor(run.depth), name: endlessName(seed), story: '', hints: [] };
+}
+
+function startRun(mode, depth = 1) {
+  run = { mode, depth, hearts: 3, maxHearts: 3, score: 0, seeds: {}, date: today(), totalTime: 0 };
+  showCard();
+}
+
+function showCard() {
+  clearTimeout(pendingTimer);
+  const spec = levelSpec();
+  game = null;
+  setPlayingUI(false);
+  state = 'card';
+  const eyebrow = run.mode === 'journey' ? `Depth ${run.depth} of ${JOURNEY.length}` : run.mode === 'endless' ? `Endless · Depth ${run.depth}` : `Daily Echo · ${run.date}`;
+  $('cardEyebrow').textContent = eyebrow;
+  $('cardTitle').textContent = spec.name;
+  let story = spec.story;
+  if (run.mode === 'endless') {
+    const p = spec.params;
+    story = `${p.notes} notes to find. ${p.hunters ? p.hunters + ' Husher' + (p.hunters > 1 ? 's' : '') + ' listening.' : 'Nothing listening… yet.'} Score so far: ${run.score}.`;
+  }
+  if (save.settings.calm && run.mode !== 'endless') story += ' (Calm mode: no Hushers.)';
+  $('cardStory').textContent = story;
+  const touch = touchUI();
+  $('cardHints').innerHTML = spec.hints.map((h) => `<li>${hintText(h, touch)}</li>`).join('');
+  $('btnBegin').textContent = run.mode === 'endless' && run.depth > 1 ? 'Descend' : 'Begin';
+  show('scrCard');
+}
+
+function beginLevel() {
+  const spec = levelSpec();
+  run.levelHearts = run.hearts;
+  game = new Game({
+    mode: run.mode,
+    depth: run.depth,
+    params: spec.params,
+    seed: spec.seed,
+    settings: { ...save.settings },
+    audio,
+    root: spec.root,
+    hearts: run.hearts,
+    maxHearts: run.maxHearts,
+  });
+  game.setView(vw, vh);
+  tipShown = {};
+  hideScreens();
+  setPlayingUI(true);
+  input.clearQueues();
+  state = 'playing';
+  audio.startDrone(spec.root);
+  lastHud = '';
+  if (run.mode === 'journey' && run.depth === 1) toast(touchUI() ? 'Tap <b>SING</b> to see.' : 'Tap <kbd>Space</kbd> to sing and see.', 4000);
+}
+
+function pause() {
+  if (state !== 'playing') return;
+  state = 'paused';
+  audio.chargeStop();
+  if (game) game.player.charging = false;
+  input.releaseAll();
+  setPlayingUI(false);
+  returnTo = 'scrPause';
+  show('scrPause');
+}
+function resume() {
+  hideScreens();
+  setPlayingUI(true);
+  input.clearQueues();
+  if (game) game.prevHeld = true;
+  state = 'playing';
+}
+
+function quitToTitle() {
+  clearTimeout(pendingTimer);
+  audio.chargeStop();
+  game = null;
+  run = null;
+  state = 'title';
+  setPlayingUI(false);
+  audio.startDrone(110);
+  demo = makeDemo();
+  refreshTitle();
+  returnTo = 'scrTitle';
+  show('scrTitle');
+}
+
+function par(g) {
+  return 45 + g.params.notes * 18 + (g.params.hunters || 0) * 6;
+}
+
+function onComplete() {
+  const g = game;
+  const st = g.stats;
+  state = 'complete';
+  setPlayingUI(false);
+  const stars = 1 + (st.damage === 0 ? 1 : 0) + (st.time <= par(g) ? 1 : 0);
+  const rows = [
+    ['Time', fmtTime(st.time)],
+    ['Songs sung', st.pulses],
+    ['Motes gathered', `${st.motes}/${g.motes.length}`],
+    ['Hearts lost', st.damage],
+  ];
+  let title = 'The song grows';
+  const btns = [];
+  if (run.mode === 'journey') {
+    const key = String(run.depth);
+    save.journey.stars[key] = Math.max(save.journey.stars[key] || 0, stars);
+    save.journey.unlocked = Math.max(save.journey.unlocked, Math.min(JOURNEY.length, run.depth + 1));
+    if (run.depth >= JOURNEY.length) save.journey.completed = true;
+    persist();
+    if (run.depth < JOURNEY.length) btns.push(['next', 'Next depth', true]);
+    else btns.push(['ending', 'Hear the whole song', true]);
+    btns.push(['restart', 'Replay depth'], ['quit', 'Title']);
+    $('doneEyebrow').textContent = `Depth ${run.depth} · ${JOURNEY[run.depth - 1].name}`;
+  } else if (run.mode === 'endless') {
+    const gained = st.notes * 100 + st.motes * 15 + 250 + Math.max(0, Math.round((par(g) - st.time) * 4)) + (st.damage === 0 ? 200 : 0);
+    run.score += gained;
+    run.hearts = g.player.hearts;
+    if (run.depth % 3 === 0 && run.maxHearts < 5) {
+      run.maxHearts++;
+      run.hearts++;
+      rows.push(['Bonus', '+1 heart']);
+    }
+    rows.push(['Score gained', gained], ['Total score', run.score]);
+    btns.push(['next', 'Descend deeper', true], ['quit', 'Bank score & quit']);
+    $('doneEyebrow').textContent = `Endless · Depth ${run.depth}`;
+    title = 'Deeper still';
+    recordEndless(run.depth);
+  } else {
+    const prev = save.daily[run.date];
+    const best = prev === undefined || st.time < prev;
+    if (best) save.daily[run.date] = st.time;
+    persist();
+    rows.push(['Today\'s best', fmtTime(save.daily[run.date])]);
+    btns.push(['share', 'Copy result', true], ['restart', 'Try again'], ['quit', 'Title']);
+    $('doneEyebrow').textContent = `Daily Echo · ${run.date}`;
+    title = best ? 'A new best' : 'The song is found';
+    run.shareText = `Hollow Song · Daily Echo ${run.date}\n⏱ ${fmtTime(st.time)} · ${st.pulses} songs · ${'♥'.repeat(Math.max(0, g.player.hearts))}${'♡'.repeat(st.damage)}\n${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
+  }
+  $('doneTitle').textContent = title;
+  $('doneStars').innerHTML = [0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}">★</span>`).join('');
+  $('doneStars').title = '★ cleared · ★ no hearts lost · ★ under par time';
+  $('doneStats').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('doneRow').innerHTML = btns.map(([a, l, p]) => `<button data-act="${a}" class="${p ? 'primary' : ''}">${l}</button>`).join('');
+  returnTo = 'scrComplete';
+  show('scrComplete');
+}
+
+function recordEndless(depthReached) {
+  if (run.score > save.endless.best) save.endless.best = run.score;
+  if (depthReached > save.endless.bestDepth) save.endless.bestDepth = depthReached;
+  persist();
+}
+
+function onDead() {
+  const g = game;
+  state = 'dead';
+  setPlayingUI(false);
+  const btns = [];
+  let text;
+  let rows = [];
+  if (run.mode === 'endless') {
+    recordEndless(run.depth - 1);
+    text = `You reached depth ${run.depth}. The dark keeps what it takes, but the song remembers.`;
+    rows = [
+      ['Score', run.score],
+      ['Best score', save.endless.best],
+      ['Deepest depth cleared', save.endless.bestDepth],
+    ];
+    btns.push(['newEndless', 'New descent', true], ['quit', 'Title']);
+  } else {
+    text = 'The Hushers found you. But an echo never truly fades. Gather your breath and sing again.';
+    rows = [
+      ['Notes found', `${g.stats.notes}/${g.notes.length}`],
+      ['Time', fmtTime(g.stats.time)],
+    ];
+    btns.push(['retry', 'Sing again', true], ['quit', 'Title']);
+    if (!save.settings.calm) text += ' (Tip: Calm mode in Settings removes all danger.)';
+  }
+  $('deadText').textContent = text;
+  $('deadStats').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('deadRow').innerHTML = btns.map(([a, l, p]) => `<button data-act="${a}" class="${p ? 'primary' : ''}">${l}</button>`).join('');
+  returnTo = 'scrDead';
+  show('scrDead');
+}
+
+function handleEvents() {
+  const evs = game.events;
+  if (!evs.length) return;
+  game.events = [];
+  for (const e of evs) {
+    switch (e.type) {
+      case 'note':
+        if (e.left) toast(`<b class="gold">Note found</b> · ${e.total - e.left} of ${e.total}`, 2000);
+        break;
+      case 'gateOpen':
+        toast('<b class="violet">The gate is singing.</b> Follow its voice.', 3500);
+        break;
+      case 'breathless':
+        toast('Out of breath. Wait a moment, or gather <b class="green">motes</b>.', 2200);
+        break;
+      case 'nopebbles':
+        toast('No pebbles left.', 1500);
+        break;
+      case 'pebble':
+        toast('Picked up a pebble.', 1400);
+        break;
+      case 'hurt':
+        if (e.kind === 'thorn' && !tipShown.thorn) {
+          tipShown.thorn = true;
+          toast('<b class="red">Thorns!</b> Red echoes mark them.', 2500);
+        }
+        break;
+      case 'dead':
+        clearTimeout(pendingTimer);
+        pendingTimer = setTimeout(onDead, 1700);
+        break;
+      case 'complete':
+        clearTimeout(pendingTimer);
+        pendingTimer = setTimeout(onComplete, 2400);
+        break;
+    }
+  }
+}
+
+// small contextual tips for first-time players
+function tips() {
+  if (!run || run.mode !== 'journey' || !game) return;
+  const g = game;
+  if (run.depth === 1 && g.stats.pulses === 0 && g.t > 7 && !tipShown.sing) {
+    tipShown.sing = true;
+    toast(touchUI() ? 'Tap <b>SING</b> to light up the cave.' : 'Press <kbd>Space</kbd> or click to sing.', 4000);
+  }
+  if (run.depth === 1 && g.stats.notes === 0 && g.t > 25 && !tipShown.listen) {
+    tipShown.listen = true;
+    toast('Listen for the <b class="gold">chimes</b>: notes are where the sound comes from.', 4500);
+  }
+  if (run.depth === 2 && g.t > 10 && !tipShown.charge && g.stats.pulses > 2) {
+    tipShown.charge = true;
+    toast(touchUI() ? 'Hold <b>SING</b> for a louder, farther song.' : 'Hold <kbd>Space</kbd> for a louder, farther song.', 4000);
+  }
+  if (g.nearest < 140 && !tipShown.near && run.depth <= 4 && !save.settings.calm) {
+    tipShown.near = true;
+    toast('A <b class="red">Husher</b> is close. Tiptoe away, or throw a pebble.', 3500);
+  }
+}
+
+// ------------------------------------------------------------------ HUD
+let lastHud = '';
+function updateHUD() {
+  const h = game.hud();
+  const key = [h.hearts, h.maxHearts, h.notes.join(), h.pebbles, run.mode === 'endless' ? run.score : Math.floor(h.time), run.depth].join('|');
+  if (key !== lastHud) {
+    lastHud = key;
+    let hs = '';
+    for (let i = 0; i < h.maxHearts; i++) hs += `<span class="heart ${i < h.hearts ? 'on' : ''}">♥</span>`;
+    $('hearts').innerHTML = hs;
+    $('melody').innerHTML = h.notes.map((on) => `<span class="slot ${on ? 'on' : ''}"></span>`).join('');
+    const showPeb = h.pebbles > 0 || (game.params.pebbles || 0) > 0;
+    $('pebbles').textContent = showPeb ? `● ${h.pebbles}` : '';
+    $('timer').textContent = run.mode === 'endless' ? `${run.score} pts` : fmtTime(h.time);
+    $('depthLabel').textContent = run.mode === 'journey' ? `Depth ${run.depth}` : run.mode === 'endless' ? `Endless ${run.depth}` : 'Daily Echo';
+  }
+  $('breathFill').style.width = `${Math.max(0, h.breath) * 100}%`;
+  const cost = Math.min(h.cost, h.breath);
+  const cf = $('costFill');
+  cf.style.left = `${(h.breath - cost) * 100}%`;
+  cf.style.width = `${cost * 100}%`;
+  $('hud').classList.toggle('warn', h.breathWarn > 0);
+  $('hearts').style.transform = h.hb > 0 ? `scale(${1 + h.hb * 0.12})` : '';
+}
+
+// ------------------------------------------------------------------ menus
+function refreshTitle() {
+  const best = save.daily[today()];
+  $('dailyInfo').textContent = best !== undefined ? `· best ${fmtTime(best)}` : '· new today';
+}
+
+function buildDepthGrid() {
+  const grid = $('depthGrid');
+  grid.innerHTML = JOURNEY.map((lv, i) => {
+    const d = i + 1;
+    const locked = d > save.journey.unlocked;
+    const s = save.journey.stars[String(d)] || 0;
+    const stars = [0, 1, 2].map((k) => `<i class="${k < s ? 'on' : ''}">★</i>`).join('');
+    return `<button data-act="depth" data-depth="${d}" ${locked ? 'disabled' : ''} title="${locked ? 'Locked' : lv.name}"><b>${d}</b><span>${locked ? '·  ·  ·' : lv.name}</span><em>${locked ? '' : stars}</em></button>`;
+  }).join('');
+  $('btnContinue').textContent = save.journey.unlocked > 1 ? `Continue · Depth ${save.journey.unlocked}` : 'Begin the Journey';
+}
+
+function bindSettings() {
+  document.querySelectorAll('[data-set]').forEach((el) => {
+    const k = el.dataset.set;
+    if (el.type === 'checkbox') el.checked = !!save.settings[k];
+    else el.value = save.settings[k];
+    el.addEventListener('input', () => {
+      save.settings[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? parseFloat(el.value) : el.value;
+      persist();
+      audio.setVolumes(save.settings);
+      if (k === 'sfx') audio.ui();
+    });
+  });
+}
+bindSettings();
+
+let resetArmed = 0;
+function act(name, el) {
+  switch (name) {
+    case 'journey':
+      buildDepthGrid();
+      returnTo = 'scrTitle';
+      state = 'menu';
+      show('scrJourney');
+      break;
+    case 'continue':
+      startRun('journey', Math.min(save.journey.unlocked, JOURNEY.length));
+      break;
+    case 'depth':
+      startRun('journey', parseInt(el.dataset.depth, 10));
+      break;
+    case 'endless':
+    case 'newEndless':
+      startRun('endless', 1);
+      break;
+    case 'daily':
+      startRun('daily', 1);
+      break;
+    case 'how':
+      if (state !== 'paused') returnTo = 'scrTitle';
+      show('scrHow');
+      break;
+    case 'settings':
+      if (state !== 'paused') returnTo = 'scrTitle';
+      show('scrSettings');
+      break;
+    case 'credits':
+      returnTo = 'scrTitle';
+      show('scrCredits');
+      break;
+    case 'back':
+      if (state === 'paused') show('scrPause');
+      else {
+        state = 'title';
+        refreshTitle();
+        show('scrTitle');
+      }
+      break;
+    case 'begin':
+      beginLevel();
+      break;
+    case 'resume':
+      resume();
+      break;
+    case 'restart':
+    case 'retry':
+      run.hearts = run.mode === 'endless' ? run.levelHearts : 3;
+      if (run.mode !== 'endless') run.hearts = 3;
+      beginLevel();
+      break;
+    case 'next':
+      run.depth++;
+      if (run.mode === 'journey') run.hearts = 3;
+      showCard();
+      break;
+    case 'ending':
+      $('endingText').textContent = ENDING;
+      state = 'menu';
+      show('scrEnding');
+      break;
+    case 'quit':
+      if (run && run.mode === 'endless' && state === 'complete') recordEndless(run.depth);
+      quitToTitle();
+      break;
+    case 'share': {
+      const txt = run.shareText || '';
+      const done = () => toast('Result copied. Share it anywhere.', 2200);
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => toast(txt.replace(/\n/g, '<br>'), 6000));
+      else toast(txt.replace(/\n/g, '<br>'), 6000);
+      break;
+    }
+    case 'reset': {
+      const now = Date.now();
+      if (now - resetArmed < 3500) {
+        const settings = save.settings;
+        save = JSON.parse(JSON.stringify(DEFAULTS));
+        save.settings = settings;
+        persist();
+        el.textContent = 'Progress erased';
+        resetArmed = 0;
+      } else {
+        resetArmed = now;
+        el.textContent = 'Tap again to erase';
+        setTimeout(() => (el.textContent = 'Reset progress'), 3500);
+      }
+      break;
+    }
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  audio.unlock();
+  audio.ui();
+  act(b.dataset.act, b);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') pause();
+});
+
+// ------------------------------------------------------------------ loop
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  input.pollGamepad();
+  if (input.take('mute')) toast(audio.toggleMute() ? 'Sound off (M)' : 'Sound on', 1400);
+
+  if (state === 'playing' && game) {
+    if (input.take('pause')) pause();
+    else {
+      game.update(dt, input);
+      handleEvents();
+      tips();
+      if (state === 'playing') updateHUD();
+    }
+  } else if (state === 'paused') {
+    if (input.take('pause')) resume();
+  } else {
+    if (input.take('pause') && state !== 'title' && state !== 'complete' && state !== 'dead' && state !== 'card') act('back');
+    input.take('throw');
+    input.take('sing');
+    if ((state === 'complete' || state === 'dead') && game) game.update(dt, input);
+  }
+
+  const showGame = game && (state === 'playing' || state === 'paused' || state === 'complete' || state === 'dead');
+  const view = showGame ? game : demo;
+  view.setView(vw, vh);
+  if (view === demo) demo.update(dt, input);
+  view.render(ctx, vw, vh);
+  requestAnimationFrame(frame);
+}
+
+refreshTitle();
+audio.startDrone(110);
+show('scrTitle');
+requestAnimationFrame(frame);
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// handy for debugging and automated play-testing
+window.__hollow = {
+  get game() {
+    return game;
+  },
+  get state() {
+    return state;
+  },
+  get run() {
+    return run;
+  },
+  act,
+};
+
+</script>
+</body>
+</html>

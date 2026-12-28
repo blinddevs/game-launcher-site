@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Accessible Crossing</title>
+</head>
+<body>
+    <h1>Accessible Crossing</h1>
+    <div id="game" role="region" aria-live="assertive"></div>
+    <script>
+        // Game data
+        const game = {
+            location: null,
+            inventory: [],
+            bells: 0,
+            questsInProgress: [],
+            questsCompleted: [],
+            villagers: [
+                {
+                    name: 'Bella',
+                    species: 'Cat',
+                    dialogue: {
+                        morning: [
+                            "Good morning! The day is full of possibilities.",
+                            "I saw Daisy heading to the forest earlier.",
+                            "Have you visited the shop today?"
+                        ],
+                        afternoon: [
+                            "Good afternoon! It's a lovely day, isn't it?",
+                            "Leo was working on his art at the beach.",
+                            "I might take a stroll to the river later."
+                        ],
+                        night: [
+                            "Good evening! The stars are beautiful tonight.",
+                            "I heard strange noises near the mountain.",
+                            "Don't stay up too late!"
+                        ]
+                    },
+                    schedule: {
+                        morning: 'Town Square',
+                        afternoon: 'Shop',
+                        night: 'Home'
+                    },
+                    quest: null
+                },
+                {
+                    name: 'Leo',
+                    species: 'Lion',
+                    dialogue: {
+                        morning: [
+                            "I'm gathering inspiration by the sea.",
+                            "The morning light is perfect for sketching.",
+                            "Have you seen any unique shells?"
+                        ],
+                        afternoon: [
+                            "Working hard on my sculpture!",
+                            "The waves are calming this afternoon.",
+                            "Maybe I'll visit Molly later."
+                        ],
+                        night: [
+                            "Evening already? Time flies when you're creating.",
+                            "I might head back home soon.",
+                            "The beach is so peaceful at night."
+                        ]
+                    },
+                    schedule: {
+                        morning: 'Beach',
+                        afternoon: 'Beach',
+                        night: 'Home'
+                    },
+                    quest: {
+                        item: 'Shell',
+                        reward: 50,
+                        accepted: false,
+                        description: "I'm collecting shells for my art project. Could you bring me one?"
+                    }
+                },
+                {
+                    name: 'Daisy',
+                    species: 'Dog',
+                    dialogue: {
+                        morning: [
+                            "I'm off to pick berries in the forest.",
+                            "The morning dew makes everything sparkle.",
+                            "Maybe I'll bake a pie later."
+                        ],
+                        afternoon: [
+                            "Baking pies is hard work!",
+                            "Would you like to try some fresh berry pie?",
+                            "I might need more berries soon."
+                        ],
+                        night: [
+                            "Time to rest after a busy day.",
+                            "I love watching fireflies at night.",
+                            "Good night! Sweet dreams."
+                        ]
+                    },
+                    schedule: {
+                        morning: 'Forest',
+                        afternoon: 'Home',
+                        night: 'Forest'
+                    },
+                    quest: {
+                        item: 'Berry',
+                        reward: 30,
+                        accepted: false,
+                        description: "I'm baking a pie but ran out of berries. Could you fetch me some?"
+                    }
+                },
+                {
+                    name: 'Ollie',
+                    species: 'Otter',
+                    dialogue: {
+                        morning: [
+                            "The river is so refreshing in the morning.",
+                            "I might catch some fish today.",
+                            "Have you been to the waterfall?"
+                        ],
+                        afternoon: [
+                            "Perfect time for a swim!",
+                            "I saw Molly digging near the mountain.",
+                            "I could use a fish for dinner."
+                        ],
+                        night: [
+                            "Night swims are the best!",
+                            "Be careful near the river at night.",
+                            "I think I'll call it a day."
+                        ]
+                    },
+                    schedule: {
+                        morning: 'River',
+                        afternoon: 'Waterfall',
+                        night: 'Home'
+                    },
+                    quest: {
+                        item: 'Fish',
+                        reward: 70,
+                        accepted: false,
+                        description: "I need a fish for my dinner tonight. Can you catch one for me?"
+                    }
+                },
+                {
+                    name: 'Molly',
+                    species: 'Mole',
+                    dialogue: {
+                        morning: [
+                            "Early start to dig some tunnels!",
+                            "The mountain is beautiful in the morning.",
+                            "I found something interesting underground."
+                        ],
+                        afternoon: [
+                            "Time for a break from digging.",
+                            "I might visit the town square.",
+                            "Have you met Bella?"
+                        ],
+                        night: [
+                            "Working late tonight!",
+                            "The stars guide me while I dig.",
+                            "I should probably rest soon."
+                        ]
+                    },
+                    schedule: {
+                        morning: 'Mountain',
+                        afternoon: 'Town Square',
+                        night: 'Mountain'
+                    },
+                    quest: {
+                        item: 'Stone',
+                        reward: 40,
+                        accepted: false,
+                        description: "I'm building a new home. A sturdy stone would help. Could you find one?"
+                    }
+                },
+                // New Villagers
+                {
+                    name: 'Luna',
+                    species: 'Rabbit',
+                    dialogue: {
+                        morning: [
+                            "What a lovely morning for a hop around the meadow!",
+                            "Have you seen any clover patches?",
+                            "I'm collecting flowers today."
+                        ],
+                        afternoon: [
+                            "The sun feels great this afternoon!",
+                            "I might take a nap under a tree.",
+                            "Do you like my new hat?"
+                        ],
+                        night: [
+                            "The moon is so bright tonight!",
+                            "I enjoy stargazing before bed.",
+                            "Good night! Sleep tight."
+                        ]
+                    },
+                    schedule: {
+                        morning: 'Meadow',
+                        afternoon: 'Meadow',
+                        night: 'Home'
+                    },
+                    quest: {
+                        item: 'Flower',
+                        reward: 25,
+                        accepted: false,
+                        description: "I'm making a bouquet. Could you bring me a beautiful flower?"
+                    }
+                },
+                {
+                    name: 'Gus',
+                    species: 'Goat',
+                    dialogue: {
+                        morning: [
+                            "Morning! Time to tend to the farm.",
+                            "The crops are looking good.",
+                            "Have you tried my homemade cheese?"
+                        ],
+                        afternoon: [
+                            "Phew, farming is hard work!",
+                            "I might visit the shop for supplies.",
+                            "Care to help me with the harvest?"
+                        ],
+                        night: [
+                            "Time to rest after a long day.",
+                            "The farm is peaceful at night.",
+                            "Sweet dreams!"
+                        ]
+                    },
+                    schedule: {
+                        morning: 'Farm',
+                        afternoon: 'Shop',
+                        night: 'Farm'
+                    },
+                    quest: {
+                        item: 'Mushroom',
+                        reward: 35,
+                        accepted: false,
+                        description: "I'm experimenting with new recipes. Could you find me a mushroom?"
+                    }
+                },
+                {
+                    name: 'Penny',
+                    species: 'Penguin',
+                    dialogue: {
+                        morning: [
+                            "It's a bit warm today, isn't it?",
+                            "I miss the cold breeze of the icebergs.",
+                            "Have you seen any cool rocks?"
+                        ],
+                        afternoon: [
+                            "I love swimming in the river!",
+                            "Maybe I'll visit the waterfall.",
+                            "The fish here are quite tasty."
+                        ],
+                        night: [
+                            "Perfect time for an evening swim.",
+                            "I enjoy the night air.",
+                            "See you tomorrow!"
+                        ]
+                    },
+                    schedule: {
+                        morning: 'River',
+                        afternoon: 'Waterfall',
+                        night: 'Home'
+                    },
+                    quest: {
+                        item: 'Gem',
+                        reward: 60,
+                        accepted: false,
+                        description: "I'm collecting shiny things. Could you bring me a gem from the mountain?"
+                    }
+                }
+            ],
+            locations: {
+                'Town Square': {
+                    description: {
+                        morning: "The town square is bustling with morning activity. The fountain sparkles in the sunlight.",
+                        afternoon: "The sun is high, and villagers are going about their day in the town square.",
+                        night: "The town square is quiet under the moonlight. The fountain glows softly."
+                    },
+                    connections: ['Beach', 'Forest', 'Shop', 'River', 'Farm'],
+                    items: []
+                },
+                'Beach': {
+                    description: {
+                        morning: "The beach is serene with gentle waves and a cool breeze. Shells are scattered along the shore.",
+                        afternoon: "The sun warms the sand, and the waves crash rhythmically. A perfect day at the beach.",
+                        night: "The beach is calm, and the stars reflect on the water. The sound of waves is soothing."
+                    },
+                    connections: ['Town Square', 'Dock'],
+                    items: ['Shell', 'Starfish', 'Sand Dollar']
+                },
+                'Forest': {
+                    description: {
+                        morning: "The forest is alive with birds chirping and the scent of fresh pine.",
+                        afternoon: "Sunlight filters through the leaves, and the forest is full of life.",
+                        night: "The forest is mysterious at night, with fireflies illuminating the path."
+                    },
+                    connections: ['Town Square', 'Mountain', 'Meadow'],
+                    items: ['Berry', 'Twig', 'Mushroom', 'Butterfly']
+                },
+                'Shop': {
+                    description: {
+                        morning: "The shop is open for business, displaying fresh goods in the morning light.",
+                        afternoon: "Villagers browse the shop's wares, and the shopkeeper greets you warmly.",
+                        night: "The shop is closed, but the window displays are still visible under the street lamps."
+                    },
+                    connections: ['Town Square'],
+                    items: []
+                },
+                'Dock': {
+                    description: {
+                        morning: "The dock is quiet, and the water is clear. You can see fish swimming below.",
+                        afternoon: "Fishermen are active, and the dock is lively with activity.",
+                        night: "The dock is peaceful, and the moon casts a silver glow on the water."
+                    },
+                    connections: ['Beach', 'Island'],
+                    items: ['Fish', 'Crab']
+                },
+                'Mountain': {
+                    description: {
+                        morning: "The mountain offers a breathtaking view of the sunrise. The air is crisp.",
+                        afternoon: "The mountain paths are warm under the afternoon sun.",
+                        night: "The mountain top provides a stunning view of the stars. The air is cool."
+                    },
+                    connections: ['Forest'],
+                    items: ['Stone', 'Gem', 'Beetle']
+                },
+                'River': {
+                    description: {
+                        morning: "The river flows gently, and the water sparkles in the morning light.",
+                        afternoon: "The river is a popular spot for swimming and fishing in the afternoon.",
+                        night: "The sound of the river is calming, and the area is quiet at night."
+                    },
+                    connections: ['Town Square', 'Waterfall'],
+                    items: ['Fish', 'Frog']
+                },
+                'Waterfall': {
+                    description: {
+                        morning: "The waterfall glistens, and rainbows form in the mist.",
+                        afternoon: "The roar of the waterfall is invigorating, and the mist cools you down.",
+                        night: "The waterfall is majestic under the moonlight, and the mist reflects the stars."
+                    },
+                    connections: ['River'],
+                    items: ['Golden Fish']
+                },
+                // New Locations
+                'Meadow': {
+                    description: {
+                        morning: "The meadow is filled with wildflowers and the soft buzz of bees.",
+                        afternoon: "The sun bathes the meadow in a golden glow.",
+                        night: "Fireflies dance above the flowers in the moonlight."
+                    },
+                    connections: ['Forest', 'Farm'],
+                    items: ['Flower', 'Butterfly']
+                },
+                'Farm': {
+                    description: {
+                        morning: "The farm is bustling with activity. Animals are being fed, and crops are tended.",
+                        afternoon: "Fields of crops sway gently in the breeze.",
+                        night: "The farm is quiet, with only the sounds of crickets."
+                    },
+                    connections: ['Town Square', 'Meadow'],
+                    items: ['Milk', 'Egg']
+                },
+                'Island': {
+                    description: {
+                        morning: "A small island accessible by boat. The sand is untouched, and the air is fresh.",
+                        afternoon: "The island is warm and inviting, with exotic fruits growing abundantly.",
+                        night: "The island is serene, and the ocean glows under the stars."
+                    },
+                    connections: ['Dock'],
+                    items: ['Coconut', 'Parrot Feather']
+                }
+            },
+            options: [],
+            selectedOptionIndex: 0,
+            state: 'startMenu',
+            timePeriods: ['Morning', 'Afternoon', 'Night'],
+            currentTimeIndex: 0,
+            actionCount: 0,
+            previousState: null,
+            timeAdvanceThreshold: 5
+        };
+
+        const output = document.getElementById('game');
+
+        function display(message) {
+            const p = document.createElement('p');
+            p.textContent = message;
+            output.appendChild(p);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function clearOptions() {
+            game.options = [];
+            game.selectedOptionIndex = 0;
+        }
+
+        function updateOptions(newOptions) {
+            game.options = newOptions;
+            game.selectedOptionIndex = 0;
+            announceOption();
+        }
+
+        function announceOption() {
+            if (game.options.length > 0) {
+                const option = game.options[game.selectedOptionIndex];
+                const position = game.selectedOptionIndex + 1;
+                const total = game.options.length;
+                display(`${option} (${position} of ${total})`);
+                playSound('navigate');
+            } else {
+                display('No options available.');
+            }
+        }
+
+        function startMenu() {
+            display('Welcome to Accessible Crossing!');
+            display('Press Tab to change locations or use arrow keys to navigate options.');
+            clearOptions();
+            game.state = 'startMenu';
+            updateOptions(['Start Game', 'View Controls']);
+        }
+
+        function viewControls() {
+            display('Controls:');
+            display('- Tab: Cycle to the next location');
+            display('- Shift + Tab: Cycle to the previous location');
+            display('- Arrow Keys: Move through options');
+            display('- Enter: Select the current option');
+            display('- Escape: Back out of menus or locations');
+            display('- R: Rest to advance time');
+            display('Press Enter to return to the main menu.');
+            game.state = 'controlsMenu';
+            clearOptions();
+            updateOptions(['Back']);
+        }
+
+        function startGame() {
+            game.location = 'Town Square';
+            game.currentTimeIndex = 0;
+            game.actionCount = 0;
+            updateVillagerLocations();
+            display('You arrive at the ' + game.location + '.');
+            describeLocation();
+            showMainMenu();
+        }
+
+        function describeLocation() {
+            const location = (game.locations[game.location] || game.locations['Town Square']);
+            if (!location) { display('You are not anywhere you recognise. Press Enter to return to the main menu.'); return; }
+            const timePeriod = getCurrentTime();
+            display(location.description[timePeriod.toLowerCase()]);
+            const villagersHere = villagersAtLocation();
+            if (villagersHere.length > 0) {
+                display('Villagers here: ' + villagersHere.map(v => v.name).join(', ') + '.');
+            }
+            if (location.items.length > 0) {
+                display('You see items here.');
+            }
+        }
+
+        function getCurrentTime() {
+            return game.timePeriods[game.currentTimeIndex];
+        }
+
+        function advanceTime() {
+            game.currentTimeIndex = (game.currentTimeIndex + 1) % game.timePeriods.length;
+            updateVillagerLocations();
+            display('Time has advanced to: ' + getCurrentTime() + '.');
+            describeLocation();
+        }
+
+        function villagersAtLocation() {
+            const timePeriod = getCurrentTime().toLowerCase();
+            return game.villagers.filter(v => v.schedule[timePeriod] === game.location);
+        }
+
+        function itemsAtLocation() {
+            return (game.locations[game.location] || game.locations['Town Square']).items || [];
+        }
+
+        function showMainMenu() {
+            clearOptions();
+            game.state = 'mainMenu';
+            updateOptions(['Interact with surroundings', 'Check inventory', 'Check time', 'Check Bells', 'Rest']);
+        }
+
+        function interact() {
+            clearOptions();
+            game.state = 'interact';
+            const options = [];
+            if (villagersAtLocation().length > 0) options.push('Talk to a villager');
+            if (itemsAtLocation().length > 0) options.push('Look for resources');
+            if (game.location === 'Shop' && (game.inventory.length > 0 || game.bells >= 20)) options.push('Visit the Shop');
+            if (game.inventory.includes('Shovel') && game.location !== 'Shop') options.push('Dig for treasures');
+            if (options.length === 0) options.push('Nothing to interact with here');
+            updateOptions(options);
+        }
+
+        function collectItems() {
+            clearOptions();
+            game.state = 'collect';
+            updateOptions(itemsAtLocation());
+        }
+
+        function talkToVillager() {
+            clearOptions();
+            game.state = 'talk';
+            updateOptions(villagersAtLocation().map(v => v.name));
+        }
+
+        function checkInventory() {
+            if (game.inventory.length > 0) {
+                display('You have: ' + game.inventory.join(', ') + '.');
+            } else {
+                display('Your inventory is empty.');
+            }
+            showMainMenu();
+        }
+
+        function checkTime() {
+            display('The current time is: ' + getCurrentTime() + '.');
+            showMainMenu();
+        }
+
+        function checkBells() {
+            display('You have ' + game.bells + ' Bells.');
+            showMainMenu();
+        }
+
+        function rest() {
+            display('You decide to rest.');
+            playSound('rest');
+            advanceTime();
+            showMainMenu();
+        }
+
+        function enterOption() {
+            const selectedOption = game.options[game.selectedOptionIndex];
+
+            switch (game.state) {
+                case 'startMenu':
+                    if (selectedOption === 'Start Game') {
+                        startGame();
+                    } else if (selectedOption === 'View Controls') {
+                        viewControls();
+                    }
+                    break;
+
+                case 'controlsMenu':
+                    startMenu();
+                    break;
+
+                case 'mainMenu':
+                    if (selectedOption === 'Interact with surroundings') {
+                        interact();
+                    } else if (selectedOption === 'Check inventory') {
+                        checkInventory();
+                    } else if (selectedOption === 'Check time') {
+                        checkTime();
+                    } else if (selectedOption === 'Check Bells') {
+                        checkBells();
+                    } else if (selectedOption === 'Rest') {
+                        rest();
+                    }
+                    incrementActionCount();
+                    break;
+
+                case 'interact':
+                    if (selectedOption === 'Talk to a villager') {
+                        talkToVillager();
+                    } else if (selectedOption === 'Look for resources') {
+                        collectItems();
+                    } else if (selectedOption === 'Visit the Shop') {
+                        visitShop();
+                    } else if (selectedOption === 'Dig for treasures') {
+                        digForTreasures();
+                    } else {
+                        display('Nothing to interact with here.');
+                        showMainMenu();
+                    }
+                    incrementActionCount();
+                    break;
+
+                case 'collect':
+                    if (itemsAtLocation().includes(selectedOption)) {
+                        if ((selectedOption === 'Fish' || selectedOption === 'Golden Fish' || selectedOption === 'Crab') && !game.inventory.includes('Fishing Rod')) {
+                            display('You need a Fishing Rod to catch fish.');
+                            playSound('error');
+                            collectItems();
+                            return;
+                        } else if (['Butterfly', 'Beetle', 'Firefly', 'Parrot Feather'].includes(selectedOption) && !game.inventory.includes('Bug Net')) {
+                            display('You need a Bug Net to catch bugs.');
+                            playSound('error');
+                            collectItems();
+                            return;
+                        }
+                        game.inventory.push(selectedOption);
+                        (game.locations[game.location] || game.locations['Town Square']).items = (game.locations[game.location] || game.locations['Town Square']).items.filter(i => i !== selectedOption);
+                        display('You picked up ' + selectedOption + '.');
+                        playSound('pickup');
+                        if (itemsAtLocation().length > 0) {
+                            collectItems();
+                        } else {
+                            display('No more items here.');
+                            showMainMenu();
+                        }
+                    } else {
+                        display('Item not found.');
+                        collectItems();
+                    }
+                    incrementActionCount();
+                    break;
+
+                case 'talk':
+                    const villager = game.villagers.find(v => v.name === selectedOption);
+                    if (villager) {
+                        interactWithVillager(villager);
+                    } else {
+                        display('Villager not found.');
+                        showMainMenu();
+                    }
+                    incrementActionCount();
+                    break;
+
+                case 'trade':
+                    tradeWithShop(selectedOption);
+                    incrementActionCount();
+                    break;
+
+                case 'dig':
+                    if (selectedOption === 'Back') {
+                        showMainMenu();
+                    } else {
+                        collectBuriedItem(selectedOption);
+                    }
+                    incrementActionCount();
+                    break;
+
+                case 'locationSelection':
+                    const selectedLocation = game.options[game.selectedOptionIndex];
+                    if (!selectedLocation || !game.locations[selectedLocation]) { showMainMenu(); break; }
+                    game.location = selectedLocation;
+                    display('You go to the ' + game.location + '.');
+                    playSound('footsteps');
+                    describeLocation();
+                    game.state = 'mainMenu';
+                    showMainMenu();
+                    incrementActionCount();
+                    break;
+
+                default:
+                    display('Action not recognized.');
+                    showMainMenu();
+                    break;
+            }
+        }
+
+        function incrementActionCount() {
+            game.actionCount++;
+            if (game.actionCount >= game.timeAdvanceThreshold) {
+                game.actionCount = 0;
+                advanceTime();
+            }
+        }
+
+        function interactWithVillager(villager) {
+            const timePeriod = getCurrentTime().toLowerCase();
+            if (villager.quest && !game.questsCompleted.includes(villager.quest.item) && villager.schedule[timePeriod] === game.location) {
+                if (!villager.quest.accepted) {
+                    display(`${villager.name} says: "${villager.quest.description}"`);
+                    villager.quest.accepted = true;
+                    game.questsInProgress.push(villager.quest.item);
+                } else if (game.inventory.includes(villager.quest.item)) {
+                    display(`${villager.name} says: "Thank you for bringing me the ${villager.quest.item}! Here is your reward: ${villager.quest.reward} Bells."`);
+                    game.inventory = game.inventory.filter(item => item !== villager.quest.item);
+                    game.bells += villager.quest.reward;
+                    game.questsCompleted.push(villager.quest.item);
+                    game.questsInProgress = game.questsInProgress.filter(item => item !== villager.quest.item);
+                    playSound('questComplete');
+                } else {
+                    display(`${villager.name} says: "Have you found the ${villager.quest.item} yet?"`);
+                    playSound('greeting');
+                }
+            } else {
+                const dialogues = villager.dialogue[timePeriod];
+                const dialogue = dialogues[Math.floor(Math.random() * dialogues.length)];
+                display(`${villager.name} says: "${dialogue}"`);
+                playSound('greeting');
+            }
+            showMainMenu();
+        }
+
+        function visitShop() {
+            clearOptions();
+            game.state = 'trade';
+            const options = [];
+            // Items to sell
+            if (game.inventory.length > 0) {
+                options.push(...game.inventory.map(item => 'Sell ' + item));
+            }
+            // Items to buy
+            const shopItems = ['Fishing Rod', 'Bug Net', 'Shovel'];
+            shopItems.forEach(item => {
+                if (!game.inventory.includes(item)) {
+                    options.push('Buy ' + item);
+                }
+            });
+            if (options.length === 0) {
+                display('You have nothing to trade.');
+                showMainMenu();
+            } else {
+                updateOptions(options);
+            }
+        }
+
+        function tradeWithShop(selectedOption) {
+            if (selectedOption.startsWith('Buy ')) {
+                const item = selectedOption.replace('Buy ', '');
+                const price = getItemBuyPrice(item);
+                if (game.bells >= price) {
+                    game.inventory.push(item);
+                    game.bells -= price;
+                    display(`You bought a ${item} for ${price} Bells.`);
+                    playSound('trade');
+                } else {
+                    display(`You don't have enough Bells to buy a ${item}.`);
+                    playSound('error');
+                }
+                visitShop();
+            } else if (selectedOption.startsWith('Sell ')) {
+                const item = selectedOption.replace('Sell ', '');
+                if (game.inventory.includes(item)) {
+                    const sellPrice = getItemSellPrice(item);
+                    game.inventory = game.inventory.filter(i => i !== item);
+                    game.bells += sellPrice;
+                    display(`You sold ${item} for ${sellPrice} Bells.`);
+                    playSound('trade');
+                    visitShop();
+                } else {
+                    display('Item not found in inventory.');
+                    playSound('error');
+                    visitShop();
+                }
+            } else {
+                display('Action not available.');
+                visitShop();
+            }
+        }
+
+        function digForTreasures() {
+            clearOptions();
+            game.state = 'dig';
+            const treasures = ['Fossil', 'Old Coin', 'Lost Ring'];
+            const foundTreasure = treasures[Math.floor(Math.random() * treasures.length)];
+            display(`You dig and find a ${foundTreasure}!`);
+            game.inventory.push(foundTreasure);
+            playSound('dig');
+            updateOptions(['Back']);
+        }
+
+        function collectBuriedItem(item) {
+            display('You collect the buried item.');
+            showMainMenu();
+        }
+
+        function getItemSellPrice(item) {
+            const prices = {
+                'Shell': 10,
+                'Starfish': 15,
+                'Sand Dollar': 12,
+                'Berry': 5,
+                'Twig': 2,
+                'Mushroom': 8,
+                'Fish': 20,
+                'Crab': 25,
+                'Stone': 5,
+                'Gem': 50,
+                'Frog': 12,
+                'Golden Fish': 100,
+                'Firefly': 25,
+                'Butterfly': 15,
+                'Beetle': 20,
+                'Fossil': 100,
+                'Old Coin': 50,
+                'Lost Ring': 70,
+                'Milk': 15,
+                'Egg': 10,
+                'Coconut': 30,
+                'Parrot Feather': 40,
+                'Flower': 10,
+                'Fishing Rod': 10,
+                'Bug Net': 10,
+                'Shovel': 10
+            };
+            return prices[item] || 1;
+        }
+
+        function getItemBuyPrice(item) {
+            const prices = {
+                'Fishing Rod': 20,
+                'Bug Net': 20,
+                'Shovel': 20
+            };
+            return prices[item] || 100;
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Tab' && !event.shiftKey) {
+                event.preventDefault();
+                if (game.state !== 'locationSelection') {
+                    game.previousState = game.state;
+                    game.state = 'locationSelection';
+                    const destinations = Object.keys(game.locations);
+                    game.options = destinations;
+                    game.selectedOptionIndex = destinations.indexOf(game.location);
+                    announceOption();
+                } else {
+                    game.selectedOptionIndex = (game.selectedOptionIndex + 1) % game.options.length;
+                    announceOption();
+                }
+            } else if (event.key === 'Tab' && event.shiftKey) {
+                event.preventDefault();
+                if (game.state === 'locationSelection') {
+                    game.selectedOptionIndex = (game.selectedOptionIndex > 0) ? game.selectedOptionIndex - 1 : game.options.length - 1;
+                    announceOption();
+                }
+            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                game.selectedOptionIndex = (game.selectedOptionIndex > 0) ? game.selectedOptionIndex - 1 : game.options.length - 1;
+                announceOption();
+            } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                game.selectedOptionIndex = (game.selectedOptionIndex + 1) % game.options.length;
+                announceOption();
+            } else if (event.key === 'Enter') {
+                enterOption();
+            } else if (event.key === 'Escape') {
+                if (game.state === 'locationSelection') {
+                    game.state = game.previousState;
+                    showMainMenu();
+                } else if (game.state !== 'mainMenu' && game.state !== 'startMenu') {
+                    showMainMenu();
+                }
+            } else if (event.key === 'r') {
+                if (game.state === 'mainMenu') {
+                    rest();
+                }
+            }
+        }
+
+        function updateVillagerLocations() {
+            const timePeriod = getCurrentTime().toLowerCase();
+            game.villagers.forEach(villager => {
+                villager.location = villager.schedule[timePeriod];
+            });
+        }
+
+        function playSound(type) {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const gainNode = context.createGain();
+            gainNode.connect(context.destination);
+            gainNode.gain.setValueAtTime(0.05, context.currentTime);
+
+            if (type === 'navigate') {
+                const oscillator = context.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(440, context.currentTime);
+                oscillator.connect(gainNode);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.05);
+            } else if (type === 'footsteps') {
+                const oscillator = context.createOscillator();
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(200, context.currentTime);
+                oscillator.connect(gainNode);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.2);
+            } else if (type === 'pickup') {
+                const oscillator = context.createOscillator();
+                oscillator.type = 'square';
+                oscillator.frequency.setValueAtTime(600, context.currentTime);
+                oscillator.connect(gainNode);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.1);
+            } else if (type === 'greeting') {
+                const oscillator = context.createOscillator();
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(300, context.currentTime);
+                oscillator.connect(gainNode);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.3);
+            } else if (type === 'questComplete') {
+                const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+                notes.forEach((freq, index) => {
+                    const oscillator = context.createOscillator();
+                    oscillator.type = 'square';
+                    oscillator.frequency.setValueAtTime(freq, context.currentTime + index * 0.2);
+                    oscillator.connect(gainNode);
+                    oscillator.start(context.currentTime + index * 0.2);
+                    oscillator.stop(context.currentTime + (index * 0.2) + 0.2);
+                });
+            } else if (type === 'trade') {
+                const oscillator = context.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(500, context.currentTime);
+                oscillator.connect(gainNode);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.2);
+            } else if (type === 'error') {
+                const oscillator = context.createOscillator();
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(100, context.currentTime);
+                oscillator.connect(gainNode);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.2);
+            } else if (type === 'dig') {
+                const oscillator = context.createOscillator();
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(400, context.currentTime);
+                oscillator.connect(gainNode);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.3);
+            } else if (type === 'rest') {
+                const oscillator = context.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(220, context.currentTime);
+                oscillator.connect(gainNode);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.5);
+            }
+        }
+
+        document.addEventListener('keydown', handleKeyDown);
+
+        // Start the game with the main menu
+        startMenu();
+    </script>
+</body>
+</html>

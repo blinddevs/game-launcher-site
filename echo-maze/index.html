@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Echo Maze - an audio maze you walk by ear</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0d1117; color:#e6edf3; font:18px/1.5 system-ui, sans-serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; margin:.2em 0 .4em; }
+  p, li { max-width:60ch; }
+  .panel { border:1px solid #30363d; border-radius:10px; padding:12px 14px; margin:12px 0; background:#11161d; }
+  button { font:inherit; padding:10px 14px; border-radius:8px; border:1px solid #3d444d; background:#1c2129; color:#e6edf3; cursor:pointer; }
+  button:focus-visible, a:focus-visible { outline:3px solid #58a6ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1c2129; border:1px solid #3d444d; border-radius:4px; padding:1px 6px; font-size:.9em; }
+  #status { font-weight:600; }
+  .muted { color:#9da7b3; }
+</style>
+</head>
+<body>
+<h1>Echo Maze</h1>
+<p class="muted">Walk a maze by ear. Every step plays a note: the higher and brighter the note, the closer you are to the way out. A low thud means a wall.</p>
+
+<div class="panel">
+  <p><button id="start">Start a new maze</button> <button id="speech">Speech: on</button></p>
+  <p id="status">Ready. Press Start a new maze, or press N.</p>
+  <p id="log" class="muted">Nothing has happened yet.</p>
+</div>
+
+<div class="panel">
+  <h2 style="font-size:1.05em;margin:.2em 0">Keys</h2>
+  <ul>
+    <li><kbd>Arrow keys</kbd> or <kbd>W A S D</kbd> move north, west, south, east</li>
+    <li><kbd>C</kbd> compass: which way the exit lies</li>
+    <li><kbd>P</kbd> ping the walls around you</li>
+    <li><kbd>R</kbd> repeat where you are</li>
+    <li><kbd>H</kbd> hear these instructions</li>
+    <li><kbd>N</kbd> new maze</li>
+    <li><kbd>V</kbd> turn speech on or off</li>
+  </ul>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+<div id="quiet" class="sr" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var W = 11, H = 11;              // maze size, odd numbers
+  var grid = [];                    // true = wall
+  var px = 1, py = 1;               // player cell
+  var exitX = W - 2, exitY = H - 2;
+  var steps = 0, started = false, speechOn = true, startedAt = 0;
+  var lastMessage = '';
+
+  var live = document.getElementById('live');
+  var quiet = document.getElementById('quiet');
+  var statusEl = document.getElementById('status');
+  var logEl = document.getElementById('log');
+
+  // ---------- speech ----------
+  var voices = [];
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    lastMessage = text;
+    statusEl.textContent = text;
+    logEl.textContent = text;
+    quiet.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.05;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* speech is optional */ }
+  }
+
+  // ---------- audio ----------
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+    return ac;
+  }
+
+  function tone(freq, dur, vol, pan, type) {
+    var a = ctx(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain(), p = a.createStereoPanner ? a.createStereoPanner() : null;
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0;
+    if (p) p.pan.value = Math.max(-1, Math.min(1, pan || 0));
+    o.connect(g);
+    if (p) { g.connect(p); p.connect(a.destination); } else { g.connect(a.destination); }
+    var t = a.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  function chime() { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.18, 0.22, 0); }, i * 110); }); }
+
+  // ---------- maze ----------
+  function build() {
+    grid = [];
+    for (var y = 0; y < H; y++) {
+      var row = [];
+      for (var x = 0; x < W; x++) row.push(true);
+      grid.push(row);
+    }
+    // recursive backtracker on odd cells
+    var stack = [[1, 1]];
+    grid[1][1] = false;
+    var dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+    while (stack.length) {
+      var cur = stack[stack.length - 1];
+      var options = [];
+      for (var i = 0; i < dirs.length; i++) {
+        var nx = cur[0] + dirs[i][0], ny = cur[1] + dirs[i][1];
+        if (nx > 0 && ny > 0 && nx < W - 1 && ny < H - 1 && grid[ny][nx]) options.push([nx, ny, cur[0] + dirs[i][0] / 2, cur[1] + dirs[i][1] / 2]);
+      }
+      if (!options.length) { stack.pop(); continue; }
+      var pick = options[Math.floor(Math.random() * options.length)];
+      grid[pick[3]][pick[2]] = false;
+      grid[pick[1]][pick[0]] = false;
+      stack.push([pick[0], pick[1]]);
+    }
+    // make sure the exit cell is open
+    grid[exitY][exitX] = false;
+    // knock out a few extra walls so there is more than one route
+    for (var k = 0; k < 8; k++) {
+      var wx = 1 + 2 * Math.floor(Math.random() * ((W - 1) / 2));
+      var wy = 1 + 2 * Math.floor(Math.random() * ((H - 1) / 2));
+      if (grid[wy] && grid[wy][wx] === false) {
+        var d = [[0, 1], [1, 0], [0, -1], [-1, 0]][Math.floor(Math.random() * 4)];
+        var tx = wx + d[0], ty = wy + d[1];
+        if (tx > 0 && ty > 0 && tx < W - 1 && ty < H - 1) grid[ty][tx] = false;
+      }
+    }
+  }
+
+  function distToExit() { return Math.abs(px - exitX) + Math.abs(py - exitY); }
+
+  function maxDist() { return (W - 2) + (H - 2); }
+
+  function wallAt(x, y) { return !grid[y] || grid[y][x] !== false; }
+
+  function newGame() {
+    build();
+    px = 1; py = 1; steps = 0; started = true; startedAt = Date.now();
+    tone(392, 0.12, 0.2, 0);
+    setTimeout(function () { tone(523, 0.12, 0.2, 0); }, 120);
+    speak('New maze. You are at the start, ' + distToExit() + ' steps from the way out. Use the arrow keys to walk.', true);
+  }
+
+  function describe() {
+    var parts = [];
+    parts.push('You are ' + distToExit() + ' steps from the way out.');
+    parts.push('Open ways: ' + openWays() + '.');
+    parts.push(steps + ' steps taken.');
+    speak(parts.join(' '), true);
+  }
+
+  function openWays() {
+    var out = [];
+    if (!wallAt(px, py - 1)) out.push('north');
+    if (!wallAt(px + 1, py)) out.push('east');
+    if (!wallAt(px, py + 1)) out.push('south');
+    if (!wallAt(px - 1, py)) out.push('west');
+    return out.length ? out.join(', ') : 'none';
+  }
+
+  function pingWalls() {
+    var a = ctx();
+    var dirs = [['north', 0, -1, -0.6], ['east', 1, 0, 0.6], ['south', 0, 1, 0.6], ['west', -1, 0, -0.6]];
+    var open = [];
+    dirs.forEach(function (d) {
+      var free = !wallAt(px + d[1], py + d[2]);
+      if (free) { open.push(d[0]); tone(880, 0.08, 0.14, d[3]); }
+      else { tone(180, 0.08, 0.14, d[3], 'square'); }
+    });
+    speak(open.length ? ('Open to the ' + open.join(' and ') + '.') : 'Walls all around.', true);
+  }
+
+  function compass() {
+    var dx = exitX - px, dy = exitY - py;
+    var ns = dy < 0 ? 'north' : (dy > 0 ? 'south' : '');
+    var ew = dx > 0 ? 'east' : (dx < 0 ? 'west' : '');
+    var dir = [ns, ew].filter(Boolean).join(' and ');
+    tone(dx > 0 ? 660 : 440, 0.12, 0.2, dx > 0 ? 0.5 : -0.5);
+    speak('The way out lies to the ' + dir + ', ' + distToExit() + ' steps away.', true);
+  }
+
+  function move(dx, dy, name) {
+    if (!started) { speak('Press N or the Start button to make a maze first.', true); return; }
+    var nx = px + dx, ny = py + dy;
+    if (wallAt(nx, ny)) {
+      tone(120, 0.16, 0.25, 0, 'square');
+      speak('Wall to the ' + name + '.', true);
+      return;
+    }
+    px = nx; py = ny; steps++;
+    var d = distToExit(), span = maxDist();
+    var closeness = 1 - Math.min(1, d / span);        // 0 far, 1 at the exit
+    var freq = 220 + closeness * 660;
+    tone(freq, 0.12, 0.22, dx > 0 ? 0.35 : (dx < 0 ? -0.35 : 0));
+    if (d === 0) {
+      var secs = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+      chime();
+      started = false;
+      speak('You are out. ' + steps + ' steps and ' + secs + ' seconds. Press N for another maze.', true);
+      return;
+    }
+    var feel = closeness > 0.75 ? 'very close' : (closeness > 0.45 ? 'getting warm' : (closeness > 0.2 ? 'cool' : 'cold'));
+    speak('Step ' + steps + '. ' + d + ' to go, ' + feel + '.', false);
+  }
+
+  var KEYMAP = {
+    ArrowUp: [0, -1, 'north'], w: [0, -1, 'north'], W: [0, -1, 'north'],
+    ArrowRight: [1, 0, 'east'], d: [1, 0, 'east'], D: [1, 0, 'east'],
+    ArrowDown: [0, 1, 'south'], s: [0, 1, 'south'], S: [0, 1, 'south'],
+    ArrowLeft: [-1, 0, 'west'], a: [-1, 0, 'west'], A: [-1, 0, 'west']
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (KEYMAP[k]) { e.preventDefault(); move(KEYMAP[k][0], KEYMAP[k][1], KEYMAP[k][2]); return; }
+    if (k === 'c' || k === 'C') { e.preventDefault(); compass(); return; }
+    if (k === 'p' || k === 'P') { e.preventDefault(); pingWalls(); return; }
+    if (k === 'r' || k === 'R') { e.preventDefault(); if (started) describe(); else speak(lastMessage || 'Nothing yet.', true); return; }
+    if (k === 'h' || k === 'H') { e.preventDefault(); speak('Use the arrow keys or W A S D to walk. C tells you which way the exit lies. P pings the walls around you. R repeats. N makes a new maze. V turns speech on or off.', true); return; }
+    if (k === 'n' || k === 'N') { e.preventDefault(); newGame(); return; }
+    if (k === 'v' || k === 'V') { e.preventDefault(); toggleSpeech(); return; }
+  });
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on.', true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  document.getElementById('start').addEventListener('click', newGame);
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('start').focus();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tone Tempo</title>
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; touch-action: none; color: #fff; font-family: sans-serif; display: flex; align-items: center; justify-content: center; text-align: center; }
+    </style>
+</head>
+<body>
+    <div id="ui" role="main" aria-live="polite">
+        <h1>TONE TEMPO</h1>
+        <p>MOBILE: Tap to start | Swipe (Down: V-Easy, Left: Easy, Tap: Med, Right: Hard, Up: V-Hard)</p>
+        <p>TAP & HOLD 2s: Wait for beep, then swipe up to enter Store.</p>
+        <p>PC: Press 'S' to enter Store | Arrow keys to navigate & start.</p>
+    </div>
+<script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 20000;
+    filter.connect(audioCtx.destination);
+
+    let gameActive = false, beatCount = 0, bpm = 80, bpmIncrement = 0, correctCount = 0, highScore = 0;
+    let currentPatternIndex = 0, currentTarget = null, isInitialized = false;
+    let touchStartX = 0, touchStartY = 0, inStore = false, canEnterStore = false, holdTimer = null;
+
+    const baseTones = [261.63, 523.25, 1046.50];
+    const patterns = [[1, 2, 1, 2], [1, 2, 1, 1, 2, 1, 2, 1], [1, 1, 2, 1, 2, 1, 1, 2], [1, 1, 1, 2, 1, 1, 2, 2], [2, 1, 2, 1, 1, 2, 1, 1]];
+
+    function playSynth(freq, type, dur, gainVal = 0.2, useFilter = true) {
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(g); g.connect(useFilter ? filter : audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+    }
+
+    function playAchievement(type) {
+        if(type === 'instructions') { /* The "Learned Instructions" sound */ playSynth(330, 'sine', 0.2); setTimeout(()=>playSynth(440, 'sine', 0.4), 200); }
+        else if(type === 'good') { /* 50: Low-Mid-High */ playSynth(440, 'square', 0.2); setTimeout(()=>playSynth(554, 'square', 0.2), 200); setTimeout(()=>playSynth(659, 'square', 0.4), 400); }
+        else if(type === 'great') { /* 100: Rapid triplets */ [659, 783, 880].forEach((f,i) => setTimeout(()=>playSynth(f, 'sawtooth', 0.2), i*100)); }
+        else if(type === 'amazing') { /* 700: Arpeggio */ [440, 554, 659, 880, 1108].forEach((f,i) => setTimeout(()=>playSynth(f, 'triangle', 0.3), i*150)); }
+        else if(type === 'wow') { /* 1550: Dramatic Chord */ [523, 659, 783, 1046].forEach(f => playSynth(f, 'square', 1)); }
+    }
+
+    function checkAchievements() {
+        if (correctCount === 50) playAchievement('good');
+        else if (correctCount === 100) playAchievement('great');
+        else if (correctCount === 700) playAchievement('amazing');
+        else if (correctCount === 1550) playAchievement('wow');
+    }
+
+    function playHighScoreChime() {
+        const notes = [523.25, 659.25, 783.99, 1046.50, 2093.00];
+        notes.forEach((freq, i) => {
+            setTimeout(() => playSynth(freq, 'sine', 0.3, 0.4, false), i * 150);
+        });
+    }
+
+    function playScoreBeep() {
+        correctCount++;
+        checkAchievements();
+        const isMilestone = (correctCount % 10 === 0);
+        const pitch = 440 * Math.pow(2, correctCount / 12);
+        playSynth(pitch, 'sine', 0.15, 0.2, false);
+        
+        if (isMilestone) {
+            setTimeout(() => playSynth(pitch * 2, 'square', 0.3, 0.4, false), 200);
+        }
+    }
+
+    function playScoreLossSequence() {
+        // If loss at score 1, play the instruction achievement
+        if (correctCount === 1) playAchievement('instructions');
+
+        for(let i = 0; i < Math.min(correctCount, 20); i++) {
+            setTimeout(() => {
+                const pitch = 220 * Math.pow(2, i / 12);
+                playSynth(pitch, 'square', 0.2, 0.3, true);
+            }, i * 200);
+        }
+    }
+
+    function playPerc(type) {
+        if (type === 1) { playSynth(150, 'sine', 0.15, 0.2, true); playSynth(50, 'sine', 0.2, 0.2, true); }
+        else {
+            const b = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.1, audioCtx.sampleRate);
+            for(let i=0; i<b.length; i++) b.getChannelData(0)[i] = (Math.random()*2-1);
+            const src = audioCtx.createBufferSource(); src.buffer = b;
+            const g = audioCtx.createGain(); g.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            src.connect(g); g.connect(filter); src.start();
+        }
+    }
+
+    function gameLoop() {
+        if (!gameActive) return;
+        if (beatCount >= 8 && beatCount % 8 === 0) playSynth(60, 'sine', 0.2, 0.4, true);
+
+        const pattern = patterns[currentPatternIndex];
+        if (pattern[beatCount % pattern.length] === 1) playPerc(1);
+        else if (pattern[beatCount % pattern.length] === 2) playPerc(2);
+        
+        if (beatCount >= 4 && beatCount % 8 === 2) {
+            currentTarget = Math.floor(Math.random() * 3);
+            playSynth(baseTones[currentTarget], 'triangle', 0.3, 0.2, true);
+        }
+        beatCount++;
+        bpm += bpmIncrement;
+        setTimeout(gameLoop, 60000 / bpm);
+    }
+
+    function handleInput(action) {
+        if (inStore) return;
+        if (!isInitialized) {
+            audioCtx.resume(); isInitialized = true; gameActive = true; gameLoop();
+        } else if (currentTarget !== null && action === currentTarget) {
+            playScoreBeep(); 
+            currentTarget = null;
+        } else if (gameActive) {
+            gameActive = false; 
+            playScoreLossSequence(); 
+            if (correctCount > highScore) {
+                highScore = correctCount;
+                setTimeout(playHighScoreChime, 2500);
+            }
+            beatCount = 0; bpm = 80; correctCount = 0; isInitialized = false;
+        }
+    }
+
+    function enterStore() {
+        inStore = true; gameActive = false;
+        document.getElementById('ui').innerHTML = "<h1>STORE</h1><p>Browsing Items. Use Left/Right keys to navigate.</p>";
+        playSynth(440, 'square', 0.5, 0.2, false);
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (inStore) {
+            if (e.key === 'ArrowLeft') playSynth(300, 'sine', 0.2, 0.2, false);
+            else if (e.key === 'ArrowRight') playSynth(500, 'sine', 0.2, 0.2, false);
+            else if (e.key === 'Escape') location.reload();
+            return;
+        }
+        if (e.key === 's') enterStore();
+        if (!isInitialized) {
+            if(e.key === 'ArrowDown') bpmIncrement=0;
+            else if(e.key === 'ArrowLeft') bpmIncrement=1;
+            else if(e.key === 'Enter') bpmIncrement=5;
+            else if(e.key === 'ArrowRight') bpmIncrement=20;
+            else if(e.key === 'ArrowUp') bpmIncrement=30;
+            else return;
+            handleInput(-1);
+        } else {
+            if(e.key === 'ArrowLeft') handleInput(0);
+            else if(e.key === ' ') handleInput(1);
+            else if(e.key === 'ArrowRight') handleInput(2);
+        }
+    });
+
+    window.addEventListener('touchstart', (e) => {
+        touchStartX = e.touches[0].screenX; touchStartY = e.touches[0].screenY;
+        holdTimer = setTimeout(() => { playSynth(1500, 'square', 0.5, 0.5, false); canEnterStore = true; }, 2000);
+    });
+
+    window.addEventListener('touchend', (e) => {
+        clearTimeout(holdTimer);
+        const dx = e.changedTouches[0].screenX - touchStartX, dy = e.changedTouches[0].screenY - e.changedTouches[0].screenY;
+        if (canEnterStore && dy < -50) { enterStore(); }
+        else if (!isInitialized) {
+            if (Math.abs(dx) < 50 && Math.abs(dy) < 50) bpmIncrement=5;
+            else if (dy > 50) bpmIncrement=0;
+            else if (dy < -50) bpmIncrement=30;
+            else if (dx < 0) bpmIncrement=1;
+            else bpmIncrement=20;
+            handleInput(-1);
+        } else {
+            handleInput((Math.abs(dx) < 50) ? 1 : (dx < 0 ? 0 : 2));
+        }
+    });
+</script>
+</body>
+</html>
+
+```

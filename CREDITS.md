@@ -1,0 +1,95 @@
+# Credits and licences
+
+- **4x4 Galaxy_screen reader friendly** (4x4-galaxy) - his collection
+- **AAKASH SINGLE SIM** (aakash-single-sim-v2) - his collection
+- **Admin Message Sender** (admin-message-sender) - his collection
+- **Media Transcriber** (ai-media-transpriver) - his collection
+- **Free AI Music Generator** (ai-music-generator) - his collection
+- **Scratch Formant Synthesizer** (ai-studio-code-5) - his collection
+- **Eloquence Style Synth** (ai-studio-code-6) - his collection
+- **Multilingual Text-to-Speech** (ai-text-to-speach) - his collection
+- **Alembic** (alembic) - Lanie Molinar (MIT)
+- **Accessible Crossing** (animal-crossing-clone) - his collection
+- **Apex Acoustics — Car Driving & Engine Simulator** (apex-acoustics-driving-engine-simulator-final-for-now) - his collection
+- **Arcane Audio Archer** (arcane-audio-archer) - Marco Salsiccia (MIT)
+- **Aero-Sonic 8 Master Build - Composite Edition** (arrow-sonic) - his collection
+- **Audio Game Starter** (audio-game-starter) - built here (MIT)
+- **Audio Invaders** (audio-invaders) - Chancey Fleet, Marco Salsiccia and contributors (MIT)
+- **Audio Runner — Blind-Accessible Swipe Game** (audio-platformer) - his collection
+- **Audio to Video Converter · blind tech nexus Tools** (audio-to-video-converter) - his collection
+- **Tài liệu hướng dẫn cho Ball Bouncer** (ball-bouncer) - his collection
+- **Bat Out Of Hell** (bat-out-of-hell-android) - his collection
+- **Battery report** (battery-report) - his collection
+- **Beat Keeper** (beat-keeper) - built here (MIT)
+- **Beat Tap — Prototype** (beat-tap-source) - his collection
+- **Bee Swarm Simulator - Accessible Edition** (bee-swarm-simulator-accessible) - his collection
+- **Blackjack by Ear** (blackjack-by-ear) - built here (MIT)
+- **Shadow Strike** (blind-shoot) - his collection
+- **Blockcraft** (blockcraft-5) - his collection
+- **bouncing-ball-recorder.html** (bouncing-ball-recorder) - his collection
+- **Brian from Drive** (brian-from-drive) - his collection
+- **Business Simulator for the Blind** (business-simulator-for-the-blind-1) - his collection
+- **Chrono** (chrono-clock-world-clock-timers) - his collection
+- **City Life Simulator** (city-life-simulator) - his collection
+- **Cookie Tycoon — Accessible Clicker** (cookie-tycoon-accessible-clicker) - his collection
+- **Dominion of Darkness** (dominion-of-darkness) - his collection
+- **Echo Maze** (echo-maze) - built here (MIT)
+- **Echo Maze (sonar)** (echo-maze-sonar) - kurimob-cmd (MIT)
+- **Enhanced Image to PDF Converter** (enhanced-image-to-pdf-converter) - his collection
+- **Flask & Flame** (flask-and-flame) - Lanie Molinar (MIT)
+- **Flooded Station** (flooded-station-v3) - his collection
+- **Frame PDF Studio** (frame-pdf-studio) - ripplelearning (MIT)
+- **WaveRadio · Global Radio Streaming** (global-radio-player) - his collection
+- **Hollow Song** (hollow-song) - Brian Ndungu (MIT)
+- **Interval Trainer** (interval-trainer) - built here (MIT)
+- **Lane Dodge** (lane-dodge) - built here (MIT)
+- **Lantern** (lantern) - built here (MIT)
+- **Tone Tempo** (ll) - his collection
+- **موجة | القنوات والإذاعات** (mawja-radio) - his collection
+- **Media Recorder** (mediarecorder) - his collection
+- **Mental Maths by Ear** (mental-maths) - built here (MIT)
+- **Multi AI Pro — Many Models, One Chat** (multi-ai-pro) - his collection
+- **PulseWire — Advanced News Reader** (news-reader) - his collection
+- **NVDA YouTube Downloader** (nvda-youtube-downloader) - his collection
+- **Paper Forge** (paper-forge-4) - his collection
+- **Patili Dostlarımız İyilik Oyunu** (paw-friends) - his collection
+- **PDF to Text Converter** (pdf-to-text-converter) - his collection
+- **Pokemon Battle RPG** (pokebattle) - his collection
+- **Pong by Ear** (pong-by-ear) - built here (MIT)
+- **PyConsole — Python in Browser** (pyconsole) - his collection
+- **للمساعدة اضغط على الرقم 5 في لوحة المفاتيح الكبيرة. لا تنسوني من دعوات** (quran-reader-for-the-blind) - his collection
+- **Random game** (random-game-1) - his collection
+- **Resonance Interactive - SAM-Style Formant Speech** (resonance-interactive-sam-style-formant-speech) - his collection
+- **Resonance Rhythm Quest** (resonance-rhythm-quest) - his collection
+- **Ultra World Crafting Recipes** (ressipies) - his collection
+- **Resonance Interactive - Cliff's Overlapping Sequence Edition** (rhythm-game-thing) - his collection
+- **Rock Paper Scissors Game** (rock-paper-scissors-game) - his collection
+- **Scrolling Battle Rewrite Plus Modified** (scrolling-battle-rewrite-plus-modified-3) - his collection
+- **Accessible Audio Game: Ship Shooter** (ship-shooter) - his collection
+- **Simon by Ear** (simon-by-ear) - built here (MIT)
+- **Metronome** (simple-metronome) - his collection
+- **Slime Girl Caverns** (slime-girl-caverns) - his collection
+- **Counter to Mall** (snack-bar-5) - his collection
+- **Sound Check** (sound-check) - built here (MIT)
+- **Sound Pairs** (sound-pairs) - built here (MIT)
+- **sound_pool** (sound-pool) - his collection
+- **ETI Eloquence swara** (swara) - his collection
+- **Table Dice** (table-dice) - built here (MIT)
+- **Talking Timer** (talking-timer) - built here (MIT)
+- **tanvir ai bird hunter** (tanvir-ai-bird-hunter) - his collection
+- **tanvir ai bottle shoot** (tanvir-ai-bottle-shoot) - his collection
+- **tanvir ai bubble rush** (tanvir-ai-bubble-rush) - his collection
+- **tanvir ai fruit strike** (tanvir-ai-fruit-strike) - his collection
+- **The Tree That Touched The Moon** (the-tree-that-touched-the-moon) - his collection
+- **Tic Tac Toe by Ear** (tic-tac-toe-by-ear) - built here (MIT)
+- **Visitor Date and Time** (time) - his collection
+- **Tinkerhaven Audio** (tinkerhaven-sounds-25) - his collection
+- **Tinkerhaven Audio** (tinkerhaven-synth) - his collection
+- **Touch Of Magic v1.4.2** (touch-of-magic) - his collection
+- **Two Floors** (two-floors-4) - his collection
+- **Undead Survival** (undead-survival-2) - his collection
+- **Word Guess** (word-guess) - built here (MIT)
+- **KTM AI YouTube Transcriber** (youtube-video-transcriver) - his collection
+
+The 67 files that came from Arvin's own collection carry no author or licence line in the file itself.
+They are kept here for his own use. Anything with a stated licence keeps that licence, and the licence text sits in its folder.

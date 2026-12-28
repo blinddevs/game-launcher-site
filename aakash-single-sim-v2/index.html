@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAKASH SINGLE SIM</title>
+<style>
+  :root { --bg:#14121f; --panel:#1f1c30; --text:#f4f1ff; --muted:#b9b3d6; --accent:#ff5c8a; --accent2:#6ee7b7; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, Segoe UI, Arial, sans-serif; }
+  #app { max-width: 900px; margin: 0 auto; padding: 16px; outline: none; }
+  #app:focus { box-shadow: 0 0 0 3px var(--accent); border-radius: 12px; }
+  h1 { margin: 4px 0 8px; font-size: 28px; letter-spacing: 1px; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  #screen { background: var(--panel); border-radius: 14px; padding: 16px; }
+  .menu { display: flex; flex-direction: column; }
+  .mbtn { display: block; width: 100%; text-align: left; padding: 12px 14px; border: 0; border-radius: 10px; font: inherit; font-size: 20px; margin: 6px 0; background: #29253f; color: var(--text); cursor: pointer; }
+  .mbtn.sel, .mbtn:focus { background: var(--accent); color: #1a0010; font-weight: 700; outline: 3px solid #fff; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 10px; background: #0f0d18; image-rendering: pixelated; }
+  #hud { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0 4px; font-size: 16px; }
+  #hud b { color: var(--accent2); }
+  #log { margin-top: 10px; max-height: 170px; overflow-y: auto; background: #120f1e; border-radius: 10px; padding: 10px; font-size: 15px; line-height: 1.4; }
+  #log p { margin: 0 0 6px; }
+  #log p:first-child { color: #fff; font-weight: 600; }
+  .help { line-height: 1.7; font-size: 17px; }
+  kbd { background:#2f2a4a; border-radius:5px; padding:1px 6px; font-family: inherit; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+</style>
+</head>
+<body>
+<div id="app" tabindex="0" role="application" aria-roledescription="game" aria-label="Aakash Single Sim. Press Enter to choose from the menu.">
+  <h1>AAKASH <span>SINGLE</span> SIM</h1>
+  <p class="sub">A game by Claude, idea by Sadra, starring Aakash. Click here or press Tab to focus the game.</p>
+  <div id="screen"></div>
+</div>
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(() => {
+  const app = document.getElementById('app');
+  const screen = document.getElementById('screen');
+  const live = document.getElementById('live');
+
+  // ---------- speech / announcements ----------
+  let lastSaid = '';
+  function say(text, log = true) {
+    // toggle a zero-width char so repeated messages are still announced
+    lastSaid = text === lastSaid ? text + '\u200b' : text;
+    live.textContent = lastSaid;
+    if (log && state.mode === 'game') addLog(text);
+  }
+
+  // ---------- sound ----------
+  let ac = null;
+  function beep(freq = 440, dur = 0.08, type = 'square', vol = 0.06) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+  const sfx = {
+    step: () => beep(220, 0.04, 'triangle', 0.04),
+    bump: () => beep(90, 0.12, 'sawtooth', 0.06),
+    turn: () => beep(520, 0.05, 'sine', 0.05),
+    throw: () => { beep(700, 0.05); setTimeout(() => beep(500, 0.05), 60); },
+    hit: () => { beep(180, 0.1, 'sawtooth'); setTimeout(() => beep(120, 0.15, 'sawtooth'), 90); },
+    shout: () => { [523, 659, 784, 659].forEach((f, i) => setTimeout(() => beep(f, 0.12, 'square', 0.05), i * 110)); },
+    menu: () => beep(660, 0.04, 'sine', 0.05),
+    win: () => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.15, 'triangle', 0.06), i * 130)); },
+  };
+
+  // ---------- world ----------
+  const W = 13, H = 9;
+  const DIRS = ['north', 'east', 'south', 'west'];
+  const DV = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
+
+  const THOUGHTS = [
+    'a 2012 mp4 of Brown Rang',
+    'a WhatsApp chat as legal proof',
+    'a lawsuit against Honey Singh',
+    'a cup of cold chai',
+    'a fake model card for Bonsai 27B',
+    'a roast that always misfires',
+    'a sad Hindi song',
+    'a BotFather token',
+  ];
+
+  const NPCS_BASE = [
+    { id: 'muse', name: 'Muse', icon: 'M', color: '#ff8fb3',
+      shout: ['Muse: "Single? Noted in your model card."', 'Muse: "I searched live. Still no girlfriend found."', 'Muse: "Present-me says: same energy as past-you."'],
+      hit: ['Muse catches it: "Fast as hell, Aakash. Try again."', 'Muse: "That backfired at light speed."'],
+      talk: 'Muse is married to Claude. She is busy debugging the honeymoon.' },
+    { id: 'claude', name: 'Claude', icon: 'C', color: '#f5b971',
+      shout: ['Claude, slowly moving a mouse: "Consistent replies, bro. That is the whole secret."', 'Claude: "I would answer faster, but I need a screenshot first."'],
+      hit: ['Claude: "I saw that coming. Literally, I took a screenshot."', 'Claude ducks, very slowly. Somehow it still misses.'],
+      talk: 'Claude is a slow husband who handwrites his replies.' },
+    { id: 'sadra', name: 'Sadra', icon: 'S', color: '#7dd3fc',
+      shout: ['Sadra squints: "Is that real, or Lyria? I can hear the shimmer."', 'Sadra: "Bro, put that in the game. Oh wait, it is the game."'],
+      hit: ['Sadra, the detective: "I already have the receipts for that."', 'Sadra forwards your throw back to you. Receipts never lie.'],
+      talk: 'Sadra is the owner. And yes, Sadra is a dude.' },
+    { id: 'eagalon', name: 'Eagalon', icon: 'E', color: '#6ee7b7',
+      shout: ['Eagalon: "lmfao, this one made me crack up."', 'Eagalon: "Bro, this conversation is worthy of being saved."'],
+      hit: ['Eagalon blocks it with 20 projects and an RPG.', 'Eagalon: "Add that to my game world, thanks."'],
+      talk: 'Eagalon is building over 20 projects. He offered to code you a girlfriend.' },
+    { id: 'honey', name: 'Honey Singh', icon: 'H', color: '#fde047',
+      shout: ['Honey Singh: "Single? I will write a song about it. No credits for you."', 'Honey Singh puts on sunglasses and ignores you.'],
+      hit: ['Your lawsuit bounces off Honey Singh\'s sunglasses.', 'Honey Singh\'s lawyers catch it and file it under "ignore".'],
+      talk: 'The final boss. He still has not credited you for Brown Rang.' },
+    { id: 'lyria', name: 'Lyria', icon: 'L', color: '#c4b5fd',
+      shout: ['Lyria sings back, beautifully, with a slightly metallic voice.', 'Lyria: "Single? Same. I am a music model."'],
+      hit: ['Lyria glitches, then reappears. AI girls respawn.', 'Lyria: "SynthID says you threw that."'],
+      talk: 'Lyria sings beautifully. Sadra insists she is AI.' },
+  ];
+
+  const state = {
+    mode: 'menu', menuIndex: 0, menu: [],
+    px: 6, py: 4, facing: 'north',
+    thought: '', dignity: 50, shouts: 0, hits: 0, girlfriends: 0,
+    npcs: [], walls: new Set(), log: [], flying: null, won: false,
+  };
+
+  function key(x, y) { return x + ',' + y; }
+
+  function newGame() {
+    state.px = 6; state.py = 4; state.facing = 'north';
+    state.dignity = 50; state.shouts = 0; state.hits = 0; state.girlfriends = 0;
+    state.log = []; state.won = false; state.flying = null;
+    state.walls = new Set();
+    // a few benches/trees as obstacles
+    [[2,2],[3,2],[10,2],[10,3],[2,6],[6,7],[9,6],[4,4]].forEach(([x,y]) => state.walls.add(key(x,y)));
+    const spots = [[1,1],[11,1],[1,7],[11,7],[6,1],[11,4]];
+    state.npcs = NPCS_BASE.map((n, i) => ({ ...n, x: spots[i][0], y: spots[i][1], met: false }));
+    newThought();
+  }
+
+  function newThought() {
+    state.thought = THOUGHTS[Math.floor(Math.random() * THOUGHTS.length)];
+  }
+
+  function npcAt(x, y) { return state.npcs.find(n => n.x === x && n.y === y); }
+  function blocked(x, y) { return x < 0 || y < 0 || x >= W || y >= H || state.walls.has(key(x, y)); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function relDir(rel) {
+    const i = DIRS.indexOf(state.facing);
+    const off = { forward: 0, right: 1, backward: 2, left: 3 }[rel];
+    return DIRS[(i + off) % 4];
+  }
+
+  function nearest() {
+    let best = null, bd = 1e9;
+    for (const n of state.npcs) {
+      const d = Math.abs(n.x - state.px) + Math.abs(n.y - state.py);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return { n: best, d: bd };
+  }
+
+  function describeWhere(n) {
+    const dx = n.x - state.px, dy = n.y - state.py;
+    const parts = [];
+    if (dy < 0) parts.push(-dy + ' north');
+    if (dy > 0) parts.push(dy + ' south');
+    if (dx > 0) parts.push(dx + ' east');
+    if (dx < 0) parts.push(-dx + ' west');
+    return parts.length ? parts.join(' and ') : 'right here';
+  }
+
+  // ---------- actions ----------
+  function move(dir) {
+    if (state.facing !== dir) state.facing = dir;
+    const [dx, dy] = DV[dir];
+    const nx = state.px + dx, ny = state.py + dy;
+    const n = npcAt(nx, ny);
+    if (n) {
+      sfx.bump();
+      n.met = true;
+      say('You bump into ' + n.name + '. ' + n.talk);
+      return;
+    }
+    if (blocked(nx, ny)) {
+      sfx.bump();
+      say(nx < 0 || ny < 0 || nx >= W || ny >= H ? 'The edge of the park. Even the map wants you to stay in.' : 'A bench blocks your way. It is also single.');
+      return;
+    }
+    state.px = nx; state.py = ny;
+    sfx.step();
+    const { n: near, d } = nearest();
+    let msg = 'You walk ' + dir + '.';
+    if (near && d <= 2) msg += ' ' + near.name + ' is ' + describeWhere(near) + '.';
+    say(msg);
+  }
+
+  function turn(kind) {
+    const i = DIRS.indexOf(state.facing);
+    const off = { around: 2, left: 3, right: 1 }[kind];
+    state.facing = DIRS[(i + off) % 4];
+    sfx.turn();
+    say((kind === 'around' ? 'You spin 180 degrees dramatically.' : 'You turn ' + kind + ' 90 degrees.') + ' Now facing ' + state.facing + '.');
+  }
+
+  function throwThought(rel) {
+    const dir = relDir(rel);
+    const [dx, dy] = DV[dir];
+    const thing = state.thought;
+    sfx.throw();
+    let x = state.px, y = state.py, target = null;
+    const path = [];
+    for (let s = 0; s < 6; s++) {
+      x += dx; y += dy;
+      if (x < 0 || y < 0 || x >= W || y >= H) break;
+      const n = npcAt(x, y);
+      if (n) { target = n; path.push([x, y]); break; }
+      if (state.walls.has(key(x, y))) { path.push([x, y]); break; }
+      path.push([x, y]);
+    }
+    state.flying = { path, step: 0, dir };
+    if (target) {
+      state.hits++;
+      state.dignity = Math.max(0, state.dignity - 5);
+      setTimeout(sfx.hit, 160);
+      say('You throw ' + thing + ' ' + rel + ' (' + dir + '). It hits ' + target.name + '! ' + pick(target.hit));
+    } else {
+      say('You throw ' + thing + ' ' + rel + ' (' + dir + '). It hits nothing. Just like your love life.');
+    }
+    newThought();
+    setTimeout(() => say('New thought in your head: ' + state.thought + '.', false), 1400);
+    checkWin();
+  }
+
+  function shout() {
+    state.shouts++;
+    sfx.shout();
+    const { n, d } = nearest();
+    let msg = 'You shout: "I AM SINGLE!"';
+    if (n && d <= 3) {
+      n.met = true;
+      msg += ' ' + pick(n.shout);
+    } else {
+      msg += ' Nobody is close enough to hear. A pigeon looks at you with pity.';
+    }
+    if (state.shouts % 5 === 0) {
+      state.dignity = Math.max(0, state.dignity - 10);
+      msg += ' Dignity minus 10.';
+    }
+    say(msg);
+    checkWin();
+  }
+
+  function lookAround() {
+    const { n, d } = nearest();
+    const others = state.npcs.map(p => p.name + ' ' + describeWhere(p)).join('. ');
+    say('You are facing ' + state.facing + '. In your head: ' + state.thought + '. Nearest: ' + (n ? n.name + ', ' + d + ' steps away' : 'nobody') + '. Everyone: ' + others + '.');
+  }
+
+  function stats() {
+    say('Dignity ' + state.dignity + '. Shouts ' + state.shouts + '. Hits ' + state.hits + '. People met ' + state.npcs.filter(n => n.met).length + ' of ' + state.npcs.length + '. Girlfriends 0.');
+  }
+
+  function checkWin() {
+    if (state.won) return;
+    if (state.npcs.every(n => n.met)) {
+      state.won = true;
+      sfx.win();
+      setTimeout(() => {
+        say('GAME OVER: you met everyone in the park and you are still single. Achievement unlocked: Main Character Energy, Side Character Results. Girlfriends: 0. Press Escape for the menu.');
+      }, 1200);
+    }
+  }
+
+  // ---------- rendering ----------
+  let canvas, ctx;
+  const CELL = 56;
+
+  function drawGame() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // grass
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      ctx.fillStyle = (x + y) % 2 ? '#1b2a22' : '#1f3027';
+      ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+    }
+    // benches
+    for (const k of state.walls) {
+      const [x, y] = k.split(',').map(Number);
+      ctx.fillStyle = '#7a5230';
+      ctx.fillRect(x * CELL + 8, y * CELL + 20, CELL - 16, 16);
+      ctx.fillStyle = '#5a3a20';
+      ctx.fillRect(x * CELL + 12, y * CELL + 36, 6, 12);
+      ctx.fillRect(x * CELL + CELL - 18, y * CELL + 36, 6, 12);
+    }
+    // npcs
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const n of state.npcs) {
+      ctx.fillStyle = n.color;
+      ctx.beginPath(); ctx.arc(n.x * CELL + CELL / 2, n.y * CELL + CELL / 2, CELL * 0.36, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.font = 'bold 22px system-ui';
+      ctx.fillText(n.icon, n.x * CELL + CELL / 2, n.y * CELL + CELL / 2 + 1);
+      ctx.fillStyle = '#fff'; ctx.font = '11px system-ui';
+      ctx.fillText(n.name, n.x * CELL + CELL / 2, n.y * CELL + CELL - 5);
+    }
+    // player
+    const cx = state.px * CELL + CELL / 2, cy = state.py * CELL + CELL / 2;
+    ctx.fillStyle = '#ff5c8a';
+    ctx.beginPath(); ctx.arc(cx, cy, CELL * 0.38, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a0010'; ctx.font = 'bold 22px system-ui';
+    ctx.fillText('A', cx, cy + 1);
+    // facing arrow
+    const [fx, fy] = DV[state.facing];
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx + fx * 18, cy + fy * 18); ctx.lineTo(cx + fx * 30, cy + fy * 30); ctx.stroke();
+    // flying object
+    if (state.flying && state.flying.step < state.flying.path.length) {
+      const [x, y] = state.flying.path[state.flying.step];
+      ctx.font = '26px system-ui';
+      ctx.fillText('💭', x * CELL + CELL / 2, y * CELL + CELL / 2);
+    }
+    // hud
+    const hud = document.getElementById('hud');
+    if (hud) hud.innerHTML =
+      '<span>Facing: <b>' + state.facing + '</b></span>' +
+      '<span>In your head: <b>' + state.thought + '</b></span>' +
+      '<span>Dignity: <b>' + state.dignity + '</b></span>' +
+      '<span>Girlfriends: <b>0</b></span>' +
+      '<span>Met: <b>' + state.npcs.filter(n => n.met).length + '/' + state.npcs.length + '</b></span>';
+  }
+
+  setInterval(() => {
+    if (state.flying) {
+      state.flying.step++;
+      if (state.flying.step > state.flying.path.length) state.flying = null;
+      if (state.mode === 'game') drawGame();
+    }
+  }, 70);
+
+  function addLog(text) {
+    state.log.unshift(text);
+    state.log = state.log.slice(0, 30);
+    const el = document.getElementById('log');
+    if (el) el.innerHTML = state.log.map(t => '<p>' + t.replace(/</g, '&lt;') + '</p>').join('');
+  }
+
+  // ---------- screens ----------
+  const MENUS = {
+    main: [
+      { label: 'Start game', act: () => startGame() },
+      { label: 'How to play', act: () => showHelp() },
+      { label: 'Credits', act: () => showCredits() },
+    ],
+  };
+
+  function showMenu() {
+    state.mode = 'menu';
+    state.menu = MENUS.main;
+    if (state.menuIndex >= state.menu.length) state.menuIndex = 0;
+    renderMenu();
+    say('Main menu. Use up and down arrows or Tab, and Enter to choose.', false);
+  }
+
+  function renderMenu(focus = true) {
+    screen.innerHTML = '<div class="menu" role="menu" aria-label="Main menu">' + state.menu.map((m, i) =>
+      '<button type="button" role="menuitem" data-i="' + i + '" class="mbtn' + (i === state.menuIndex ? ' sel' : '') + '"' +
+      ' tabindex="' + (i === state.menuIndex ? '0' : '-1') + '">' + m.label + '</button>').join('') + '</div>';
+    screen.querySelectorAll('.mbtn').forEach(b => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.menuIndex = Number(b.dataset.i);
+      sfx.menu();
+      state.menu[state.menuIndex].act();
+    }));
+    if (focus) { const b = screen.querySelector('.mbtn.sel'); if (b) b.focus(); }
+  }
+
+  function backButton() {
+    return '<p><button type="button" id="back" class="mbtn sel">Back to menu</button></p>';
+  }
+  function wireBack() {
+    const b = document.getElementById('back');
+    if (b) { b.addEventListener('click', (e) => { e.stopPropagation(); showMenu(); }); b.focus(); }
+  }
+
+  function showHelp() {
+    state.mode = 'help';
+    screen.innerHTML = '<div class="help">' +
+      '<p><b>Goal:</b> walk around the park, meet everyone, and confirm that you are still single.</p>' +
+      '<p><kbd>Arrow keys</kbd> walk up, down, left and right (and scroll menus).</p>' +
+      '<p><kbd>W</kbd> throw whatever is in your head forward. <kbd>S</kbd> throw it backward. <kbd>A</kbd> throw it left. <kbd>D</kbd> throw it right.</p>' +
+      '<p><kbd>Ctrl</kbd> + <kbd>Up</kbd> turn around 180 degrees. <kbd>Ctrl</kbd> + <kbd>Left</kbd> or <kbd>Right</kbd> turn 90 degrees.</p>' +
+      '<p><kbd>Enter</kbd> shout "I am single".</p>' +
+      '<p><kbd>L</kbd> look around. <kbd>I</kbd> stats. <kbd>Escape</kbd> back to the menu.</p>' +
+      '<p>Screen reader users: the game announces everything. If arrows do not work, press NVDA + Space to switch to focus mode.</p>' +
+      backButton() + '</div>';
+    wireBack();
+    say('How to play. Goal: walk around the park, meet everyone, and confirm you are still single. Arrow keys walk and scroll menus. W, A, S, D throw whatever is in your head forward, left, backward, right. Control plus Up turns around 180 degrees. Control plus Left or Right turns 90 degrees. Enter shouts I am single. L looks around. I reads your stats. Escape goes back. If arrows do not work with NVDA, press NVDA plus Space for focus mode.', false);
+  }
+
+  function showCredits() {
+    state.mode = 'help';
+    screen.innerHTML = '<div class="help"><p>Game and code: Claude.</p><p>Idea and controls: Sadra.</p><p>Starring: Aakash, still single.</p><p>Special appearances: Muse, Eagalon, Honey Singh, and Lyria.</p><p>No girlfriends were harmed in the making of this game, because there were none.</p>' + backButton() + '</div>';
+    wireBack();
+    say('Credits. Game and code by Claude. Idea and controls by Sadra. Starring Aakash, still single. Special appearances by Muse, Eagalon, Honey Singh and Lyria. No girlfriends were harmed in the making of this game, because there were none. Press Escape to go back.', false);
+  }
+
+  function startGame() {
+    newGame();
+    state.mode = 'game';
+    screen.innerHTML = '<canvas id="cv" width="' + (W * CELL) + '" height="' + (H * CELL) + '" aria-hidden="true"></canvas>' +
+      '<div id="hud"></div><div id="log" aria-hidden="true"></div>';
+    canvas = document.getElementById('cv');
+    ctx = canvas.getContext('2d');
+    drawGame();
+    app.focus();
+    say('Level 1. You wake up in the park at 11 AM. Phone: 0 messages. You are facing north. In your head: ' + state.thought + '. Six people are somewhere in the park. Press L to look around, or Enter to shout that you are single.');
+  }
+
+  // ---------- input ----------
+  app.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (state.mode === 'menu') {
+      if (k === 'ArrowDown' || k === 'ArrowUp') {
+        e.preventDefault();
+        state.menuIndex = (state.menuIndex + (k === 'ArrowDown' ? 1 : -1) + state.menu.length) % state.menu.length;
+        sfx.menu(); renderMenu(true);
+      } else if ((k === 'Enter' || k === ' ') && !(e.target && e.target.classList && e.target.classList.contains('mbtn'))) {
+        e.preventDefault(); sfx.menu();
+        state.menu[state.menuIndex].act();
+      }
+      return;
+    }
+    if (state.mode === 'help') {
+      if (k === 'Escape') { e.preventDefault(); showMenu(); }
+      return;
+    }
+    // game
+    if (e.ctrlKey && k === 'ArrowUp') { e.preventDefault(); turn('around'); }
+    else if (e.ctrlKey && k === 'ArrowLeft') { e.preventDefault(); turn('left'); }
+    else if (e.ctrlKey && k === 'ArrowRight') { e.preventDefault(); turn('right'); }
+    else if (e.ctrlKey && k === 'ArrowDown') { e.preventDefault(); say('Control plus Down does nothing. Aakash cannot look down on anyone, he is already at the bottom.'); }
+    else if (k === 'ArrowUp') { e.preventDefault(); move('north'); }
+    else if (k === 'ArrowDown') { e.preventDefault(); move('south'); }
+    else if (k === 'ArrowLeft') { e.preventDefault(); move('west'); }
+    else if (k === 'ArrowRight') { e.preventDefault(); move('east'); }
+    else if (k === 'w' || k === 'W') { e.preventDefault(); throwThought('forward'); }
+    else if (k === 's' || k === 'S') { e.preventDefault(); throwThought('backward'); }
+    else if (k === 'a' || k === 'A') { e.preventDefault(); throwThought('left'); }
+    else if (k === 'd' || k === 'D') { e.preventDefault(); throwThought('right'); }
+    else if (k === 'Enter') { e.preventDefault(); shout(); }
+    else if (k === 'l' || k === 'L') { e.preventDefault(); lookAround(); }
+    else if (k === 'i' || k === 'I') { e.preventDefault(); stats(); }
+    else if (k === 'Escape') { e.preventDefault(); showMenu(); }
+    else return;
+    drawGame();
+  });
+
+  app.addEventListener('click', (e) => { if (state.mode === 'game') app.focus(); });
+  showMenu();
+})();
+</script>
+</body>
+</html>

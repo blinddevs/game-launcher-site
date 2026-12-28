@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pong by Ear - audio pong you play with the keyboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0b0f14; color:#e8eef5; font:18px/1.5 system-ui, sans-serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; margin:.2em 0 .4em; }
+  .panel { border:1px solid #2b3441; border-radius:10px; padding:12px 14px; margin:12px 0; background:#111823; }
+  button { font:inherit; padding:10px 14px; border-radius:8px; border:1px solid #3a4655; background:#1a2431; color:#e8eef5; cursor:pointer; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1a2431; border:1px solid #3a4655; border-radius:4px; padding:1px 6px; font-size:.9em; }
+  .muted { color:#9fb0c3; }
+  #score { font-weight:700; letter-spacing:.02em; }
+</style>
+</head>
+<body>
+<h1>Pong by Ear</h1>
+<p class="muted">You are the left paddle. The ball is a tone: low and left means it is near you, high and right means it is at the far end. Move your paddle into the tone and send it back.</p>
+
+<div class="panel">
+  <p><button id="start">Serve</button> <button id="speech">Speech: on</button></p>
+  <p id="score">You 0, computer 0</p>
+  <p id="status">Ready. Press Space to serve.</p>
+</div>
+
+<div class="panel">
+  <h2 style="font-size:1.05em;margin:.2em 0">Keys</h2>
+  <ul>
+    <li><kbd>Up</kbd> / <kbd>W</kbd> and <kbd>Down</kbd> / <kbd>S</kbd> move your paddle</li>
+    <li><kbd>Space</kbd> serve, or pause and resume</li>
+    <li><kbd>R</kbd> repeat the score</li>
+    <li><kbd>H</kbd> hear these instructions</li>
+    <li><kbd>V</kbd> turn speech on or off</li>
+  </ul>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var ROWS = 12, PADDLE = 3;
+  var playerY = (ROWS - PADDLE) / 2;
+  var aiY = (ROWS - PADDLE) / 2;
+  var ball = { x: 10, y: 6, dx: 1, dy: 0.5, speed: 0.45 };
+  var running = false, paused = true, speechOn = true, you = 0, cpu = 0;
+  var lastSound = 0, lastMessage = '';
+  var voices = [];
+
+  var live = document.getElementById('live');
+  var statusEl = document.getElementById('status');
+  var scoreEl = document.getElementById('score');
+
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    lastMessage = text;
+    statusEl.textContent = text;
+    live.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.1;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+    return ac;
+  }
+
+  function blip(freq, dur, vol, pan, type) {
+    var a = ctx(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain(), p = a.createStereoPanner ? a.createStereoPanner() : null;
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    if (p) p.pan.value = Math.max(-1, Math.min(1, pan || 0));
+    o.connect(g);
+    if (p) { g.connect(p); p.connect(a.destination); } else { g.connect(a.destination); }
+    var t = a.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  function scoreLine() { return 'You ' + you + ', computer ' + cpu + '.'; }
+
+  function updateScore() { scoreEl.textContent = 'You ' + you + ', computer ' + cpu; }
+
+  function serve() {
+    ball.x = 10; ball.y = ROWS / 2;
+    ball.dx = Math.random() < 0.5 ? 1 : -1;
+    ball.dy = (Math.random() * 0.8) - 0.4;
+    ball.speed = 0.45;
+    paused = false;
+    speak('Served. ' + scoreLine(), false);
+    blip(660, 0.1, 0.18, 0);
+  }
+
+  function endPoint(toPlayer) {
+    if (toPlayer) { you++; blip(880, 0.2, 0.22, -0.4); } else { cpu++; blip(160, 0.3, 0.25, 0.4, 'square'); }
+    updateScore();
+    paused = true;
+    speak((toPlayer ? 'Point to you. ' : 'Point to the computer. ') + scoreLine() + ' Press Space to serve.', true);
+  }
+
+  function step() {
+    if (paused || !running) return;
+    ball.x += ball.dx * ball.speed * 2;
+    ball.y += ball.dy * ball.speed * 2;
+
+    if (ball.y < 0.5) { ball.y = 0.5; ball.dy = Math.abs(ball.dy); }
+    if (ball.y > ROWS - 0.5) { ball.y = ROWS - 0.5; ball.dy = -Math.abs(ball.dy); }
+
+    // player paddle at x = 1
+    if (ball.x <= 1.5 && ball.dx < 0) {
+      if (ball.y >= playerY - 0.6 && ball.y <= playerY + PADDLE + 0.6) {
+        ball.dx = Math.abs(ball.dx);
+        ball.speed = Math.min(1.1, ball.speed + 0.05);
+        ball.dy += ((ball.y - (playerY + PADDLE / 2)) / PADDLE) * 0.5;
+        blip(520, 0.08, 0.2, -0.7, 'triangle');
+        ball.x = 1.6;
+      } else if (ball.x < 0) { endPoint(false); return; }
+    }
+    if (ball.x >= 18.5 && ball.dx > 0) {
+      if (ball.y >= aiY - 0.6 && ball.y <= aiY + PADDLE + 0.6) {
+        ball.dx = -Math.abs(ball.dx);
+        ball.dy += ((ball.y - (aiY + PADDLE / 2)) / PADDLE) * 0.4;
+        blip(440, 0.08, 0.18, 0.7, 'triangle');
+        ball.x = 18.4;
+      } else if (ball.x > 20) { endPoint(true); return; }
+    }
+
+    // the computer paddle drifts towards the ball
+    var target = ball.y - PADDLE / 2;
+    if (aiY < target - 0.1) aiY = Math.min(ROWS - PADDLE, aiY + 0.62);
+    if (aiY > target + 0.1) aiY = Math.max(0, aiY - 0.62);
+
+    // ball tone: pitch and pan carry the ball's place
+    var now = Date.now();
+    if (now - lastSound > 110) {
+      lastSound = now;
+      var pan = (ball.y / ROWS) * 1.6 - 0.8;
+      var freq = 300 + (ball.x / 20) * 700;
+      var vol = ball.dx < 0 ? 0.16 : 0.09;
+      blip(freq, 0.07, vol, pan);
+    }
+  }
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on. ' + scoreLine(), true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  function togglePause() {
+    if (!running) { running = true; serve(); return; }
+    if (paused) { paused = false; speak('Playing.', false); }
+    else { paused = true; speak('Paused. ' + scoreLine(), true); }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); playerY = Math.max(0, playerY - 1); blip(220, 0.04, 0.08, -0.9); return; }
+    if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); playerY = Math.min(ROWS - PADDLE, playerY + 1); blip(220, 0.04, 0.08, -0.9); return; }
+    if (k === ' ') { e.preventDefault(); togglePause(); return; }
+    if (k === 'r' || k === 'R') { e.preventDefault(); speak(scoreLine() + ' Ball is ' + (ball.dx < 0 ? 'coming towards you' : 'going away') + '.', true); return; }
+    if (k === 'h' || k === 'H') { e.preventDefault(); speak('Up and down arrows or W and S move your paddle. Space serves and pauses. R repeats the score. V turns speech on or off.', true); return; }
+    if (k === 'v' || k === 'V') { e.preventDefault(); toggleSpeech(); return; }
+  });
+
+  document.getElementById('start').addEventListener('click', function () { running = true; serve(); });
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('start').focus();
+
+  setInterval(step, 40);
+  updateScore();
+})();
+</script>
+</body>
+</html>

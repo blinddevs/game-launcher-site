@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tic Tac Toe by Ear - a spoken board</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0d1219; color:#e9eff7; font:18px/1.55 system-ui, sans-serif; margin:0; padding:18px; max-width:720px; margin-inline:auto; }
+  h1 { font-size:1.3em; margin:.2em 0 .4em; }
+  .panel { border:1px solid #2d3846; border-radius:10px; padding:12px 14px; margin:12px 0; background:#131b24; }
+  button { font:inherit; padding:10px 14px; border-radius:8px; border:1px solid #3c4859; background:#1c2632; color:#e9eff7; cursor:pointer; margin:0 6px 6px 0; }
+  button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  kbd { background:#1c2632; border:1px solid #3c4859; border-radius:4px; padding:1px 6px; font-size:.9em; }
+  .muted { color:#9db0c4; }
+  #board { font-family:ui-monospace, monospace; font-size:1.15em; white-space:pre; line-height:1.4; }
+  #status { font-weight:600; }
+</style>
+</head>
+<body>
+<h1>Tic Tac Toe by Ear</h1>
+<p class="muted">The board is nine squares, numbered like the number pad: 7 8 9 across the top, 4 5 6 in the middle, 1 2 3 along the bottom. You are X and you move first.</p>
+
+<div class="panel">
+  <p id="board" aria-hidden="true">7 | 8 | 9
+--------- 
+4 | 5 | 6
+--------- 
+1 | 2 | 3</p>
+  <p id="status">Press a square, 1 to 9, to begin.</p>
+  <p><button id="new">New game</button> <button id="read">Read the board</button> <button id="speech">Speech: on</button></p>
+</div>
+
+<div class="panel">
+  <h2 style="font-size:1.05em;margin:.2em 0">Keys</h2>
+  <ul>
+    <li><kbd>1</kbd> to <kbd>9</kbd> play that square, or use the number row with <kbd>Shift</kbd></li>
+    <li><kbd>B</kbd> read the board, <kbd>N</kbd> new game, <kbd>H</kbd> instructions</li>
+    <li><kbd>V</kbd> speech on or off</li>
+  </ul>
+</div>
+
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var board = ['', '', '', '', '', '', '', '', ''];   // index 0 is square 1
+  var over = false, speechOn = true, voices = [];
+  var boardEl = document.getElementById('board');
+  var statusEl = document.getElementById('status');
+  var live = document.getElementById('live');
+
+  function loadVoices() { try { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function speak(text, interrupt) {
+    statusEl.textContent = text;
+    live.textContent = text;
+    if (!speechOn || !window.speechSynthesis) return;
+    try {
+      if (interrupt) window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.1;
+      var en = voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (en.length) u.voice = en[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  var ac = null;
+  function ctx() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+    return ac;
+  }
+  function beep(f, d, v, type) {
+    var a = ctx(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    o.connect(g); g.connect(a.destination);
+    var t = a.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v || 0.18, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.start(t); o.stop(t + d + 0.02);
+  }
+
+  function draw() {
+    var rows = [];
+    for (var r = 0; r < 3; r++) {
+      var cells = [];
+      for (var c = 0; c < 3; c++) {
+        var n = 7 - r * 3 + c;                      // 7 8 9 / 4 5 6 / 1 2 3
+        cells.push(board[n - 1] || String(n));
+      }
+      rows.push(cells.join(' | '));
+    }
+    boardEl.textContent = rows.join('\n---------\n');
+  }
+
+  function winner() {
+    var lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    for (var i = 0; i < lines.length; i++) {
+      var a = lines[i][0], b = lines[i][1], c = lines[i][2];
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
+    }
+    return board.indexOf('') === -1 ? 'draw' : '';
+  }
+
+  function free() {
+    var out = [];
+    for (var i = 0; i < 9; i++) if (!board[i]) out.push(i);
+    return out;
+  }
+
+  function finish(result) {
+    over = true;
+    if (result === 'draw') { beep(330, 0.3, 0.2); speak('A draw. Press N for another game.', true); return; }
+    if (result === 'X') { [523, 659, 784].forEach(function (f, i) { setTimeout(function () { beep(f, 0.16, 0.22); }, i * 120); }); speak('You win. Press N for another game.', true); }
+    else { [392, 330, 262].forEach(function (f, i) { setTimeout(function () { beep(f, 0.2, 0.22); }, i * 140); }); speak('I win. Press N for another game.', true); }
+  }
+
+  function computerMove() {
+    var empt = free();
+    if (!empt.length) return;
+    // win if possible
+    var lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    function findMove(who) {
+      for (var i = 0; i < lines.length; i++) {
+        var l = lines[i], mine = 0, gaps = [];
+        for (var j = 0; j < 3; j++) { if (board[l[j]] === who) mine++; else if (!board[l[j]]) gaps.push(l[j]); }
+        if (mine === 2 && gaps.length === 1) return gaps[0];
+      }
+      return -1;
+    }
+    var pick = findMove('O');
+    if (pick < 0) pick = findMove('X');
+    if (pick < 0 && !board[4]) pick = 4;
+    if (pick < 0) {
+      var corners = [0, 2, 6, 8].filter(function (i) { return !board[i]; });
+      if (corners.length) pick = corners[Math.floor(Math.random() * corners.length)];
+    }
+    if (pick < 0) pick = empt[Math.floor(Math.random() * empt.length)];
+    board[pick] = 'O';
+    beep(300, 0.1, 0.16);
+    draw();
+    var result = winner();
+    if (result) { finish(result); return; }
+    speak('I play ' + (pick + 1) + '. Your move.', false);
+  }
+
+  function play(n) {
+    if (over) { speak('The game is over. Press N for a new one.', true); return; }
+    if (board[n - 1]) { beep(140, 0.12, 0.2, 'square'); speak('Square ' + n + ' is taken.', true); return; }
+    board[n - 1] = 'X';
+    beep(660, 0.1, 0.18);
+    draw();
+    var result = winner();
+    if (result) { finish(result); return; }
+    setTimeout(computerMove, 450);
+  }
+
+  function readBoard() {
+    var bits = [];
+    for (var i = 1; i <= 9; i++) {
+      bits.push(i + ' ' + (board[i - 1] ? board[i - 1] : 'empty'));
+    }
+    speak(bits.join(', ') + '.', true);
+  }
+
+  function newGame() {
+    board = ['', '', '', '', '', '', '', '', ''];
+    over = false;
+    draw();
+    beep(440, 0.1, 0.16);
+    speak('New game. You are X. Press a square, 1 to 9.', true);
+  }
+
+  function toggleSpeech() {
+    speechOn = !speechOn;
+    document.getElementById('speech').textContent = 'Speech: ' + (speechOn ? 'on' : 'off');
+    if (speechOn) speak('Speech on.', true);
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (/^[1-9]$/.test(k)) { e.preventDefault(); play(parseInt(k, 10)); return; }
+    if (k === 'b' || k === 'B') { e.preventDefault(); readBoard(); return; }
+    if (k === 'n' || k === 'N') { e.preventDefault(); newGame(); return; }
+    if (k === 'h' || k === 'H') { e.preventDefault(); speak('Nine squares, numbered like the number pad. Seven eight nine on the top row, four five six in the middle, one two three on the bottom. Press a number to play it. B reads the board. N starts a new game. V turns speech on or off.', true); return; }
+    if (k === 'v' || k === 'V') { e.preventDefault(); toggleSpeech(); return; }
+  });
+
+  document.getElementById('new').addEventListener('click', newGame);
+  document.getElementById('read').addEventListener('click', readBoard);
+  document.getElementById('speech').addEventListener('click', toggleSpeech);
+  document.getElementById('new').focus();
+  draw();
+})();
+</script>
+</body>
+</html>
