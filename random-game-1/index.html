@@ -90,8 +90,10 @@
       el.setAttribute('aria-live', 'off');
       (function (node) {
         node.__srParts = [];
-        new MutationObserver(function () { announceRegion(node); })
-          .observe(node, {childList: true, subtree: true, characterData: true});
+        new MutationObserver(function () {
+          if (!on && pageSpeaks) { node.setAttribute('aria-live', 'off'); return; }
+          announceRegion(node);
+        }).observe(node, {childList: true, subtree: true, characterData: true});
       })(el);
     }
   }
@@ -103,11 +105,30 @@
     }
   }
 
+  var pageSpeaks = false;
+
+  /* installed once, mode on or off: it tells us whether the page has a browser voice
+     of its own, so we know if its live regions would double-speak */
+  function watchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || s.__srWatched) return;
+    var real = s.speak.bind(s);
+    s.__srWatched = true;
+    s.speak = function (u) {
+      if (!pageSpeaks) {
+        pageSpeaks = true;
+        if (!on) silenceOtherRegions();
+      }
+      return real(u);
+    };
+  }
+
   function patchSynth() {
     var s = window.speechSynthesis;
     if (!s) return;
     if (!origSpeak) { origSpeak = s.speak; origCancel = s.cancel; }
     s.speak = function (u) {
+      pageSpeaks = true;
       announce(u && u.text);
       /* the game may wait on the utterance callbacks to advance its own state,
          so fire them the way a real voice would */
@@ -168,7 +189,7 @@
       silenceOtherRegions();
     } else {
       unpatchSynth();
-      restoreOtherRegions();
+      if (pageSpeaks) { silenceOtherRegions(); } else { restoreOtherRegions(); }
     }
     if (btn) btn.textContent = label();
     document.documentElement.setAttribute('data-sr-mode', on ? 'on' : 'off');
@@ -187,7 +208,9 @@
 
   function boot() {
     ensureLive();
+    watchSynth();
     makeButton();
+    setTimeout(function () { if (!on && pageSpeaks) silenceOtherRegions(); }, 1500);
     /* some browsers and screen readers land on the first focusable element */
     setTimeout(function () { try { if (document.activeElement === btn) btn.blur(); } catch (e) {} }, 0);
     apply();
@@ -202,6 +225,10 @@
   window.__srToggle = toggle;
   window.__srIsOn = function () { return on; };
   window.__srKey = TOGGLE;
+
+  /* the game's first line is often spoken while the page is still parsing, so the
+     guard goes in the moment this script runs, not at DOMContentLoaded */
+  try { if (on) { watchSynth(); patchSynth(); } } catch (e) {}
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
