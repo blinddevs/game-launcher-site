@@ -128,7 +128,7 @@
   }
 
   function label() {
-    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (V)';
+    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (' + TOGGLE.toUpperCase() + ')';
   }
 
   function makeButton() {
@@ -846,7 +846,7 @@ function startBuildingBlocksTutorial(){
   runTutorialExplain('Building Blocks (Endless)', [
     "Building Blocks is based on a two-player game, turned into something you can play solo.",
     "Each round has two measures. In the first, you'll hear four whistles — three low, one much higher. The higher one moves to a different spot in the pattern every round, so listen closely each time.",
-    "In the second measure, the same pattern repeats. Tap right when that high whistle lands.",
+    "In the second measure, the same pattern repeats. Press Space or Enter, or tap, right when that high whistle lands.",
     "Get it right and the pattern comes back a little higher and a little faster next time. This is endless — see how many rounds you can keep up with. Miss the timing and the run ends.",
     "Let's go."
   ], startBuildingBlocksGame);
@@ -856,7 +856,7 @@ function startBuildingBlocksGame(){
   bbRound=0;
   document.getElementById('gameTitle').textContent='Building Blocks (Endless)';
   show('screen-game');
-  announce('Building Blocks begins. Tap when the high whistle lands.');
+  announce('Building Blocks begins. Press Space or Enter, or tap, when the high whistle lands.');
   runBuildingBlocksRound();
 }
 function runBuildingBlocksRound(){
@@ -889,7 +889,7 @@ function runBuildingBlocksRound(){
   const windowSec = easyMode?0.18:0.11;
   let resolved=false;
 
-  setTimeout(()=>{ if(!resolved) el.textContent='Tap on the high whistle!'; }, (respondStart-now())*1000);
+  setTimeout(()=>{ if(!resolved) el.textContent='Press Space or Enter, or tap, on the high whistle!'; }, (respondStart-now())*1000);
 
   armInput((pressT)=>{
     if(resolved) return;
@@ -1270,7 +1270,7 @@ function showShootResults(){
 function startNightWalkTutorial(){
   runTutorialExplain('Stage 3: Night Walk', [
     "Night Walk is the relaxed stage. There's no wrong answer here.",
-    "You'll hear a metronome count you in — four clicks. After that, just tap along with the beat. Every tap you land turns into a kick or snare hit, so you're playing the drums as the music plays.",
+    "You'll hear a metronome count you in — four clicks. After that, just press Space or Enter, or tap, along with the beat. Every tap you land turns into a kick or snare hit, so you're playing the drums as the music plays.",
     "If you miss a beat, nothing bad happens — it just stays quiet. No score, no pressure. Just enjoy the groove."
   ], startNightWalkGame);
 }
@@ -1302,7 +1302,7 @@ function startNightWalkGame(){
   let used = expected.map(()=>false);
   const windowSec = 0.25;
 
-  setTimeout(()=>{ el.textContent='Tap along with the beat!'; }, (playStart-now())*1000);
+  setTimeout(()=>{ el.textContent='Press Space or Enter, or tap, along with the beat!'; }, (playStart-now())*1000);
 
   armInput((pressT)=>{
     let best=-1,bestDist=Infinity;

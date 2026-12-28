@@ -128,7 +128,7 @@
   }
 
   function label() {
-    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (V)';
+    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (' + TOGGLE.toUpperCase() + ')';
   }
 
   function makeButton() {
@@ -252,9 +252,9 @@ button{min-height:44px;min-width:44px;font-size:12px;padding:9px 12px;letter-spa
   <div id="stats"></div>
 </div>
 <div id="prompt">
-  <div class="big">[ TAP / SPACE TO PING ]</div>
+  <div class="big">[ TAP OR SPACE TO PING ]</div>
   <div class="sub">🎧 Best experienced with headphones</div>
-  <div class="sub" style="margin-top:8px">DRAG = MOVE · TAP = WHISPER · HOLD = BIG PING (×3)</div>
+  <div class="sub" style="margin-top:8px">ARROWS OR WASD = MOVE · SPACE OR TAP = WHISPER · HOLD SPACE = BIG PING (×3)</div>
   <div class="sub" style="margin-top:8px">◆ CRYSTALS = SCORE + 1 BIG PING</div>
 </div>
 <div id="bar">
