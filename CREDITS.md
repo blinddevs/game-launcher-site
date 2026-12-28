@@ -23,16 +23,19 @@
 - **Beat Keeper** (beat-keeper) - built here (MIT)
 - **Beat Tap — Prototype** (beat-tap-source) - his collection
 - **Bee Swarm Simulator - Accessible Edition** (bee-swarm-simulator-accessible) - his collection
+- **Beep Count** (beep-count) - built here (MIT)
 - **Blackjack by Ear** (blackjack-by-ear) - built here (MIT)
 - **Shadow Strike** (blind-shoot) - his collection
 - **Blockcraft** (blockcraft-5) - his collection
 - **bouncing-ball-recorder.html** (bouncing-ball-recorder) - his collection
 - **Brian from Drive** (brian-from-drive) - his collection
 - **Business Simulator for the Blind** (business-simulator-for-the-blind-1) - his collection
+- **Chord Detective** (chord-detective) - built here (MIT)
 - **Chrono** (chrono-clock-world-clock-timers) - his collection
 - **City Life Simulator** (city-life-simulator) - his collection
 - **Cookie Tycoon — Accessible Clicker** (cookie-tycoon-accessible-clicker) - his collection
 - **Dominion of Darkness** (dominion-of-darkness) - his collection
+- **Echo Grid** (echo-grid) - built here (MIT)
 - **Echo Maze** (echo-maze) - built here (MIT)
 - **Echo Maze (sonar)** (echo-maze-sonar) - kurimob-cmd (MIT)
 - **Enhanced Image to PDF Converter** (enhanced-image-to-pdf-converter) - his collection
@@ -51,9 +54,11 @@
 - **Multi AI Pro — Many Models, One Chat** (multi-ai-pro) - his collection
 - **PulseWire — Advanced News Reader** (news-reader) - his collection
 - **NVDA YouTube Downloader** (nvda-youtube-downloader) - his collection
+- **Pan Tag** (pan-tag) - built here (MIT)
 - **Paper Forge** (paper-forge-4) - his collection
 - **Patili Dostlarımız İyilik Oyunu** (paw-friends) - his collection
 - **PDF to Text Converter** (pdf-to-text-converter) - his collection
+- **Pitch Ladder** (pitch-ladder) - built here (MIT)
 - **Pokemon Battle RPG** (pokebattle) - his collection
 - **Pong by Ear** (pong-by-ear) - built here (MIT)
 - **PyConsole — Python in Browser** (pyconsole) - his collection
@@ -62,6 +67,7 @@
 - **Resonance Interactive - SAM-Style Formant Speech** (resonance-interactive-sam-style-formant-speech) - his collection
 - **Resonance Rhythm Quest** (resonance-rhythm-quest) - his collection
 - **Ultra World Crafting Recipes** (ressipies) - his collection
+- **Rhythm Echo** (rhythm-echo) - built here (MIT)
 - **Resonance Interactive - Cliff's Overlapping Sequence Edition** (rhythm-game-thing) - his collection
 - **Rock Paper Scissors Game** (rock-paper-scissors-game) - his collection
 - **Scrolling Battle Rewrite Plus Modified** (scrolling-battle-rewrite-plus-modified-3) - his collection
@@ -93,3 +99,38 @@
 
 The 67 files that came from Arvin's own collection carry no author or licence line in the file itself.
 They are kept here for his own use. Anything with a stated licence keeps that licence, and the licence text sits in its folder.
+
+## Timbre Sort
+
+- Folder: `timbre-sort`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (sine, square, sawtooth oscillators and a noise buffer); no recorded audio
+
+## Tone Trail
+
+- Folder: `tone-trail`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a steered sine tone and two chimes); no recorded audio
+
+## Morse Ear
+
+- Folder: `morse-ear`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a sine tone shaped into dots and dashes); no recorded audio
+
+## Pan Point
+
+- Folder: `pan-point`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a triangle tone through a stereo panner); no recorded audio
+
+## Melody Mirror
+
+- Folder: `melody-mirror`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (sine tones on a C major scale); no recorded audio
