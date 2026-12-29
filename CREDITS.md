@@ -103,6 +103,7 @@
 - **Pong by Ear** (pong-by-ear) - built here (MIT)
 - **Pulse Match** (pulse-match) - built here (MIT)
 - **PyConsole — Python in Browser** (pyconsole) - collected elsewhere
+- **Quiet House** (quiet-house) - built here (MIT)
 - **Quietest of Three** (quietest-of-three) - built here (MIT)
 - **للمساعدة اضغط على الرقم 5 في لوحة المفاتيح الكبيرة. لا تنسوني من دعوات** (quran-reader-for-the-blind) - collected elsewhere
 - **Random game** (random-game-1) - collected elsewhere
@@ -547,3 +548,10 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (a rising panned wind-up tone, a low strike thud, a hit tone, a movement tone, a three-note figure per bell felled); no recorded audio
+
+## Quiet House
+
+- Folder: `quiet-house`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a step tone, a softer creep tone, a panned tone per person that rises as they close, a key chime); no recorded audio
