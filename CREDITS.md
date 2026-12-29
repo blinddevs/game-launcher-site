@@ -146,6 +146,7 @@
 - **Touch Of Magic v1.4.2** (touch-of-magic) - collected elsewhere
 - **Tune Check** (tune-check) - built here (MIT)
 - **Two Floors** (two-floors-4) - collected elsewhere
+- **Two Hands** (two-hands) - built here (MIT)
 - **Undead Survival** (undead-survival-2) - collected elsewhere
 - **Vowel Sort** (vowel-sort) - built here (MIT)
 - **Word Guess** (word-guess) - built here (MIT)
@@ -531,3 +532,10 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (a step tone panned to your column and pitched by your row, a proximity pulse, a beacon chime, a fall when caught, a rising figure per field); no recorded audio
+
+## Two Hands
+
+- Folder: `two-hands`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a leaning tone panned and pitched by the tilt, a motor hum, a hauling click, a chime each quarter lift, a fall when a crate goes over); no recorded audio

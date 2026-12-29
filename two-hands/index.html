@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="srModeScript" data-sr-key="j">
+/* Screen reader mode for a single-file game.
+   In this mode nothing is sent to speechSynthesis: every message the game would
+   have spoken is written into one polite live region instead, so the screen
+   reader reads it in its own voice. The choice is remembered for the whole site. */
+(function () {
+  'use strict';
+  var KEY = 'instinct-sr-mode';
+  var TOGGLE = 'v';
+  try {
+    var me = document.currentScript;
+    if (me && me.getAttribute('data-sr-key')) TOGGLE = me.getAttribute('data-sr-key');
+  } catch (e) {}
+  var on = false;
+  try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var live = null, lastText = '', origSpeak = null, origCancel = null, observing = false;
+  var btn = null;
+
+  function ensureLive() {
+    if (live && document.body && document.body.contains(live)) return live;
+    live = document.getElementById('srLive');
+    if (!live) {
+      live = document.createElement('div');
+      live.id = 'srLive';
+      live.className = 'sr-only';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('aria-atomic', 'true');
+      (document.body || document.documentElement).appendChild(live);
+    }
+    return live;
+  }
+
+  function announce(text) {
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    var el = ensureLive();
+    if (text === lastText) {
+      el.textContent = '';
+      setTimeout(function () { el.textContent = text; }, 40);
+    } else {
+      el.textContent = text;
+    }
+    lastText = text;
+  }
+  window.__srAnnounce = announce;
+
+  function regionParts(el) {
+    var out = [], kids = el.children;
+    if (kids && kids.length) {
+      for (var i = 0; i < kids.length; i++) {
+        var t = (kids[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) out.push(t);
+      }
+    }
+    if (!out.length) {
+      var whole = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (whole) out.push(whole);
+    }
+    return out;
+  }
+
+  /* a panel can hold several lines (score, state, prompt); only say the lines that changed,
+     and keep them apart so the screen reader does not run two sentences together */
+  function announceRegion(el) {
+    var parts = regionParts(el);
+    var prev = el.__srParts || [];
+    var changed = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] !== prev[i]) changed.push(parts[i]);
+    }
+    el.__srParts = parts;
+    if (changed.length) announce(changed.join('. '));
+  }
+
+  function silenceOtherRegions() {
+    if (observing) return;
+    observing = true;
+    var nodes = document.querySelectorAll('[aria-live]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.id === 'srLive') continue;
+      if (!el.hasAttribute('data-sr-prev')) {
+        el.setAttribute('data-sr-prev', el.getAttribute('aria-live') || 'off');
+      }
+      el.setAttribute('aria-live', 'off');
+      (function (node) {
+        node.__srParts = [];
+        new MutationObserver(function () {
+          if (!on && pageSpeaks) { node.setAttribute('aria-live', 'off'); return; }
+          announceRegion(node);
+        }).observe(node, {childList: true, subtree: true, characterData: true});
+      })(el);
+    }
+  }
+
+  function restoreOtherRegions() {
+    var nodes = document.querySelectorAll('[aria-live][data-sr-prev]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].setAttribute('aria-live', nodes[i].getAttribute('data-sr-prev'));
+    }
+  }
+
+  var pageSpeaks = false;
+
+  /* installed once, mode on or off: it tells us whether the page has a browser voice
+     of its own, so we know if its live regions would double-speak */
+  function watchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || s.__srWatched) return;
+    var real = s.speak.bind(s);
+    s.__srWatched = true;
+    s.speak = function (u) {
+      if (!pageSpeaks) {
+        pageSpeaks = true;
+        if (!on) silenceOtherRegions();
+      }
+      return real(u);
+    };
+  }
+
+  function patchSynth() {
+    var s = window.speechSynthesis;
+    if (!s) return;
+    if (!origSpeak) { origSpeak = s.speak; origCancel = s.cancel; }
+    s.speak = function (u) {
+      pageSpeaks = true;
+      announce(u && u.text);
+      /* the game may wait on the utterance callbacks to advance its own state,
+         so fire them the way a real voice would */
+      if (u) {
+        setTimeout(function () {
+          try { if (typeof u.onstart === 'function') u.onstart({type: 'start', charIndex: 0}); } catch (e) {}
+          try { if (typeof u.onend === 'function') u.onend({type: 'end', charIndex: String(u.text || '').length}); } catch (e) {}
+        }, 0);
+      }
+    };
+    s.cancel = function () {};
+  }
+
+  function unpatchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || !origSpeak) return;
+    s.speak = origSpeak;
+    s.cancel = origCancel;
+  }
+
+  function label() {
+    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (' + TOGGLE.toUpperCase() + ')';
+  }
+
+  function makeButton() {
+    if (btn || !document.body) return;
+    btn = document.createElement('button');
+    btn.id = 'srModeBtn';
+    btn.type = 'button';
+    /* never in the tab order and never focused by default: Enter and Space belong to the game */
+    btn.tabIndex = -1;
+    btn.setAttribute('aria-keyshortcuts', TOGGLE.toUpperCase());
+    btn.textContent = label();
+    btn.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483646;font:16px system-ui,sans-serif;' +
+      'padding:8px 12px;border-radius:8px;border:1px solid #4a6ea8;background:#16203a;color:#e9eff7;cursor:pointer';
+    btn.addEventListener('click', function () { toggle(); btn.blur(); });
+    /* if focus ever lands on it (a screen reader's first-element jump does this),
+       Enter and Space must not fire the toggle - they go back to the game */
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.blur();
+        var target = document.querySelector('canvas') || document.body;
+        try {
+          target.dispatchEvent(new KeyboardEvent('keydown', {key: e.key, code: e.code, bubbles: true, cancelable: true}));
+        } catch (err) {}
+      }
+    }, true);
+    document.body.appendChild(btn);
+    try { btn.blur(); } catch (e) {}
+  }
+
+  function apply() {
+    if (on) {
+      patchSynth();
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      silenceOtherRegions();
+    } else {
+      unpatchSynth();
+      if (pageSpeaks) { silenceOtherRegions(); } else { restoreOtherRegions(); }
+    }
+    if (btn) btn.textContent = label();
+    document.documentElement.setAttribute('data-sr-mode', on ? 'on' : 'off');
+  }
+
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    apply();
+    if (on) {
+      announce('Screen reader mode on. The game now speaks through your screen reader and the browser voice is silent.');
+    } else {
+      announce('Screen reader mode off. The game uses the browser voice again.');
+    }
+  }
+
+  /* what a screen reader user hears when the page opens: the title, how to start,
+     and the keys. Only in screen reader mode, and only if the page has not already
+     said something of its own by then, so nothing is said twice. */
+  function startupLine() {
+    var title = '';
+    var h = document.querySelector('h1');
+    if (h && (h.textContent || '').trim()) title = h.textContent.replace(/\s+/g, ' ').trim();
+    if (!title) title = (document.title || '').replace(/\s+/g, ' ').trim();
+    var status = '';
+    var st = document.getElementById('status');
+    if (st && (st.textContent || '').trim()) status = st.textContent.replace(/\s+/g, ' ').trim();
+    var keys = '';
+    /* the controls, read as short instructions: one line per leaf block that holds a key,
+       so a panel with a "Keys" heading and a list comes out as a list and not a run-on */
+    var blocks = document.querySelectorAll('li, p, div');
+    var parts = [];
+    for (var i = 0; i < blocks.length; i++) {
+      var el = blocks[i];
+      if (!el.querySelector || !el.querySelector('kbd')) continue;
+      if (el.querySelector('li') || el.querySelector('p')) continue; /* keep the leaf, not its wrapper */
+      var tx = (el.textContent || '')
+        .replace(/[ \t\u00a0]{2,}/g, ', ')
+        .replace(/\s+/g, ' ')
+        .replace(/\s*,\s*/g, ', ')
+        .replace(/(,\s*)+/g, ', ')
+        .replace(/\.\s*,/g, '.')
+        .trim();
+      if (!tx) continue;
+      tx = tx.replace(/^keys\s*[:,-]?\s*/i, '').replace(/[.;,\s]+$/, '');
+      if (tx && parts.indexOf(tx) === -1) parts.push(tx);
+      if (parts.length >= 8) break;
+    }
+    if (parts.length) keys = parts.join('. ') + '.';
+    if (!keys) {
+      for (var j = 0; j < ps.length; j++) {
+        var tx = (ps[j].textContent || '').replace(/\s+/g, ' ').trim();
+        if (/^keys:/i.test(tx) || /^press .*(enter|space)/i.test(tx)) { keys = tx; break; }
+      }
+    }
+    var out = [];
+    if (title) out.push(title + '.');
+    if (status) out.push(status);
+    if (keys) out.push(keys);
+    return out.join(' ');
+  }
+
+  function boot() {
+    ensureLive();
+    watchSynth();
+    makeButton();
+    setTimeout(function () { if (!on && pageSpeaks) silenceOtherRegions(); }, 1500);
+    /* some browsers and screen readers land on the first focusable element */
+    setTimeout(function () { try { if (document.activeElement === btn) btn.blur(); } catch (e) {} }, 0);
+    apply();
+    /* the controls, before the first round rather than after it */
+    if (on) {
+      setTimeout(function () {
+        try {
+          if (live && (live.textContent || '').trim()) return;
+          var line = startupLine();
+          if (line) announce(line);
+        } catch (e) {}
+      }, 700);
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === TOGGLE || e.key === TOGGLE.toUpperCase()) { toggle(); }
+    });
+  }
+
+  window.__srToggle = toggle;
+  window.__srIsOn = function () { return on; };
+  window.__srKey = TOGGLE;
+
+  /* the game's first line is often spoken while the page is still parsing, so the
+     guard goes in the moment this script runs, not at DOMContentLoaded */
+  try { if (on) { watchSynth(); patchSynth(); } } catch (e) {}
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+<style id="srModeCss">.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Hands - one hand on the crate, one on the winch</title>
+<style>
+  html,body{margin:0;background:#101318;color:#eef1f6;font:18px/1.5 system-ui,sans-serif}
+  main{max-width:46rem;margin:0 auto;padding:1.2rem}
+  h1{font-size:1.4rem;margin:.2rem 0 .6rem}
+  p{margin:.5rem 0}
+  .muted{color:#9aa6ba}
+  kbd{background:#1e2331;border:1px solid #3a4258;border-radius:4px;padding:0 .3em;font:inherit}
+  #status{font-weight:600;color:#9fe0b4}
+</style>
+</head>
+<body>
+<main>
+  <h1>Two Hands</h1>
+  <p class="muted">A crate hangs from a winch. Your left hand keeps it level, your right hand hauls it up. The higher it goes the more it swings, and hauling makes it swing harder, so you cannot simply hold the winch down. A steady tone follows the crate: panned to the side it is leaning, and climbing as the lean gets worse. Let it lean past the edge and the crate goes over.</p>
+  <p id="status" aria-live="polite">Press Enter to take the winch.</p>
+  <p><kbd>Left</kbd> and <kbd>Right</kbd> push the crate back level &nbsp; <kbd>Space</kbd> hold to haul &nbsp; <kbd>Enter</kbd> starts &nbsp; <kbd>Escape</kbd> stops</p>
+  <p class="muted">Three crates. Each one you spill costs one. Haul a crate a hundred units up and the next one starts higher and swings harder. Your best lift is kept in this browser.</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var AC = null;
+  var live = document.getElementById('status');
+  var TOP = 100;
+  var st = {
+    running:false, over:false, tilt:0, height:0, crates:3, lifts:0,
+    hauling:false, tick:null, best:0, nextMark:25, warned:0, hum:null
+  };
+
+  try { st.best = Number(localStorage.getItem('two-hands-best') || 0) || 0; } catch (e) {}
+
+  function say(t) { if (live) live.textContent = ''; setTimeout(function () { if (live) live.textContent = t; }, 30); }
+
+  function audio() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) { say('No Web Audio in this browser, so Two Hands cannot run here.'); return null; } AC = new C(); }
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+
+  function tone(freq, dur, pan, type, gain) {
+    var c = audio(); if (!c) return;
+    var o = c.createOscillator(), g = c.createGain(), p = null;
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.0001;
+    var t = c.currentTime;
+    g.gain.exponentialRampToValueAtTime(gain || 0.12, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = pan || 0; o.connect(g); g.connect(p); p.connect(c.destination); }
+    else { o.connect(g); g.connect(c.destination); }
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+
+  function slide(from, to, dur, pan, type, gain) {
+    var c = audio(); if (!c) return;
+    var o = c.createOscillator(), g = c.createGain(), p = null;
+    o.type = type || 'sawtooth';
+    var t = c.currentTime;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + dur);
+    g.gain.value = 0.0001;
+    g.gain.exponentialRampToValueAtTime(gain || 0.15, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = pan || 0; o.connect(g); g.connect(p); p.connect(c.destination); }
+    else { o.connect(g); g.connect(c.destination); }
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+
+  /* the motor: one oscillator that runs while the winch is held */
+  function motor(on) {
+    var c = audio(); if (!c) return;
+    if (on) {
+      if (st.hum) return;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.value = 74;
+      g.gain.value = 0.0001;
+      g.gain.exponentialRampToValueAtTime(0.06, c.currentTime + 0.08);
+      o.connect(g); g.connect(c.destination); o.start();
+      st.hum = {o:o, g:g};
+    } else if (st.hum) {
+      try {
+        st.hum.g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.1);
+        st.hum.o.stop(c.currentTime + 0.15);
+      } catch (e) {}
+      st.hum = null;
+    }
+  }
+
+  function leanWord(t) {
+    var a = Math.abs(t);
+    var side = t < 0 ? 'left' : 'right';
+    if (a < 0.15) return 'level';
+    if (a < 0.45) return 'a little to the ' + side;
+    if (a < 0.75) return 'well over to the ' + side;
+    return 'almost over on the ' + side;
+  }
+
+  /* the sway it has to fight: bigger the higher the crate is, and the more lifts behind you */
+  function swing(t) { return 0.30 * (1 + t * 0.6) + st.lifts * 0.02; }
+
+  function step() {
+    if (!st.running) return;
+    var sway = swing(st.height / TOP);
+    st.tilt += (Math.random() - 0.5) * sway;
+    if (st.hauling) st.tilt += (Math.random() - 0.5) * 0.16;
+    st.tilt *= 0.99;
+
+    /* the leaning tone: panned to the side it leans, climbing as it gets worse */
+    var a = Math.abs(st.tilt);
+    var pan = Math.max(-0.9, Math.min(0.9, st.tilt));
+    tone(280 + a * 900, 0.075, pan, 'sine', 0.028 + a * 0.11);
+
+    if (a > 0.7 && st.warned !== (st.tilt < 0 ? -1 : 1)) {
+      st.warned = st.tilt < 0 ? -1 : 1;
+      say('It is leaning ' + leanWord(st.tilt) + '. ' + Math.round(st.height) + ' units up.');
+    } else if (a < 0.35) {
+      st.warned = 0;
+    }
+
+    if (st.hauling) {
+      st.height += 0.62;
+      st.tilt += (Math.random() - 0.5) * 0.03;
+      if (Math.round(st.height) % 6 === 0) tone(150 + st.height, 0.05, 0, 'square', 0.03);
+    }
+
+    if (st.height >= st.nextMark) {
+      st.nextMark += 25;
+      tone(700 + st.nextMark * 2, 0.1, 0, 'triangle', 0.1);
+    }
+
+    if (a >= 1) { spill(); return; }
+    if (st.height >= TOP) { liftDone(); return; }
+  }
+
+  function spill() {
+    motor(false);
+    st.hauling = false;
+    st.crates--;
+    slide(340, 70, 0.55, Math.max(-0.9, Math.min(0.9, st.tilt)), 'sawtooth', 0.18);
+    var done = st.lifts;
+    if (st.crates <= 0) {
+      st.running = false; st.over = true;
+      say('That is the third crate over the edge. You landed ' + done + (done === 1 ? ' lift' : ' lifts') + ', and the last crate was ' + Math.round(st.height) + ' units up. Best lift here is ' + st.best + '. Press Enter to take the winch again.');
+      return;
+    }
+    st.tilt = 0; st.height = 0; st.nextMark = 25; st.warned = 0;
+    say('Over it went. ' + st.crates + (st.crates === 1 ? ' crate' : ' crates') + ' left, and this one starts at the bottom again. ' + done + (done === 1 ? ' lift' : ' lifts') + ' so far.');
+  }
+
+  function liftDone() {
+    motor(false);
+    st.hauling = false;
+    st.lifts++;
+    if (st.lifts > st.best) {
+      st.best = st.lifts;
+      try { localStorage.setItem('two-hands-best', String(st.best)); } catch (e) {}
+    }
+    tone(660, 0.12, 0, 'triangle', 0.14);
+    setTimeout(function () { tone(880, 0.12, 0, 'triangle', 0.14); }, 110);
+    setTimeout(function () { tone(1180, 0.22, 0, 'triangle', 0.14); }, 220);
+    st.tilt = 0; st.height = 0; st.nextMark = 25; st.warned = 0;
+    say('That one is up. ' + st.lifts + (st.lifts === 1 ? ' lift' : ' lifts') + ' landed, ' + st.crates + (st.crates === 1 ? ' crate' : ' crates') + ' left, and the next one swings harder.');
+  }
+
+  function start() {
+    audio();
+    st.running = true; st.over = false;
+    st.tilt = 0; st.height = 0; st.crates = 3; st.lifts = 0; st.nextMark = 25; st.warned = 0; st.hauling = false;
+    if (st.tick) clearInterval(st.tick);
+    st.tick = setInterval(step, 100);
+    tone(520, 0.12, 0, 'triangle', 0.12);
+    say('Three crates, a hundred units each. Left and right keep it level, hold Space to haul. It is level and at the bottom.');
+  }
+
+  function stop() {
+    st.running = false;
+    motor(false);
+    st.hauling = false;
+    if (st.tick) { clearInterval(st.tick); st.tick = null; }
+    say('Stopped. Press Enter to take the winch.');
+  }
+
+  /* a read-only window into the run, so the game can be checked without guessing */
+  window.__twoHandsState = function () {
+    return {running: st.running, over: st.over, tilt: Number(st.tilt.toFixed(3)),
+      height: Number(st.height.toFixed(1)), crates: st.crates, lifts: st.lifts,
+      hauling: st.hauling, best: st.best};
+  };
+
+  function nudge(d) {
+    if (!st.running) return;
+    st.tilt = Math.max(-1.4, Math.min(1.4, st.tilt + d));
+    tone(d < 0 ? 420 : 520, 0.05, d < 0 ? -0.7 : 0.7, 'square', 0.05);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    var k = e.key;
+    if (k === 'Enter') { e.preventDefault(); if (!st.running) start(); return; }
+    if (k === 'Escape') { if (st.running) stop(); return; }
+    if (k === ' ' || k === 'Spacebar') {
+      e.preventDefault();
+      if (!st.running) return;
+      if (!st.hauling) { st.hauling = true; motor(true); }
+      return;
+    }
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); nudge(-0.11); return; }
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); nudge(0.11); return; }
+  });
+
+  document.addEventListener('keyup', function (e) {
+    if (e.key === ' ' || e.key === 'Spacebar') {
+      st.hauling = false;
+      motor(false);
+    }
+  });
+
+  window.addEventListener('blur', function () { st.hauling = false; motor(false); });
+})();
+</script>
+</body>
+</html>
