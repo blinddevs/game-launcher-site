@@ -13,5 +13,6 @@ Built here for Arvin's collection.
 
 - Source: original, written for this collection.
 - Licence: MIT.
+- On a phone: the button row works, but this one is faster than a tap through a screen reader. Rocks arrive every two and a half seconds and the warning shrinks to about one second, so it wants a keyboard past the first stretch.
 - Sounds: generated in the browser with Web Audio (a rising sawtooth per rock, panned to its tunnel, a short blip when you change tunnel, a low noise burst on a hit, a falling tone at the end). No recorded audio.
 - Offline: yes. One file, no external requests.
