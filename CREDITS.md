@@ -135,6 +135,7 @@
 - **tanvir ai bubble rush** (tanvir-ai-bubble-rush) - collected elsewhere
 - **tanvir ai fruit strike** (tanvir-ai-fruit-strike) - collected elsewhere
 - **Tempo Drift** (tempo-drift) - built here (MIT)
+- **The Bell** (the-bell) - built here (MIT)
 - **The Tree That Touched The Moon** (the-tree-that-touched-the-moon) - collected elsewhere
 - **The Watcher** (the-watcher) - built here (MIT)
 - **Tic Tac Toe by Ear** (tic-tac-toe-by-ear) - built here (MIT)
@@ -539,3 +540,10 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (a leaning tone panned and pitched by the tilt, a motor hum, a hauling click, a chime each quarter lift, a fall when a crate goes over); no recorded audio
+
+## The Bell
+
+- Folder: `the-bell`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a rising panned wind-up tone, a low strike thud, a hit tone, a movement tone, a three-note figure per bell felled); no recorded audio
