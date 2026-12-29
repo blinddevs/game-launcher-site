@@ -157,11 +157,13 @@
     btn = document.createElement('button');
     btn.id = 'srModeBtn';
     btn.type = 'button';
-    /* never in the tab order and never focused by default: Enter and Space belong to the game */
-    btn.tabIndex = -1;
+    /* the first thing on the page and the first thing in the tab order: it is the control a
+       screen reader user needs before anything else, so it comes before the title, not after
+       the whole game. Enter and Space are still handed back to the game below. */
+    btn.tabIndex = 0;
     btn.setAttribute('aria-keyshortcuts', TOGGLE.toUpperCase());
     btn.textContent = label();
-    btn.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483646;font:16px system-ui,sans-serif;' +
+    btn.style.cssText = 'display:block;margin:0 0 1rem 0;font:16px system-ui,sans-serif;' +
       'padding:8px 12px;border-radius:8px;border:1px solid #4a6ea8;background:#16203a;color:#e9eff7;cursor:pointer';
     btn.addEventListener('click', function () { toggle(); btn.blur(); });
     /* if focus ever lands on it (a screen reader's first-element jump does this),
@@ -177,7 +179,10 @@
         } catch (err) {}
       }
     }, true);
-    document.body.appendChild(btn);
+    /* above the title: inside main if the page has one, otherwise first in the body */
+    var host = document.querySelector('main') || document.body;
+    if (host.firstChild) { host.insertBefore(btn, host.firstChild); }
+    else { host.appendChild(btn); }
     try { btn.blur(); } catch (e) {}
   }
 
