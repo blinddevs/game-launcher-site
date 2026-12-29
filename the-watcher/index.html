@@ -535,11 +535,13 @@
     commitTarget(dir);
 
     var bits = [where(st.player)];
-    bits.push(st.beacons.length ? (st.beacons.length + (st.beacons.length === 1 ? ' beacon' : ' beacons') + ' left') : 'all beacons carried off');
-    if (st.exitOpen) bits.push('the exit is open at row ' + st.exit.r + ', column ' + st.exit.c);
-    bits.push('it is ' + away + (away === 1 ? ' square' : ' squares') + ' away, to your ' + compass(st.player, st.watcher));
-    if (readIt) bits.push('it read your move');
-    else if (st.guess) bits.push('it guessed ' + WORD[st.guess] + ' and was wrong');
+    bits.push(st.beacons.length ? (st.beacons.length + (st.beacons.length === 1 ? ' beacon' : ' beacons') + ' left') : 'All beacons carried off');
+    if (st.exitOpen) bits.push('The exit is open at row ' + st.exit.r + ', column ' + st.exit.c);
+    bits.push('It is ' + away + (away === 1 ? ' square' : ' squares') + ' away, to your ' + compass(st.player, st.watcher));
+    /* every move says what the record made of it, so the counter is never a sound you have to guess at */
+    if (readIt) bits.push('Read you');
+    else if (st.guess) bits.push('Wrong guess, it expected ' + WORD[st.guess]);
+    else bits.push('No read on you yet');
     say(bits.join('. ') + '.');
   }
 
