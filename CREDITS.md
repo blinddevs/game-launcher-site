@@ -137,6 +137,7 @@
 - **tanvir ai fruit strike** (tanvir-ai-fruit-strike) - collected elsewhere
 - **Tempo Drift** (tempo-drift) - built here (MIT)
 - **The Bell** (the-bell) - built here (MIT)
+- **The Long House** (the-long-house) - built here (MIT)
 - **The Tree That Touched The Moon** (the-tree-that-touched-the-moon) - collected elsewhere
 - **The Watcher** (the-watcher) - built here (MIT)
 - **Tic Tac Toe by Ear** (tic-tac-toe-by-ear) - built here (MIT)
@@ -555,3 +556,10 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (a step tone, a softer creep tone, a panned tone per person that rises as they close, a key chime); no recorded audio
+
+## The Long House
+
+- Folder: `the-long-house`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (sonar tones for the openings around you, a door chime, a key chime, a locked-door tone, a wall thud); no recorded audio

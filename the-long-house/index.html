@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="srModeScript" data-sr-key="j">
+/* Screen reader mode for a single-file game.
+   In this mode nothing is sent to speechSynthesis: every message the game would
+   have spoken is written into one polite live region instead, so the screen
+   reader reads it in its own voice. The choice is remembered for the whole site. */
+(function () {
+  'use strict';
+  var KEY = 'instinct-sr-mode';
+  var TOGGLE = 'v';
+  try {
+    var me = document.currentScript;
+    if (me && me.getAttribute('data-sr-key')) TOGGLE = me.getAttribute('data-sr-key');
+  } catch (e) {}
+  var on = false;
+  try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var live = null, lastText = '', origSpeak = null, origCancel = null, observing = false;
+  var btn = null;
+
+  function ensureLive() {
+    if (live && document.body && document.body.contains(live)) return live;
+    live = document.getElementById('srLive');
+    if (!live) {
+      live = document.createElement('div');
+      live.id = 'srLive';
+      live.className = 'sr-only';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('aria-atomic', 'true');
+      (document.body || document.documentElement).appendChild(live);
+    }
+    return live;
+  }
+
+  function announce(text) {
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    var el = ensureLive();
+    if (text === lastText) {
+      el.textContent = '';
+      setTimeout(function () { el.textContent = text; }, 40);
+    } else {
+      el.textContent = text;
+    }
+    lastText = text;
+  }
+  window.__srAnnounce = announce;
+
+  function regionParts(el) {
+    var out = [], kids = el.children;
+    if (kids && kids.length) {
+      for (var i = 0; i < kids.length; i++) {
+        var t = (kids[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) out.push(t);
+      }
+    }
+    if (!out.length) {
+      var whole = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (whole) out.push(whole);
+    }
+    return out;
+  }
+
+  /* a panel can hold several lines (score, state, prompt); only say the lines that changed,
+     and keep them apart so the screen reader does not run two sentences together */
+  function announceRegion(el) {
+    var parts = regionParts(el);
+    var prev = el.__srParts || [];
+    var changed = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] !== prev[i]) changed.push(parts[i]);
+    }
+    el.__srParts = parts;
+    if (changed.length) announce(changed.join('. '));
+  }
+
+  function silenceOtherRegions() {
+    if (observing) return;
+    observing = true;
+    var nodes = document.querySelectorAll('[aria-live]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.id === 'srLive') continue;
+      if (!el.hasAttribute('data-sr-prev')) {
+        el.setAttribute('data-sr-prev', el.getAttribute('aria-live') || 'off');
+      }
+      el.setAttribute('aria-live', 'off');
+      (function (node) {
+        node.__srParts = [];
+        new MutationObserver(function () {
+          if (!on && pageSpeaks) { node.setAttribute('aria-live', 'off'); return; }
+          announceRegion(node);
+        }).observe(node, {childList: true, subtree: true, characterData: true});
+      })(el);
+    }
+  }
+
+  function restoreOtherRegions() {
+    var nodes = document.querySelectorAll('[aria-live][data-sr-prev]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].setAttribute('aria-live', nodes[i].getAttribute('data-sr-prev'));
+    }
+  }
+
+  var pageSpeaks = false;
+
+  /* installed once, mode on or off: it tells us whether the page has a browser voice
+     of its own, so we know if its live regions would double-speak */
+  function watchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || s.__srWatched) return;
+    var real = s.speak.bind(s);
+    s.__srWatched = true;
+    s.speak = function (u) {
+      if (!pageSpeaks) {
+        pageSpeaks = true;
+        if (!on) silenceOtherRegions();
+      }
+      return real(u);
+    };
+  }
+
+  function patchSynth() {
+    var s = window.speechSynthesis;
+    if (!s) return;
+    if (!origSpeak) { origSpeak = s.speak; origCancel = s.cancel; }
+    s.speak = function (u) {
+      pageSpeaks = true;
+      announce(u && u.text);
+      /* the game may wait on the utterance callbacks to advance its own state,
+         so fire them the way a real voice would */
+      if (u) {
+        setTimeout(function () {
+          try { if (typeof u.onstart === 'function') u.onstart({type: 'start', charIndex: 0}); } catch (e) {}
+          try { if (typeof u.onend === 'function') u.onend({type: 'end', charIndex: String(u.text || '').length}); } catch (e) {}
+        }, 0);
+      }
+    };
+    s.cancel = function () {};
+  }
+
+  function unpatchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || !origSpeak) return;
+    s.speak = origSpeak;
+    s.cancel = origCancel;
+  }
+
+  function label() {
+    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (' + TOGGLE.toUpperCase() + ')';
+  }
+
+  function makeButton() {
+    if (btn || !document.body) return;
+    btn = document.createElement('button');
+    btn.id = 'srModeBtn';
+    btn.type = 'button';
+    /* never in the tab order and never focused by default: Enter and Space belong to the game */
+    btn.tabIndex = -1;
+    btn.setAttribute('aria-keyshortcuts', TOGGLE.toUpperCase());
+    btn.textContent = label();
+    btn.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483646;font:16px system-ui,sans-serif;' +
+      'padding:8px 12px;border-radius:8px;border:1px solid #4a6ea8;background:#16203a;color:#e9eff7;cursor:pointer';
+    btn.addEventListener('click', function () { toggle(); btn.blur(); });
+    /* if focus ever lands on it (a screen reader's first-element jump does this),
+       Enter and Space must not fire the toggle - they go back to the game */
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.blur();
+        var target = document.querySelector('canvas') || document.body;
+        try {
+          target.dispatchEvent(new KeyboardEvent('keydown', {key: e.key, code: e.code, bubbles: true, cancelable: true}));
+        } catch (err) {}
+      }
+    }, true);
+    document.body.appendChild(btn);
+    try { btn.blur(); } catch (e) {}
+  }
+
+  function apply() {
+    if (on) {
+      patchSynth();
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      silenceOtherRegions();
+    } else {
+      unpatchSynth();
+      if (pageSpeaks) { silenceOtherRegions(); } else { restoreOtherRegions(); }
+    }
+    if (btn) btn.textContent = label();
+    document.documentElement.setAttribute('data-sr-mode', on ? 'on' : 'off');
+  }
+
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    apply();
+    if (on) {
+      announce('Screen reader mode on. The game now speaks through your screen reader and the browser voice is silent.');
+    } else {
+      announce('Screen reader mode off. The game uses the browser voice again.');
+    }
+  }
+
+  /* what a screen reader user hears when the page opens: the title, how to start,
+     and the keys. Only in screen reader mode, and only if the page has not already
+     said something of its own by then, so nothing is said twice. */
+  function startupLine() {
+    var title = '';
+    var h = document.querySelector('h1');
+    if (h && (h.textContent || '').trim()) title = h.textContent.replace(/\s+/g, ' ').trim();
+    if (!title) title = (document.title || '').replace(/\s+/g, ' ').trim();
+    var status = '';
+    var st = document.getElementById('status');
+    if (st && (st.textContent || '').trim()) status = st.textContent.replace(/\s+/g, ' ').trim();
+    var keys = '';
+    /* the controls, read as short instructions: one line per leaf block that holds a key,
+       so a panel with a "Keys" heading and a list comes out as a list and not a run-on */
+    var blocks = document.querySelectorAll('li, p, div');
+    var parts = [];
+    for (var i = 0; i < blocks.length; i++) {
+      var el = blocks[i];
+      if (!el.querySelector || !el.querySelector('kbd')) continue;
+      if (el.querySelector('li') || el.querySelector('p')) continue; /* keep the leaf, not its wrapper */
+      var tx = (el.textContent || '')
+        .replace(/[ \t\u00a0]{2,}/g, ', ')
+        .replace(/\s+/g, ' ')
+        .replace(/\s*,\s*/g, ', ')
+        .replace(/(,\s*)+/g, ', ')
+        .replace(/\.\s*,/g, '.')
+        .trim();
+      if (!tx) continue;
+      tx = tx.replace(/^keys\s*[:,-]?\s*/i, '').replace(/[.;,\s]+$/, '');
+      if (tx && parts.indexOf(tx) === -1) parts.push(tx);
+      if (parts.length >= 8) break;
+    }
+    if (parts.length) keys = parts.join('. ') + '.';
+    if (!keys) {
+      for (var j = 0; j < ps.length; j++) {
+        var tx = (ps[j].textContent || '').replace(/\s+/g, ' ').trim();
+        if (/^keys:/i.test(tx) || /^press .*(enter|space)/i.test(tx)) { keys = tx; break; }
+      }
+    }
+    var out = [];
+    if (title) out.push(title + '.');
+    if (status) out.push(status);
+    if (keys) out.push(keys);
+    return out.join(' ');
+  }
+
+  function boot() {
+    ensureLive();
+    watchSynth();
+    makeButton();
+    setTimeout(function () { if (!on && pageSpeaks) silenceOtherRegions(); }, 1500);
+    /* some browsers and screen readers land on the first focusable element */
+    setTimeout(function () { try { if (document.activeElement === btn) btn.blur(); } catch (e) {} }, 0);
+    apply();
+    /* the controls, before the first round rather than after it */
+    if (on) {
+      setTimeout(function () {
+        try {
+          if (live && (live.textContent || '').trim()) return;
+          var line = startupLine();
+          if (line) announce(line);
+        } catch (e) {}
+      }, 700);
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === TOGGLE || e.key === TOGGLE.toUpperCase()) { toggle(); }
+    });
+  }
+
+  window.__srToggle = toggle;
+  window.__srIsOn = function () { return on; };
+  window.__srKey = TOGGLE;
+
+  /* the game's first line is often spoken while the page is still parsing, so the
+     guard goes in the moment this script runs, not at DOMContentLoaded */
+  try { if (on) { watchSynth(); patchSynth(); } } catch (e) {}
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+<style id="srModeCss">.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Long House - six rooms, one key, a lamp with a limit</title>
+<style>
+  html,body{margin:0;background:#0e1013;color:#eef1f4;font:18px/1.5 system-ui,sans-serif}
+  main{max-width:46rem;margin:0 auto;padding:1.2rem}
+  h1{font-size:1.4rem;margin:.2rem 0 .6rem}
+  p{margin:.5rem 0}
+  .muted{color:#98a3ad}
+  kbd{background:#1b2027;border:1px solid #333c46;border-radius:4px;padding:0 .3em;font:inherit}
+  #status{font-weight:600;color:#f0d9a8}
+</style>
+</head>
+<body>
+<main>
+  <h1>The Long House</h1>
+  <p class="muted">Six rooms, dark, and a lamp with a limit. Each room is six squares by six, and you hear the walls rather than see them: every step plays the openings around you, high for north, then east, south and west, with the east and west panned to their sides, and a bright chime where there is a door. Somewhere early there is a key. Somewhere later there is a door that wants it. Find the way out before the oil runs out.</p>
+  <p id="status" aria-live="polite">Press Enter to light the lamp.</p>
+  <p><kbd>Arrow keys</kbd> step &nbsp; <kbd>M</kbd> says where you are and what you have mapped &nbsp; <kbd>Enter</kbd> starts &nbsp; <kbd>Escape</kbd> stops</p>
+  <p class="muted">Retreading a square you have already walked costs twice the oil of a new one, so wandering is what puts the lamp out. The house is the same every time: what you learn of it stays with you between runs, and your fewest moves to the way out is kept in this browser.</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var AC = null;
+  var live = document.getElementById('status');
+  var SIZE = 6;
+  var DIRS = ['n', 'e', 's', 'w'];
+  var WORD = {n:'north', e:'east', s:'south', w:'west'};
+  var OPP = {n:'s', e:'w', s:'n', w:'e'};
+  var DELTA = {n:[-1,0], e:[0,1], s:[1,0], w:[0,-1]};
+  var PITCH = {n:1400, e:1100, s:900, w:700};
+  var PAN = {n:0, e:0.8, s:0, w:-0.8};
+
+  var st = {
+    running:false, over:false, escaped:false, room:0, r:0, c:0,
+    oil:0, moves:0, haveKey:false, noteRead:false, found:0, best:0
+  };
+  var house = null;
+
+  try { st.best = Number(localStorage.getItem('the-long-house-best') || 0) || 0; } catch (e) {}
+
+  function say(t) { if (live) live.textContent = ''; setTimeout(function () { if (live) live.textContent = t; }, 25); }
+
+  function audio() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) { say('No Web Audio in this browser, so The Long House cannot run here.'); return null; } AC = new C(); }
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+
+  function tone(freq, dur, pan, type, gain) {
+    var c = audio(); if (!c) return;
+    var o = c.createOscillator(), g = c.createGain(), p = null;
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.0001;
+    var t = c.currentTime;
+    g.gain.exponentialRampToValueAtTime(gain || 0.1, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = pan || 0; o.connect(g); g.connect(p); p.connect(c.destination); }
+    else { o.connect(g); g.connect(c.destination); }
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+
+  /* the house is built from a fixed seed, so it is the same house every time */
+  function rng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), 1 | t);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function blankRoom(name) {
+    var cells = [], r, c;
+    for (r = 0; r < SIZE; r++) {
+      cells.push([]);
+      for (c = 0; c < SIZE; c++) cells[r].push({n:true, e:true, s:true, w:true});
+    }
+    return {name:name, cells:cells, doors:[], items:[], seen:{}, seenCount:0, everSeen:false};
+  }
+
+  function carve(room, seed) {
+    var rand = rng(seed);
+    var stack = [[0, 0]], visited = {};
+    visited['0,0'] = true;
+    while (stack.length) {
+      var cur = stack[stack.length - 1], r = cur[0], c = cur[1];
+      var options = [];
+      DIRS.forEach(function (d) {
+        var nr = r + DELTA[d][0], nc = c + DELTA[d][1];
+        if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) return;
+        if (visited[nr + ',' + nc]) return;
+        options.push([d, nr, nc]);
+      });
+      if (!options.length) { stack.pop(); continue; }
+      var pick = options[Math.floor(rand() * options.length)];
+      var d = pick[0], nr = pick[1], nc = pick[2];
+      room.cells[r][c][d] = false;
+      room.cells[nr][nc][OPP[d]] = false;
+      visited[nr + ',' + nc] = true;
+      stack.push([nr, nc]);
+    }
+  }
+
+  /* a door is a hole in an outer wall; the cell it belongs to is worked out from the side */
+  function addDoor(room, side, idx, to, toSide, toIdx, locked) {
+    var r = side === 'n' ? 0 : side === 's' ? SIZE - 1 : idx;
+    var c = side === 'w' ? 0 : side === 'e' ? SIZE - 1 : idx;
+    room.cells[r][c][side] = false;
+    room.doors.push({side:side, idx:idx, r:r, c:c, to:to, toSide:toSide, toIdx:toIdx, locked:!!locked});
+  }
+
+  function buildHouse() {
+    var rooms = [
+      blankRoom('the hall'),
+      blankRoom('the study'),
+      blankRoom('the kitchen'),
+      blankRoom('the cellar'),
+      blankRoom('the corridor'),
+      blankRoom('the yard')
+    ];
+    var seeds = [11071, 22993, 31477, 47189, 58391, 67421];
+    rooms.forEach(function (room, i) { carve(room, seeds[i]); });
+
+    /* the way through the house, room by room, and back again if you need it */
+    addDoor(rooms[0], 'e', 2, 1, 'w', 3, false);
+    addDoor(rooms[1], 'w', 3, 0, 'e', 2, false);
+    addDoor(rooms[1], 'n', 4, 2, 's', 2, false);
+    addDoor(rooms[2], 's', 2, 1, 'n', 4, false);
+    addDoor(rooms[2], 'e', 4, 3, 'w', 1, true);      /* the cellar door wants the key */
+    addDoor(rooms[3], 'w', 1, 2, 'e', 4, true);
+    addDoor(rooms[3], 's', 3, 4, 'n', 4, false);
+    addDoor(rooms[4], 'n', 4, 3, 's', 3, false);
+    addDoor(rooms[4], 'e', 1, 5, 'w', 2, false);
+    addDoor(rooms[5], 'w', 2, 4, 'e', 1, false);
+    addDoor(rooms[5], 'e', 3, 'out', null, null, false);
+
+    /* the note is in the first room, the key is in the second */
+    rooms[0].items.push({r:4, c:4, kind:'note'});
+    rooms[1].items.push({r:3, c:3, kind:'key'});
+    return rooms;
+  }
+
+  function here() { return house[st.room]; }
+  function seenKey(r, c) { return r + ',' + c; }
+
+  function markSeen() {
+    var room = here(), k = seenKey(st.r, st.c);
+    if (!room.seen[k]) { room.seen[k] = true; room.seenCount++; }
+  }
+
+  function edgeIdx(side) {
+    if (side === 'n' || side === 's') return st.c;
+    return st.r;
+  }
+
+  function doorHere(side) {
+    var room = here(), idx = edgeIdx(side);
+    for (var i = 0; i < room.doors.length; i++) {
+      var d = room.doors[i];
+      if (d.side === side && d.idx === idx) return d;
+    }
+    return null;
+  }
+
+  function openDirs() {
+    var cell = here().cells[st.r][st.c], out = [];
+    DIRS.forEach(function (d) { if (!cell[d]) out.push(d); });
+    return out;
+  }
+
+  /* every step plays the openings around you: high to low for north, east, south, west,
+     the sides panned to their sides, and a chime where there is a door */
+  function sonar() {
+    var cell = here().cells[st.r][st.c];
+    DIRS.forEach(function (d) {
+      if (cell[d]) return;
+      var door = doorHere(d);
+      if (door) {
+        tone(PITCH[d] * 1.35, 0.1, PAN[d], 'triangle', 0.13);
+        setTimeout(function () { tone(PITCH[d] * 1.6, 0.12, PAN[d], 'triangle', 0.1); }, 70);
+      } else {
+        tone(PITCH[d], 0.07, PAN[d], 'sine', 0.08);
+      }
+    });
+  }
+
+  function stepTone() {
+    tone(320 + st.r * 40, 0.06, (st.c / (SIZE - 1)) * 1.6 - 0.8, 'sine', 0.09);
+  }
+
+  function carryLine() {
+    return st.haveKey ? 'You have the brass key' : 'You have no key';
+  }
+
+  function mapReport() {
+    var room = here();
+    var opens = openDirs().map(function (d) {
+      var door = doorHere(d);
+      if (door) return 'a door ' + WORD[d] + (door.locked ? ' that is locked' : '');
+      return 'an opening ' + WORD[d];
+    });
+    var walls = DIRS.filter(function (d) { return room.cells[st.r][st.c][d]; }).map(function (d) { return WORD[d]; });
+    var bits = [];
+    bits.push('You are in ' + room.name + ', row ' + (st.r + 1) + ', column ' + (st.c + 1) + '.');
+    bits.push(opens.length ? ('Around you: ' + opens.join(', ') + '.') : 'Around you: no way out of this square.');
+    bits.push(walls.length ? ('Walls: ' + walls.join(', ') + '.') : 'No walls beside you.');
+    bits.push('Mapped here: ' + room.seenCount + ' of ' + (SIZE * SIZE) + ' squares.');
+    bits.push('Rooms found: ' + st.found + ' of ' + house.length + '.');
+    bits.push(carryLine() + '.');
+    if (st.noteRead) bits.push('The note said the key is in the study, and the cellar door wants it.');
+    bits.push('Oil left: ' + st.oil + (st.oil === 1 ? ' move' : ' moves') + '.');
+    return bits.join(' ');
+  }
+
+  function pickup() {
+    var room = here(), i;
+    for (i = 0; i < room.items.length; i++) {
+      var it = room.items[i];
+      if (it.r === st.r && it.c === st.c && !it.taken) {
+        it.taken = true;
+        if (it.kind === 'key') {
+          st.haveKey = true;
+          tone(1040, 0.1, 0, 'triangle', 0.16);
+          setTimeout(function () { tone(1560, 0.16, 0, 'triangle', 0.16); }, 90);
+          return 'There is a brass key here, and you take it.';
+        }
+        if (it.kind === 'note') {
+          st.noteRead = true;
+          tone(760, 0.12, 0, 'triangle', 0.12);
+          return 'There is a note here: the key is in the study, and the cellar door wants it.';
+        }
+      }
+    }
+    return '';
+  }
+
+  function spend(cost) {
+    st.oil -= cost;
+    if (st.oil <= 0) { st.oil = 0; out(); return true; }
+    if (st.oil === 30 || st.oil === 10) say('The lamp is getting low. ' + st.oil + ' moves of oil left.');
+    return false;
+  }
+
+  function mappedTotal() {
+    return house.reduce(function (n, room) { return n + room.seenCount; }, 0);
+  }
+
+  function out() {
+    st.running = false; st.over = true;
+    tone(300, 0.4, 0, 'sine', 0.16);
+    setTimeout(function () { tone(180, 0.6, 0, 'sine', 0.16); }, 300);
+    say('The lamp gutters out and the dark closes in. You had found ' + st.found + ' of ' + house.length + ' rooms and mapped ' + mappedTotal() + ' squares. Press Enter to light it again.');
+  }
+
+  function escapeHouse() {
+    st.running = false; st.over = true; st.escaped = true;
+    tone(660, 0.12, 0, 'triangle', 0.15);
+    setTimeout(function () { tone(880, 0.12, 0, 'triangle', 0.15); }, 110);
+    setTimeout(function () { tone(1180, 0.26, 0, 'triangle', 0.15); }, 220);
+    var line = 'You are out, into the night, after ' + st.moves + ' moves and ' + st.oil + ' of oil to spare.';
+    if (!st.best || st.moves < st.best) {
+      st.best = st.moves;
+      try { localStorage.setItem('the-long-house-best', String(st.best)); } catch (e) {}
+      line += ' That is your fewest moves yet.';
+    } else {
+      line += ' Your fewest moves is ' + st.best + '.';
+    }
+    say(line + ' Press Enter to go back in.');
+  }
+
+  function arrive(extra) {
+    markSeen();
+    stepTone();
+    sonar();
+    var line = 'Row ' + (st.r + 1) + ', column ' + (st.c + 1) + '.';
+    var took = pickup();
+    var doors = openDirs().filter(function (d) { return !!doorHere(d); }).map(function (d) { return WORD[d]; });
+    if (doors.length) line += ' A door to the ' + doors.join(' and ') + '.';
+    if (took) line += ' ' + took;
+    if (extra) line += ' ' + extra;
+    say(line);
+  }
+
+  function enterRoom(idx, side, at) {
+    var first = !house[idx].everSeen;
+    st.room = idx;
+    house[idx].everSeen = true;
+    if (side === 'w') { st.r = at; st.c = 0; }
+    else if (side === 'e') { st.r = at; st.c = SIZE - 1; }
+    else if (side === 'n') { st.r = 0; st.c = at; }
+    else { st.r = SIZE - 1; st.c = at; }
+    var count = 0;
+    house.forEach(function (room) { if (room.everSeen) count++; });
+    st.found = count;
+    arrive(first ? ('This is ' + house[idx].name + '. New ground.') : '');
+  }
+
+  function bump(side) {
+    tone(150, 0.09, PAN[side], 'square', 0.09);
+    say('Wall to the ' + WORD[side] + '. Row ' + (st.r + 1) + ', column ' + (st.c + 1) + '.');
+  }
+
+  function move(side) {
+    if (!st.running) return;
+    var cell = here().cells[st.r][st.c];
+    if (cell[side]) { bump(side); return; }
+    var nr = st.r + DELTA[side][0], nc = st.c + DELTA[side][1];
+    if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE) {
+      var wasSeen = !!here().seen[seenKey(nr, nc)];
+      st.r = nr; st.c = nc; st.moves++;
+      if (spend(wasSeen ? 2 : 1)) return;
+      arrive('');
+      return;
+    }
+    var door = doorHere(side);
+    if (!door) { bump(side); return; }
+    if (door.locked && !st.haveKey) {
+      tone(220, 0.14, 0, 'square', 0.12);
+      say('The door to the ' + WORD[side] + ' is locked. It wants a key. Row ' + (st.r + 1) + ', column ' + (st.c + 1) + '.');
+      return;
+    }
+    st.moves++;
+    if (spend(1)) return;
+    if (door.to === 'out') { escapeHouse(); return; }
+    enterRoom(door.to, door.toSide, door.toIdx);
+  }
+
+  function start() {
+    audio();
+    house = buildHouse();
+    st.running = true; st.over = false; st.escaped = false;
+    st.room = 0; st.r = 0; st.c = 0; st.moves = 0;
+    st.haveKey = false; st.noteRead = false; st.found = 1;
+    st.oil = 170;
+    house[0].everSeen = true;
+    tone(300, 0.12, 0, 'triangle', 0.12);
+    markSeen();
+    sonar();
+    say('The lamp is lit in the hall, row 1, column 1. Six rooms, and the way out is on the far side. Press M at any time to hear where you are and what you have mapped.');
+  }
+
+  function stop() {
+    st.running = false;
+    say('Stopped. Press Enter to light the lamp again.');
+  }
+
+  /* a read-only window into the house, so it can be checked without guessing */
+  window.__longHouseState = function () {
+    if (!house) return {running:false, over:false, escaped:false, room:0, roomName:'', r:0, c:0,
+      oil:0, moves:0, haveKey:false, noteRead:false, found:0, mapped:0, seenHere:0, best:st.best,
+      open:[], doors:[]};
+    var room = here();
+    return {running: st.running, over: st.over, escaped: st.escaped, room: st.room, roomName: room.name,
+      r: st.r, c: st.c, oil: st.oil, moves: st.moves, haveKey: st.haveKey, noteRead: st.noteRead,
+      found: st.found, mapped: mappedTotal(), seenHere: room.seenCount, best: st.best,
+      open: openDirs(), doors: room.doors.map(function (d) { return {side:d.side, idx:d.idx, to:d.to, locked:!!d.locked}; })};
+  };
+  window.__longHouseMap = function () {
+    return house.map(function (room) {
+      var walls = room.cells.map(function (row) { return row.map(function (cell) { return {n:cell.n, e:cell.e, s:cell.s, w:cell.w}; }); });
+      return {name: room.name, seen: room.seenCount, walls: walls,
+        items: room.items.map(function (i) { return {r:i.r, c:i.c, kind:i.kind, taken:!!i.taken}; }),
+        doors: room.doors.map(function (d) { return {side:d.side, idx:d.idx, to:d.to, locked:!!d.locked}; })};
+    });
+  };
+  window.__longHouseReport = function () { return house ? mapReport() : ''; };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    var k = e.key;
+    if (k === 'Enter') { e.preventDefault(); if (!st.running) start(); return; }
+    if (k === 'Escape') { if (st.running) stop(); return; }
+    if (k === 'm' || k === 'M') { e.preventDefault(); if (house) say(mapReport()); return; }
+    var map = {ArrowUp:'n', ArrowDown:'s', ArrowLeft:'w', ArrowRight:'e', w:'n', s:'s', a:'w', d:'e', W:'n', S:'s', A:'w', D:'e'};
+    if (map[k]) { e.preventDefault(); move(map[k]); return; }
+  });
+})();
+</script>
+</body>
+</html>
