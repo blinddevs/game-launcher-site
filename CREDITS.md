@@ -39,6 +39,8 @@
 - **Chrono** (chrono-clock-world-clock-timers) - collected elsewhere
 - **City Life Simulator** (city-life-simulator) - collected elsewhere
 - **Coin Sort** (coin-sort) - built here (MIT)
+- **Consonance Sort** (consonance-sort) - built here (MIT)
+- **Contour** (contour) - built here (MIT)
 - **Cookie Tycoon — Accessible Clicker** (cookie-tycoon-accessible-clicker) - collected elsewhere
 - **Dominion of Darkness** (dominion-of-darkness) - collected elsewhere
 - **Duration Sort** (duration-sort) - built here (MIT)
@@ -46,6 +48,7 @@
 - **Echo Grid** (echo-grid) - built here (MIT)
 - **Echo Maze** (echo-maze) - built here (MIT)
 - **Echo Maze (sonar)** (echo-maze-sonar) - kurimob-cmd (MIT)
+- **Echo Range** (echo-range) - built here (MIT)
 - **Enhanced Image to PDF Converter** (enhanced-image-to-pdf-converter) - collected elsewhere
 - **First Note** (first-note) - built here (MIT)
 - **Flask & Flame** (flask-and-flame) - Lanie Molinar (MIT)
@@ -80,6 +83,7 @@
 - **Patili Dostlarımız İyilik Oyunu** (paw-friends) - collected elsewhere
 - **PDF to Text Converter** (pdf-to-text-converter) - collected elsewhere
 - **Pitch Bend** (pitch-bend) - built here (MIT)
+- **Pitch Count** (pitch-count) - built here (MIT)
 - **Pitch Ladder** (pitch-ladder) - built here (MIT)
 - **Pitch Pair Order** (pitch-pair-order) - built here (MIT)
 - **Pitch Steps** (pitch-steps) - built here (MIT)
@@ -94,6 +98,7 @@
 - **Resonance Rhythm Quest** (resonance-rhythm-quest) - collected elsewhere
 - **Ultra World Crafting Recipes** (ressipies) - collected elsewhere
 - **Rest Length** (rest-length) - built here (MIT)
+- **Rhythm Add** (rhythm-add) - built here (MIT)
 - **Rhythm Echo** (rhythm-echo) - built here (MIT)
 - **Resonance Interactive - Cliff's Overlapping Sequence Edition** (rhythm-game-thing) - collected elsewhere
 - **Rock Paper Scissors Game** (rock-paper-scissors-game) - collected elsewhere
@@ -379,3 +384,38 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (three sine tones for the chord, one for the single note); no recorded audio
+
+## Rhythm Add
+
+- Folder: `rhythm-add`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (square-wave clicks with the first beat accented); no recorded audio
+
+## Consonance Sort
+
+- Folder: `consonance-sort`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (two sine tones per interval); no recorded audio
+
+## Echo Range
+
+- Folder: `echo-range`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a filtered noise burst for the clap and the echo); no recorded audio
+
+## Contour
+
+- Folder: `contour`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (triangle tones on a scale); no recorded audio
+
+## Pitch Count
+
+- Folder: `pitch-count`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (sine tones from a fixed pool of pitches); no recorded audio
