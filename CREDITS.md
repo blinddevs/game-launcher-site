@@ -2,6 +2,7 @@
 
 - **4x4 Galaxy_screen reader friendly** (4x4-galaxy) - collected elsewhere
 - **AAKASH SINGLE SIM** (aakash-single-sim-v2) - collected elsewhere
+- **Above First** (above-first) - built here (MIT)
 - **Admin Message Sender** (admin-message-sender) - collected elsewhere
 - **Media Transcriber** (ai-media-transpriver) - collected elsewhere
 - **Free AI Music Generator** (ai-music-generator) - collected elsewhere
@@ -32,6 +33,7 @@
 - **bouncing-ball-recorder.html** (bouncing-ball-recorder) - collected elsewhere
 - **Brian from Drive** (brian-from-drive) - collected elsewhere
 - **Business Simulator for the Blind** (business-simulator-for-the-blind-1) - collected elsewhere
+- **Chord Add** (chord-add) - built here (MIT)
 - **Chord Detective** (chord-detective) - built here (MIT)
 - **Chord Mood** (chord-mood) - built here (MIT)
 - **Chord Move** (chord-move) - built here (MIT)
@@ -55,7 +57,9 @@
 - **Flask & Flame** (flask-and-flame) - Lanie Molinar (MIT)
 - **Flooded Station** (flooded-station-v3) - collected elsewhere
 - **Frame PDF Studio** (frame-pdf-studio) - ripplelearning (MIT)
+- **Gap Side** (gap-side) - built here (MIT)
 - **WaveRadio · Global Radio Streaming** (global-radio-player) - collected elsewhere
+- **Higher Side** (higher-side) - built here (MIT)
 - **Hollow Song** (hollow-song) - Brian Ndungu (MIT)
 - **In Chord** (in-chord) - built here (MIT)
 - **Interval Trainer** (interval-trainer) - built here (MIT)
@@ -65,6 +69,7 @@
 - **Tone Tempo** (ll) - collected elsewhere
 - **Long Count** (long-count) - built here (MIT)
 - **Longest of Three** (longest-of-three) - built here (MIT)
+- **Loudest in Run** (loudest-in-run) - built here (MIT)
 - **Loudness Ladder** (loudness-ladder) - built here (MIT)
 - **موجة | القنوات والإذاعات** (mawja-radio) - collected elsewhere
 - **Media Recorder** (mediarecorder) - collected elsewhere
@@ -459,3 +464,38 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (sine tones from two octaves of a scale); no recorded audio
+
+## Chord Add
+
+- Folder: `chord-add`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (sine tones, one per chord voice); no recorded audio
+
+## Above First
+
+- Folder: `above-first`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (triangle tones on a scale); no recorded audio
+
+## Loudest in Run
+
+- Folder: `loudest-in-run`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a 440 Hz sine tone at two levels); no recorded audio
+
+## Gap Side
+
+- Folder: `gap-side`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (square-wave clicks with the first accented); no recorded audio
+
+## Higher Side
+
+- Folder: `higher-side`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (two sine tones through stereo panners); no recorded audio

@@ -1,6 +1,6 @@
 # Single-file accessible web games and tools
 
-This is the list of games: 108 single-file games, one folder each. Every folder holds one `index.html` that runs by itself: no server, no build, no internet needed unless the folder README says so.
+This is the list of games: 113 single-file games, one folder each. Every folder holds one `index.html` that runs by itself: no server, no build, no internet needed unless the folder README says so.
 Open the file in any browser. Keyboard only; each one either speaks by itself or is labelled for a screen reader.
 
 | Folder | What it is | Credit | Offline |
