@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="srModeScript" data-sr-key="j">
+/* Screen reader mode for a single-file game.
+   In this mode nothing is sent to speechSynthesis: every message the game would
+   have spoken is written into one polite live region instead, so the screen
+   reader reads it in its own voice. The choice is remembered for the whole site. */
+(function () {
+  'use strict';
+  var KEY = 'instinct-sr-mode';
+  var TOGGLE = 'v';
+  try {
+    var me = document.currentScript;
+    if (me && me.getAttribute('data-sr-key')) TOGGLE = me.getAttribute('data-sr-key');
+  } catch (e) {}
+  var on = false;
+  try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var live = null, lastText = '', origSpeak = null, origCancel = null, observing = false;
+  var btn = null;
+
+  function ensureLive() {
+    if (live && document.body && document.body.contains(live)) return live;
+    live = document.getElementById('srLive');
+    if (!live) {
+      live = document.createElement('div');
+      live.id = 'srLive';
+      live.className = 'sr-only';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('aria-atomic', 'true');
+      (document.body || document.documentElement).appendChild(live);
+    }
+    return live;
+  }
+
+  function announce(text) {
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    var el = ensureLive();
+    if (text === lastText) {
+      el.textContent = '';
+      setTimeout(function () { el.textContent = text; }, 40);
+    } else {
+      el.textContent = text;
+    }
+    lastText = text;
+  }
+  window.__srAnnounce = announce;
+
+  function regionParts(el) {
+    var out = [], kids = el.children;
+    if (kids && kids.length) {
+      for (var i = 0; i < kids.length; i++) {
+        var t = (kids[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) out.push(t);
+      }
+    }
+    if (!out.length) {
+      var whole = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (whole) out.push(whole);
+    }
+    return out;
+  }
+
+  /* a panel can hold several lines (score, state, prompt); only say the lines that changed,
+     and keep them apart so the screen reader does not run two sentences together */
+  function announceRegion(el) {
+    var parts = regionParts(el);
+    var prev = el.__srParts || [];
+    var changed = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] !== prev[i]) changed.push(parts[i]);
+    }
+    el.__srParts = parts;
+    if (changed.length) announce(changed.join('. '));
+  }
+
+  function silenceOtherRegions() {
+    if (observing) return;
+    observing = true;
+    var nodes = document.querySelectorAll('[aria-live]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.id === 'srLive') continue;
+      if (!el.hasAttribute('data-sr-prev')) {
+        el.setAttribute('data-sr-prev', el.getAttribute('aria-live') || 'off');
+      }
+      el.setAttribute('aria-live', 'off');
+      (function (node) {
+        node.__srParts = [];
+        new MutationObserver(function () {
+          if (!on && pageSpeaks) { node.setAttribute('aria-live', 'off'); return; }
+          announceRegion(node);
+        }).observe(node, {childList: true, subtree: true, characterData: true});
+      })(el);
+    }
+  }
+
+  function restoreOtherRegions() {
+    var nodes = document.querySelectorAll('[aria-live][data-sr-prev]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].setAttribute('aria-live', nodes[i].getAttribute('data-sr-prev'));
+    }
+  }
+
+  var pageSpeaks = false;
+
+  /* installed once, mode on or off: it tells us whether the page has a browser voice
+     of its own, so we know if its live regions would double-speak */
+  function watchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || s.__srWatched) return;
+    var real = s.speak.bind(s);
+    s.__srWatched = true;
+    s.speak = function (u) {
+      if (!pageSpeaks) {
+        pageSpeaks = true;
+        if (!on) silenceOtherRegions();
+      }
+      return real(u);
+    };
+  }
+
+  function patchSynth() {
+    var s = window.speechSynthesis;
+    if (!s) return;
+    if (!origSpeak) { origSpeak = s.speak; origCancel = s.cancel; }
+    s.speak = function (u) {
+      pageSpeaks = true;
+      announce(u && u.text);
+      /* the game may wait on the utterance callbacks to advance its own state,
+         so fire them the way a real voice would */
+      if (u) {
+        setTimeout(function () {
+          try { if (typeof u.onstart === 'function') u.onstart({type: 'start', charIndex: 0}); } catch (e) {}
+          try { if (typeof u.onend === 'function') u.onend({type: 'end', charIndex: String(u.text || '').length}); } catch (e) {}
+        }, 0);
+      }
+    };
+    s.cancel = function () {};
+  }
+
+  function unpatchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || !origSpeak) return;
+    s.speak = origSpeak;
+    s.cancel = origCancel;
+  }
+
+  function label() {
+    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (' + TOGGLE.toUpperCase() + ')';
+  }
+
+  function makeButton() {
+    if (btn || !document.body) return;
+    btn = document.createElement('button');
+    btn.id = 'srModeBtn';
+    btn.type = 'button';
+    /* never in the tab order and never focused by default: Enter and Space belong to the game */
+    btn.tabIndex = -1;
+    btn.setAttribute('aria-keyshortcuts', TOGGLE.toUpperCase());
+    btn.textContent = label();
+    btn.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483646;font:16px system-ui,sans-serif;' +
+      'padding:8px 12px;border-radius:8px;border:1px solid #4a6ea8;background:#16203a;color:#e9eff7;cursor:pointer';
+    btn.addEventListener('click', function () { toggle(); btn.blur(); });
+    /* if focus ever lands on it (a screen reader's first-element jump does this),
+       Enter and Space must not fire the toggle - they go back to the game */
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.blur();
+        var target = document.querySelector('canvas') || document.body;
+        try {
+          target.dispatchEvent(new KeyboardEvent('keydown', {key: e.key, code: e.code, bubbles: true, cancelable: true}));
+        } catch (err) {}
+      }
+    }, true);
+    document.body.appendChild(btn);
+    try { btn.blur(); } catch (e) {}
+  }
+
+  function apply() {
+    if (on) {
+      patchSynth();
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      silenceOtherRegions();
+    } else {
+      unpatchSynth();
+      if (pageSpeaks) { silenceOtherRegions(); } else { restoreOtherRegions(); }
+    }
+    if (btn) btn.textContent = label();
+    document.documentElement.setAttribute('data-sr-mode', on ? 'on' : 'off');
+  }
+
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    apply();
+    if (on) {
+      announce('Screen reader mode on. The game now speaks through your screen reader and the browser voice is silent.');
+    } else {
+      announce('Screen reader mode off. The game uses the browser voice again.');
+    }
+  }
+
+  /* what a screen reader user hears when the page opens: the title, how to start,
+     and the keys. Only in screen reader mode, and only if the page has not already
+     said something of its own by then, so nothing is said twice. */
+  function startupLine() {
+    var title = '';
+    var h = document.querySelector('h1');
+    if (h && (h.textContent || '').trim()) title = h.textContent.replace(/\s+/g, ' ').trim();
+    if (!title) title = (document.title || '').replace(/\s+/g, ' ').trim();
+    var status = '';
+    var st = document.getElementById('status');
+    if (st && (st.textContent || '').trim()) status = st.textContent.replace(/\s+/g, ' ').trim();
+    var keys = '';
+    /* the controls, read as short instructions: one line per leaf block that holds a key,
+       so a panel with a "Keys" heading and a list comes out as a list and not a run-on */
+    var blocks = document.querySelectorAll('li, p, div');
+    var parts = [];
+    for (var i = 0; i < blocks.length; i++) {
+      var el = blocks[i];
+      if (!el.querySelector || !el.querySelector('kbd')) continue;
+      if (el.querySelector('li') || el.querySelector('p')) continue; /* keep the leaf, not its wrapper */
+      var tx = (el.textContent || '')
+        .replace(/[ \t\u00a0]{2,}/g, ', ')
+        .replace(/\s+/g, ' ')
+        .replace(/\s*,\s*/g, ', ')
+        .replace(/(,\s*)+/g, ', ')
+        .replace(/\.\s*,/g, '.')
+        .trim();
+      if (!tx) continue;
+      tx = tx.replace(/^keys\s*[:,-]?\s*/i, '').replace(/[.;,\s]+$/, '');
+      if (tx && parts.indexOf(tx) === -1) parts.push(tx);
+      if (parts.length >= 8) break;
+    }
+    if (parts.length) keys = parts.join('. ') + '.';
+    if (!keys) {
+      for (var j = 0; j < ps.length; j++) {
+        var tx = (ps[j].textContent || '').replace(/\s+/g, ' ').trim();
+        if (/^keys:/i.test(tx) || /^press .*(enter|space)/i.test(tx)) { keys = tx; break; }
+      }
+    }
+    var out = [];
+    if (title) out.push(title + '.');
+    if (status) out.push(status);
+    if (keys) out.push(keys);
+    return out.join(' ');
+  }
+
+  function boot() {
+    ensureLive();
+    watchSynth();
+    makeButton();
+    setTimeout(function () { if (!on && pageSpeaks) silenceOtherRegions(); }, 1500);
+    /* some browsers and screen readers land on the first focusable element */
+    setTimeout(function () { try { if (document.activeElement === btn) btn.blur(); } catch (e) {} }, 0);
+    apply();
+    /* the controls, before the first round rather than after it */
+    if (on) {
+      setTimeout(function () {
+        try {
+          if (live && (live.textContent || '').trim()) return;
+          var line = startupLine();
+          if (line) announce(line);
+        } catch (e) {}
+      }, 700);
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === TOGGLE || e.key === TOGGLE.toUpperCase()) { toggle(); }
+    });
+  }
+
+  window.__srToggle = toggle;
+  window.__srIsOn = function () { return on; };
+  window.__srKey = TOGGLE;
+
+  /* the game's first line is often spoken while the page is still parsing, so the
+     guard goes in the moment this script runs, not at DOMContentLoaded */
+  try { if (on) { watchSynth(); patchSynth(); } } catch (e) {}
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+<style id="srModeCss">.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cave Runner - three tunnels, one runner</title>
+<style>
+  html,body{margin:0;background:#0d1219;color:#e9eff7;font:18px/1.5 system-ui,sans-serif}
+  main{max-width:46rem;margin:0 auto;padding:1.2rem}
+  h1{font-size:1.4rem;margin:.2rem 0 .6rem}
+  p{margin:.5rem 0}
+  .muted{color:#9db0c4}
+  kbd{background:#1c2534;border:1px solid #35415a;border-radius:4px;padding:0 .3em;font:inherit}
+  #status{font-weight:600;color:#8fe3b0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Cave Runner</h1>
+  <p class="muted">Three tunnels, and you run down one of them. A rock comes at you through one tunnel: its tone rises as it gets closer, and it is panned to the tunnel it is in. Move out of its way before it arrives.</p>
+  <p id="status" aria-live="polite">Press Enter to run.</p>
+  <p><kbd>Left</kbd> and <kbd>Right</kbd> change tunnel &nbsp; <kbd>Enter</kbd> starts &nbsp; <kbd>Escape</kbd> stops</p>
+  <p class="muted">Three shields. Every rock that hits takes one. The further you run the faster they come, so the run gets harder because of how far you have got. Your best distance is kept in this browser.</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var AC = null;
+  var live = document.getElementById('status');
+  var st = {
+    running:false, lane:1, shields:3, distance:0, obstacles:[], tick:null,
+    startedAt:0, nextSpawn:0, best:0, sayAt:0
+  };
+  var LANE_PAN = [-0.85, 0, 0.85];
+  var LANE_NAME = ['left', 'centre', 'right'];
+
+  try { st.best = Number(localStorage.getItem('cave-runner-best') || 0) || 0; } catch (e) {}
+
+  function say(t) { if (live) live.textContent = ''; setTimeout(function () { if (live) live.textContent = t; }, 30); }
+
+  function audio() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) { say('No Web Audio in this browser, so Cave Runner cannot run here.'); return null; } AC = new C(); }
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+
+  function blip(pan, freq, gain) {
+    var c = audio(); if (!c) return;
+    var t = c.currentTime + 0.01;
+    var o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;
+    o.type = 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(g);
+    if (p) { p.pan.value = pan; g.connect(p); p.connect(c.destination); } else { g.connect(c.destination); }
+    o.start(t); o.stop(t + 0.11);
+  }
+
+  function rumble(gain) {
+    var c = audio(); if (!c) return;
+    var t = c.currentTime + 0.01;
+    var len = Math.floor(c.sampleRate * 0.4);
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400;
+    var g = c.createGain(); g.gain.value = gain;
+    src.connect(f); f.connect(g); g.connect(c.destination);
+    src.start(t);
+  }
+
+  /* a rock: a tone that rises as it comes, panned to its tunnel */
+  function rockApproach(lane, lead) {
+    var c = audio(); if (!c) return;
+    var t = c.currentTime + 0.02;
+    var o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(180, t);
+    o.frequency.linearRampToValueAtTime(760, t + lead);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.09, t + 0.15);
+    g.gain.setValueAtTime(0.09, t + lead - 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + lead);
+    o.connect(g);
+    if (p) { p.pan.value = LANE_PAN[lane]; g.connect(p); p.connect(c.destination); } else { g.connect(c.destination); }
+    o.start(t); o.stop(t + lead + 0.05);
+  }
+
+  function difficulty() {
+    /* speed comes from distance: the player makes it harder by getting further */
+    return Math.min(1, st.distance / 900);
+  }
+
+  function tick() {
+    if (!st.running) return;
+    var now = performance.now() / 1000;
+    st.distance = Math.round((now - st.startedAt) * 10);
+    if (now >= st.nextSpawn) {
+      var d = difficulty();
+      var lead = 2.1 - d * 1.0;
+      var lane = Math.floor(Math.random() * 3);
+      st.obstacles.push({lane: lane, due: now + lead, lead: lead});
+      rockApproach(lane, lead);
+      st.nextSpawn = now + (2.3 - d * 1.4) + Math.random() * 0.4;
+    }
+    for (var i = st.obstacles.length - 1; i >= 0; i--) {
+      var ob = st.obstacles[i];
+      if (now >= ob.due) {
+        st.obstacles.splice(i, 1);
+        if (ob.lane === st.lane) hit();
+      }
+    }
+    if (st.running && now >= st.sayAt) {
+      st.sayAt = now + 10;
+      say('Distance ' + st.distance + '. ' + st.shields + (st.shields === 1 ? ' shield left.' : ' shields left.') + ' You are in the ' + LANE_NAME[st.lane] + ' tunnel.');
+    }
+  }
+
+  function hit() {
+    var c = audio();
+    rumble(0.5);
+    st.shields--;
+    if (st.shields <= 0) return gameOver();
+    say('Hit. ' + st.shields + (st.shields === 1 ? ' shield left.' : ' shields left.') + ' You are in the ' + LANE_NAME[st.lane] + ' tunnel.');
+  }
+
+  function gameOver() {
+    st.running = false;
+    if (st.tick) { clearInterval(st.tick); st.tick = null; }
+    var beatBest = st.distance > st.best;
+    if (beatBest) {
+      st.best = st.distance;
+      try { localStorage.setItem('cave-runner-best', String(st.best)); } catch (e) {}
+    }
+    var c = audio();
+    if (c) {
+      var t = c.currentTime + 0.02;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(330, t);
+      o.frequency.exponentialRampToValueAtTime(90, t + 0.9);
+      g.gain.setValueAtTime(0.18, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + 1.02);
+    }
+    say('Run over. You ran ' + st.distance + ' metres.' + (beatBest ? ' That is a new best.' : ' Best is ' + st.best + '.') + ' Press Enter to run again.');
+  }
+
+  function move(dir) {
+    if (!st.running) return;
+    var next = st.lane + dir;
+    if (next < 0 || next > 2) { blip(LANE_PAN[st.lane], 300, 0.08); say('Wall on the ' + (dir < 0 ? 'left' : 'right') + '. You are still in the ' + LANE_NAME[st.lane] + ' tunnel.'); return; }
+    st.lane = next;
+    blip(LANE_PAN[st.lane], 520, 0.12);
+    say('Now in the ' + LANE_NAME[st.lane] + ' tunnel.');
+  }
+
+  function start() {
+    if (!audio()) return;
+    st.running = true;
+    st.lane = 1;
+    st.shields = 3;
+    st.distance = 0;
+    st.obstacles = [];
+    st.startedAt = performance.now() / 1000;
+    st.nextSpawn = st.startedAt + 1.4;
+    st.sayAt = 0;
+    if (st.tick) clearInterval(st.tick);
+    st.tick = setInterval(tick, 60);
+    say('Running. Three shields. You are in the centre tunnel. Left and Right change tunnel. Best is ' + st.best + ' metres.');
+  }
+
+  function stop() {
+    st.running = false;
+    if (st.tick) { clearInterval(st.tick); st.tick = null; }
+    say('Stopped. Press Enter to run.');
+  }
+
+  /* a read-only window into the run, so the game can be checked without guessing */
+  window.__caveState = function () {
+    return {running: st.running, lane: st.lane, shields: st.shields, distance: st.distance,
+      obstacles: st.obstacles.length, best: st.best};
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    var k = e.key;
+    if (k === 'Enter') { e.preventDefault(); if (!st.running) start(); return; }
+    if (k === 'Escape') { if (st.running) stop(); return; }
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); move(-1); return; }
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); move(1); return; }
+  });
+})();
+</script>
+</body>
+</html>

@@ -33,6 +33,7 @@
 - **bouncing-ball-recorder.html** (bouncing-ball-recorder) - collected elsewhere
 - **Brian from Drive** (brian-from-drive) - collected elsewhere
 - **Business Simulator for the Blind** (business-simulator-for-the-blind-1) - collected elsewhere
+- **Cave Runner** (cave-runner) - built here (MIT)
 - **Chord Add** (chord-add) - built here (MIT)
 - **Chord Detective** (chord-detective) - built here (MIT)
 - **Chord Mood** (chord-mood) - built here (MIT)
@@ -80,6 +81,7 @@
 - **Morse Ear** (morse-ear) - built here (MIT)
 - **Multi AI Pro — Many Models, One Chat** (multi-ai-pro) - collected elsewhere
 - **PulseWire — Advanced News Reader** (news-reader) - collected elsewhere
+- **Night Maze** (night-maze) - built here (MIT)
 - **Note Run Count** (note-run-count) - built here (MIT)
 - **NVDA YouTube Downloader** (nvda-youtube-downloader) - collected elsewhere
 - **Octave Count** (octave-count) - built here (MIT)
@@ -499,3 +501,17 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (two sine tones through stereo panners); no recorded audio
+
+## Cave Runner
+
+- Folder: `cave-runner`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a rising sawtooth per rock panned to its tunnel, blips, a hit burst and a falling tone); no recorded audio
+
+## Night Maze
+
+- Folder: `night-maze`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a panned exit pulse, a chaser heartbeat, a wall thud and step blips); no recorded audio
