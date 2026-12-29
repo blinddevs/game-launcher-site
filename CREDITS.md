@@ -22,6 +22,7 @@
 - **Tài liệu hướng dẫn cho Ball Bouncer** (ball-bouncer) - collected elsewhere
 - **Bat Out Of Hell** (bat-out-of-hell-android) - collected elsewhere
 - **Battery report** (battery-report) - collected elsewhere
+- **Beacon Watch** (beacon-watch) - built here (MIT)
 - **Beat Accent** (beat-accent) - built here (MIT)
 - **Beat Keeper** (beat-keeper) - built here (MIT)
 - **Beat Tap — Prototype** (beat-tap-source) - collected elsewhere
@@ -135,6 +136,7 @@
 - **tanvir ai fruit strike** (tanvir-ai-fruit-strike) - collected elsewhere
 - **Tempo Drift** (tempo-drift) - built here (MIT)
 - **The Tree That Touched The Moon** (the-tree-that-touched-the-moon) - collected elsewhere
+- **The Watcher** (the-watcher) - built here (MIT)
 - **Tic Tac Toe by Ear** (tic-tac-toe-by-ear) - built here (MIT)
 - **Timbre Sort** (timbre-sort) - built here (MIT)
 - **Visitor Date and Time** (time) - collected elsewhere
@@ -515,3 +517,17 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (a panned exit pulse, a chaser heartbeat, a wall thud and step blips); no recorded audio
+
+## Beacon Watch
+
+- Folder: `beacon-watch`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a rising square tone per attacker panned to its side, hit and miss blips, a recharge tick); no recorded audio
+
+## The Watcher
+
+- Folder: `the-watcher`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a step tone panned to your column and pitched by your row, a proximity pulse, a beacon chime, a fall when caught, a rising figure per field); no recorded audio

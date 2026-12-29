@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="srModeScript" data-sr-key="j">
+/* Screen reader mode for a single-file game.
+   In this mode nothing is sent to speechSynthesis: every message the game would
+   have spoken is written into one polite live region instead, so the screen
+   reader reads it in its own voice. The choice is remembered for the whole site. */
+(function () {
+  'use strict';
+  var KEY = 'instinct-sr-mode';
+  var TOGGLE = 'v';
+  try {
+    var me = document.currentScript;
+    if (me && me.getAttribute('data-sr-key')) TOGGLE = me.getAttribute('data-sr-key');
+  } catch (e) {}
+  var on = false;
+  try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var live = null, lastText = '', origSpeak = null, origCancel = null, observing = false;
+  var btn = null;
+
+  function ensureLive() {
+    if (live && document.body && document.body.contains(live)) return live;
+    live = document.getElementById('srLive');
+    if (!live) {
+      live = document.createElement('div');
+      live.id = 'srLive';
+      live.className = 'sr-only';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('aria-atomic', 'true');
+      (document.body || document.documentElement).appendChild(live);
+    }
+    return live;
+  }
+
+  function announce(text) {
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    var el = ensureLive();
+    if (text === lastText) {
+      el.textContent = '';
+      setTimeout(function () { el.textContent = text; }, 40);
+    } else {
+      el.textContent = text;
+    }
+    lastText = text;
+  }
+  window.__srAnnounce = announce;
+
+  function regionParts(el) {
+    var out = [], kids = el.children;
+    if (kids && kids.length) {
+      for (var i = 0; i < kids.length; i++) {
+        var t = (kids[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) out.push(t);
+      }
+    }
+    if (!out.length) {
+      var whole = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (whole) out.push(whole);
+    }
+    return out;
+  }
+
+  /* a panel can hold several lines (score, state, prompt); only say the lines that changed,
+     and keep them apart so the screen reader does not run two sentences together */
+  function announceRegion(el) {
+    var parts = regionParts(el);
+    var prev = el.__srParts || [];
+    var changed = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] !== prev[i]) changed.push(parts[i]);
+    }
+    el.__srParts = parts;
+    if (changed.length) announce(changed.join('. '));
+  }
+
+  function silenceOtherRegions() {
+    if (observing) return;
+    observing = true;
+    var nodes = document.querySelectorAll('[aria-live]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.id === 'srLive') continue;
+      if (!el.hasAttribute('data-sr-prev')) {
+        el.setAttribute('data-sr-prev', el.getAttribute('aria-live') || 'off');
+      }
+      el.setAttribute('aria-live', 'off');
+      (function (node) {
+        node.__srParts = [];
+        new MutationObserver(function () {
+          if (!on && pageSpeaks) { node.setAttribute('aria-live', 'off'); return; }
+          announceRegion(node);
+        }).observe(node, {childList: true, subtree: true, characterData: true});
+      })(el);
+    }
+  }
+
+  function restoreOtherRegions() {
+    var nodes = document.querySelectorAll('[aria-live][data-sr-prev]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].setAttribute('aria-live', nodes[i].getAttribute('data-sr-prev'));
+    }
+  }
+
+  var pageSpeaks = false;
+
+  /* installed once, mode on or off: it tells us whether the page has a browser voice
+     of its own, so we know if its live regions would double-speak */
+  function watchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || s.__srWatched) return;
+    var real = s.speak.bind(s);
+    s.__srWatched = true;
+    s.speak = function (u) {
+      if (!pageSpeaks) {
+        pageSpeaks = true;
+        if (!on) silenceOtherRegions();
+      }
+      return real(u);
+    };
+  }
+
+  function patchSynth() {
+    var s = window.speechSynthesis;
+    if (!s) return;
+    if (!origSpeak) { origSpeak = s.speak; origCancel = s.cancel; }
+    s.speak = function (u) {
+      pageSpeaks = true;
+      announce(u && u.text);
+      /* the game may wait on the utterance callbacks to advance its own state,
+         so fire them the way a real voice would */
+      if (u) {
+        setTimeout(function () {
+          try { if (typeof u.onstart === 'function') u.onstart({type: 'start', charIndex: 0}); } catch (e) {}
+          try { if (typeof u.onend === 'function') u.onend({type: 'end', charIndex: String(u.text || '').length}); } catch (e) {}
+        }, 0);
+      }
+    };
+    s.cancel = function () {};
+  }
+
+  function unpatchSynth() {
+    var s = window.speechSynthesis;
+    if (!s || !origSpeak) return;
+    s.speak = origSpeak;
+    s.cancel = origCancel;
+  }
+
+  function label() {
+    return 'Screen reader mode: ' + (on ? 'on' : 'off') + ' (' + TOGGLE.toUpperCase() + ')';
+  }
+
+  function makeButton() {
+    if (btn || !document.body) return;
+    btn = document.createElement('button');
+    btn.id = 'srModeBtn';
+    btn.type = 'button';
+    /* never in the tab order and never focused by default: Enter and Space belong to the game */
+    btn.tabIndex = -1;
+    btn.setAttribute('aria-keyshortcuts', TOGGLE.toUpperCase());
+    btn.textContent = label();
+    btn.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483646;font:16px system-ui,sans-serif;' +
+      'padding:8px 12px;border-radius:8px;border:1px solid #4a6ea8;background:#16203a;color:#e9eff7;cursor:pointer';
+    btn.addEventListener('click', function () { toggle(); btn.blur(); });
+    /* if focus ever lands on it (a screen reader's first-element jump does this),
+       Enter and Space must not fire the toggle - they go back to the game */
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.blur();
+        var target = document.querySelector('canvas') || document.body;
+        try {
+          target.dispatchEvent(new KeyboardEvent('keydown', {key: e.key, code: e.code, bubbles: true, cancelable: true}));
+        } catch (err) {}
+      }
+    }, true);
+    document.body.appendChild(btn);
+    try { btn.blur(); } catch (e) {}
+  }
+
+  function apply() {
+    if (on) {
+      patchSynth();
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      silenceOtherRegions();
+    } else {
+      unpatchSynth();
+      if (pageSpeaks) { silenceOtherRegions(); } else { restoreOtherRegions(); }
+    }
+    if (btn) btn.textContent = label();
+    document.documentElement.setAttribute('data-sr-mode', on ? 'on' : 'off');
+  }
+
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    apply();
+    if (on) {
+      announce('Screen reader mode on. The game now speaks through your screen reader and the browser voice is silent.');
+    } else {
+      announce('Screen reader mode off. The game uses the browser voice again.');
+    }
+  }
+
+  /* what a screen reader user hears when the page opens: the title, how to start,
+     and the keys. Only in screen reader mode, and only if the page has not already
+     said something of its own by then, so nothing is said twice. */
+  function startupLine() {
+    var title = '';
+    var h = document.querySelector('h1');
+    if (h && (h.textContent || '').trim()) title = h.textContent.replace(/\s+/g, ' ').trim();
+    if (!title) title = (document.title || '').replace(/\s+/g, ' ').trim();
+    var status = '';
+    var st = document.getElementById('status');
+    if (st && (st.textContent || '').trim()) status = st.textContent.replace(/\s+/g, ' ').trim();
+    var keys = '';
+    /* the controls, read as short instructions: one line per leaf block that holds a key,
+       so a panel with a "Keys" heading and a list comes out as a list and not a run-on */
+    var blocks = document.querySelectorAll('li, p, div');
+    var parts = [];
+    for (var i = 0; i < blocks.length; i++) {
+      var el = blocks[i];
+      if (!el.querySelector || !el.querySelector('kbd')) continue;
+      if (el.querySelector('li') || el.querySelector('p')) continue; /* keep the leaf, not its wrapper */
+      var tx = (el.textContent || '')
+        .replace(/[ \t\u00a0]{2,}/g, ', ')
+        .replace(/\s+/g, ' ')
+        .replace(/\s*,\s*/g, ', ')
+        .replace(/(,\s*)+/g, ', ')
+        .replace(/\.\s*,/g, '.')
+        .trim();
+      if (!tx) continue;
+      tx = tx.replace(/^keys\s*[:,-]?\s*/i, '').replace(/[.;,\s]+$/, '');
+      if (tx && parts.indexOf(tx) === -1) parts.push(tx);
+      if (parts.length >= 8) break;
+    }
+    if (parts.length) keys = parts.join('. ') + '.';
+    if (!keys) {
+      for (var j = 0; j < ps.length; j++) {
+        var tx = (ps[j].textContent || '').replace(/\s+/g, ' ').trim();
+        if (/^keys:/i.test(tx) || /^press .*(enter|space)/i.test(tx)) { keys = tx; break; }
+      }
+    }
+    var out = [];
+    if (title) out.push(title + '.');
+    if (status) out.push(status);
+    if (keys) out.push(keys);
+    return out.join(' ');
+  }
+
+  function boot() {
+    ensureLive();
+    watchSynth();
+    makeButton();
+    setTimeout(function () { if (!on && pageSpeaks) silenceOtherRegions(); }, 1500);
+    /* some browsers and screen readers land on the first focusable element */
+    setTimeout(function () { try { if (document.activeElement === btn) btn.blur(); } catch (e) {} }, 0);
+    apply();
+    /* the controls, before the first round rather than after it */
+    if (on) {
+      setTimeout(function () {
+        try {
+          if (live && (live.textContent || '').trim()) return;
+          var line = startupLine();
+          if (line) announce(line);
+        } catch (e) {}
+      }, 700);
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === TOGGLE || e.key === TOGGLE.toUpperCase()) { toggle(); }
+    });
+  }
+
+  window.__srToggle = toggle;
+  window.__srIsOn = function () { return on; };
+  window.__srKey = TOGGLE;
+
+  /* the game's first line is often spoken while the page is still parsing, so the
+     guard goes in the moment this script runs, not at DOMContentLoaded */
+  try { if (on) { watchSynth(); patchSynth(); } } catch (e) {}
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+<style id="srModeCss">.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Watcher - it learns how you move</title>
+<style>
+  html,body{margin:0;background:#0f1116;color:#eceff5;font:18px/1.5 system-ui,sans-serif}
+  main{max-width:46rem;margin:0 auto;padding:1.2rem}
+  h1{font-size:1.4rem;margin:.2rem 0 .6rem}
+  p{margin:.5rem 0}
+  .muted{color:#9aa7bb}
+  kbd{background:#1d2230;border:1px solid #38405a;border-radius:4px;padding:0 .3em;font:inherit}
+  #status{font-weight:600;color:#9fe0b4}
+</style>
+</head>
+<body>
+<main>
+  <h1>The Watcher</h1>
+  <p class="muted">A field of six rows and six columns. Something is in it with you, and it is not fast, it is attentive: it keeps a record of which way you move after which, and it goes where that record says you will go next. Collect the beacons, then reach the exit. Move the way it does not expect.</p>
+  <p id="status" aria-live="polite">Press Enter to step onto the field.</p>
+  <p><kbd>Arrow keys</kbd> move one square &nbsp; <kbd>Space</kbd> waits a turn &nbsp; <kbd>Enter</kbd> starts &nbsp; <kbd>Escape</kbd> stops</p>
+  <p class="muted">Three lives. When it catches you it takes one, and it remembers what it learned about you, so the second run is harder than the first. Each beacon you carry off opens the exit; reaching the exit with every beacon starts a new field with one more. Your best field is kept in this browser.</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var AC = null;
+  var live = document.getElementById('status');
+  var N = 6;                      /* field is N by N, rows and columns 1..N */
+  var DIR = {U:[-1,0], D:[1,0], L:[0,-1], R:[0,1], W:[0,0]};
+  var WORD = {U:'north', D:'south', L:'west', R:'east', W:'wait'};
+  var st = {
+    running:false, over:false, level:1, lives:3, got:0, need:3,
+    player:{r:1,c:1}, watcher:{r:N,c:N}, beacons:[], exit:null, exitOpen:false,
+    last:null, guess:null, target:null, table:{}, reads:0, moves:0, best:0
+  };
+
+  try { st.best = Number(localStorage.getItem('the-watcher-best') || 0) || 0; } catch (e) {}
+
+  function say(t) { if (live) live.textContent = ''; setTimeout(function () { if (live) live.textContent = t; }, 30); }
+
+  function audio() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) { say('No Web Audio in this browser, so The Watcher cannot run here.'); return null; } AC = new C(); }
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+
+  function tone(freq, dur, pan, type, gain) {
+    var c = audio(); if (!c) return;
+    var o = c.createOscillator(), g = c.createGain(), p = null;
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.0001;
+    var t = c.currentTime;
+    g.gain.exponentialRampToValueAtTime(gain || 0.14, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = pan || 0; o.connect(g); g.connect(p); p.connect(c.destination); }
+    else { o.connect(g); g.connect(c.destination); }
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+
+  function slide(from, to, dur, pan, type, gain) {
+    var c = audio(); if (!c) return;
+    var o = c.createOscillator(), g = c.createGain(), p = null;
+    o.type = type || 'sawtooth';
+    var t = c.currentTime;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + dur);
+    g.gain.value = 0.0001;
+    g.gain.exponentialRampToValueAtTime(gain || 0.16, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = pan || 0; o.connect(g); g.connect(p); p.connect(c.destination); }
+    else { o.connect(g); g.connect(c.destination); }
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+
+  function panOf(c) { return ((c - 1) / (N - 1)) * 1.7 - 0.85; }
+  function pitchOf(r) { return 900 - (r - 1) * 70; }
+
+  function dist(a, b) { return Math.abs(a.r - b.r) + Math.abs(a.c - b.c); }
+  function compass(a, b) {
+    var out = [];
+    if (b.r < a.r) out.push('north'); else if (b.r > a.r) out.push('south');
+    if (b.c < a.c) out.push('west'); else if (b.c > a.c) out.push('east');
+    return out.length ? out.join('-') : 'here';
+  }
+
+  function where(p) { return 'Row ' + p.r + ', column ' + p.c; }
+
+  function freshBeacons(count) {
+    var used = {}, out = [], tries = 0;
+    used[st.player.r + ',' + st.player.c] = 1;
+    used[st.watcher.r + ',' + st.watcher.c] = 1;
+    while (out.length < count && tries < 400) {
+      tries++;
+      var r = 1 + Math.floor(Math.random() * N), c = 1 + Math.floor(Math.random() * N);
+      var k = r + ',' + c;
+      if (used[k]) continue;
+      used[k] = 1; out.push({r:r, c:c});
+    }
+    return out;
+  }
+
+  function placeField(keepTable) {
+    st.player = {r:1, c:1};
+    st.watcher = {r:N, c:N};
+    st.need = 2 + st.level;
+    st.got = 0;
+    st.exitOpen = false;
+    st.exit = {r:1, c:N};
+    st.beacons = freshBeacons(st.need);
+    st.last = null;
+    st.guess = null;
+    st.target = null;
+    if (!keepTable) { st.table = {}; st.reads = 0; st.moves = 0; }
+  }
+
+  function start() {
+    audio();
+    st.running = true; st.over = false;
+    st.level = 1; st.lives = 3;
+    placeField(false);
+    tone(520, 0.12, 0, 'triangle', 0.14);
+    setTimeout(function () { tone(780, 0.14, 0, 'triangle', 0.14); }, 120);
+    say('Field one. ' + st.need + ' beacons to carry off. ' + where(st.player) + '. It is to your ' + compass(st.player, st.watcher) + ', five squares off.');
+  }
+
+  /* what the record says you do next, given the move you just made */
+  function predictAfter(key) {
+    var row = st.table[key];
+    if (!row) return null;
+    var bestK = null, bestV = 0, total = 0, k;
+    for (k in row) { if (!row.hasOwnProperty(k)) continue; total += row[k]; if (row[k] > bestV) { bestV = row[k]; bestK = k; } }
+    if (total < 2 || !bestK) return null;
+    return bestK;
+  }
+
+  function stepToward(from, target) {
+    var dr = target.r - from.r, dc = target.c - from.c;
+    var r = from.r, c = from.c;
+    if (Math.abs(dr) >= Math.abs(dc) && dr !== 0) r += dr > 0 ? 1 : -1;
+    else if (dc !== 0) c += dc > 0 ? 1 : -1;
+    return {r:r, c:c};
+  }
+
+  /* it walks to the square it committed to last turn. If it read you, that square is
+     where you now stand and it closes in; if it read you wrong, it is walking to a
+     square you have left behind, and every wasted step is one you bought by moving
+     the way it did not expect. A correct read also earns it a second step from field two. */
+  function watcherTurn(readIt) {
+    var target = st.target || {r:st.player.r, c:st.player.c};
+    var steps = 1 + (readIt && st.level >= 2 ? 1 : 0) + (st.level >= 3 ? 1 : 0);
+    for (var i = 0; i < steps; i++) {
+      if (st.watcher.r === st.player.r && st.watcher.c === st.player.c) break;
+      st.watcher = stepToward(st.watcher, target);
+    }
+  }
+
+  /* where the record says you are going next, so the watcher can commit to it */
+  function commitTarget(dir) {
+    var guess = predictAfter(dir);
+    st.guess = guess;
+    if (!guess || !DIR[guess]) { st.target = {r:st.player.r, c:st.player.c}; return; }
+    var gr = st.player.r + DIR[guess][0], gc = st.player.c + DIR[guess][1];
+    st.target = (gr >= 1 && gr <= N && gc >= 1 && gc <= N) ? {r:gr, c:gc} : {r:st.player.r, c:st.player.c};
+  }
+
+  function caught() {
+    st.lives--;
+    slide(300, 90, 0.5, panOf(st.watcher.c), 'sawtooth', 0.18);
+    if (st.lives <= 0) {
+      st.running = false; st.over = true;
+      var readLine = st.moves ? ('It read ' + st.reads + ' of your last ' + st.moves + ' moves.') : '';
+      say('It has you. You carried off ' + st.got + ' of ' + st.need + ' on field ' + st.level + '. ' + readLine + ' Press Enter to go again.');
+      return;
+    }
+    st.player = {r:1, c:1};
+    st.watcher = {r:N, c:N};
+    say('It caught you. ' + st.lives + (st.lives === 1 ? ' life' : ' lives') + ' left. You are back at row 1, column 1, and it is back at row ' + N + ', column ' + N + '. It kept what it learned about you. ' + st.got + ' of ' + st.need + ' beacons carried off.');
+  }
+
+  function levelUp() {
+    st.level++;
+    if (st.level - 1 > st.best) {
+      st.best = st.level - 1;
+      try { localStorage.setItem('the-watcher-best', String(st.best)); } catch (e) {}
+    }
+    tone(660, 0.12, 0, 'triangle', 0.16);
+    setTimeout(function () { tone(880, 0.12, 0, 'triangle', 0.16); }, 110);
+    setTimeout(function () { tone(1180, 0.2, 0, 'triangle', 0.16); }, 220);
+    var lvl = st.level;
+    placeField(true);
+    say('Out. Field ' + lvl + ' opens: ' + st.need + ' beacons this time, and from here it takes a second step every time it reads you. It still remembers you. ' + where(st.player) + '.');
+  }
+
+  function move(dir) {
+    if (!st.running) return;
+    var d = DIR[dir];
+    if (!d) return;
+    var nr = st.player.r + d[0], nc = st.player.c + d[1];
+    if (nr < 1 || nr > N || nc < 1 || nc > N) {
+      tone(150, 0.09, panOf(st.player.c), 'square', 0.1);
+      say('Edge of the field. ' + where(st.player) + '.');
+      return;
+    }
+    /* did its standing guess about this move come true? */
+    var readIt = (st.guess !== null && st.guess === dir);
+    if (readIt) st.reads++;
+    /* and it learns from what you just did after what you did before */
+    if (st.last !== null) {
+      var row = st.table[st.last] || (st.table[st.last] = {});
+      row[dir] = (row[dir] || 0) + 1;
+    }
+    st.last = dir;
+    st.moves++;
+    st.player = {r:nr, c:nc};
+    tone(pitchOf(nr), 0.07, panOf(nc), 'sine', 0.12);
+
+    var took = -1, i;
+    for (i = 0; i < st.beacons.length; i++) {
+      if (st.beacons[i].r === nr && st.beacons[i].c === nc) { took = i; break; }
+    }
+    if (took >= 0) {
+      st.beacons.splice(took, 1);
+      st.got++;
+      tone(1040, 0.1, panOf(nc), 'triangle', 0.16);
+      setTimeout(function () { tone(1560, 0.14, panOf(nc), 'triangle', 0.16); }, 90);
+    }
+    if (!st.exitOpen && st.got >= st.need) {
+      st.exitOpen = true;
+      setTimeout(function () { tone(1400, 0.16, 0, 'triangle', 0.14); }, 240);
+    }
+
+    watcherTurn(readIt);
+    var away = dist(st.player, st.watcher);
+    tone(200 + (12 - Math.min(away, 12)) * 26, 0.09, panOf(st.watcher.c), 'square', 0.08);
+
+    if (st.watcher.r === st.player.r && st.watcher.c === st.player.c) { caught(); return; }
+    if (st.exitOpen && st.player.r === st.exit.r && st.player.c === st.exit.c) { levelUp(); return; }
+    commitTarget(dir);
+
+    var bits = [where(st.player)];
+    bits.push(st.beacons.length ? (st.beacons.length + (st.beacons.length === 1 ? ' beacon' : ' beacons') + ' left') : 'all beacons carried off');
+    if (st.exitOpen) bits.push('the exit is open at row ' + st.exit.r + ', column ' + st.exit.c);
+    bits.push('it is ' + away + (away === 1 ? ' square' : ' squares') + ' away, to your ' + compass(st.player, st.watcher));
+    if (readIt) bits.push('it read your move');
+    else if (st.guess) bits.push('it guessed ' + WORD[st.guess] + ' and was wrong');
+    say(bits.join('. ') + '.');
+  }
+
+  function stop() {
+    st.running = false;
+    say('Stopped. Press Enter to step onto the field.');
+  }
+
+  /* a read-only window into the run, so the game can be checked without guessing */
+  window.__watcherState = function () {
+    var learned = 0, k;
+    for (k in st.table) { if (st.table.hasOwnProperty(k)) learned++; }
+    return {running: st.running, over: st.over, level: st.level, lives: st.lives, got: st.got,
+      need: st.need, beacons: st.beacons.length, exitOpen: st.exitOpen,
+      beaconsAt: st.beacons.map(function (b) { return {r:b.r, c:b.c}; }),
+      exit: st.exit ? {r:st.exit.r, c:st.exit.c} : null,
+      player: {r:st.player.r, c:st.player.c}, watcher: {r:st.watcher.r, c:st.watcher.c},
+      distance: dist(st.player, st.watcher), reads: st.reads, moves: st.moves,
+      learned: learned, best: st.best};
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    var k = e.key;
+    if (k === 'Enter') { e.preventDefault(); if (!st.running) start(); return; }
+    if (k === 'Escape') { if (st.running) stop(); return; }
+    if (k === ' ' || k === 'Spacebar') { e.preventDefault(); move('W'); return; }
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); move('U'); return; }
+    if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); move('D'); return; }
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); move('L'); return; }
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); move('R'); return; }
+  });
+})();
+</script>
+</body>
+</html>
