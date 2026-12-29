@@ -305,12 +305,24 @@
   p{margin:.5rem 0}
   .muted{color:#9db0c4}
   kbd{background:#1c2534;border:1px solid #35415a;border-radius:4px;padding:0 .3em;font:inherit}
+  #pad{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem}
+  #pad button{font:inherit;font-size:1.1rem;min-height:3.4rem;min-width:5.5rem;flex:1 1 auto;background:#1c2534;color:#e9eff7;border:1px solid #35415a;border-radius:.5rem;padding:.4rem .7rem}
+  #pad button:focus{outline:3px solid #8fe3b0;outline-offset:2px}
   #status{font-weight:600;color:#8fe3b0}
 </style>
 </head>
 <body>
 <main>
   <h1>Night Maze</h1>
+  <div id="pad" role="group" aria-label="Move buttons, in this order: north, east, south, west, hint, start, stop">
+    <button type="button" id="bN" aria-label="Move north">North</button>
+    <button type="button" id="bE" aria-label="Move east">East</button>
+    <button type="button" id="bS" aria-label="Move south">South</button>
+    <button type="button" id="bW" aria-label="Move west">West</button>
+    <button type="button" id="bH" aria-label="Say how far the exit is and which way">Hint</button>
+    <button type="button" id="bStart" aria-label="Start">Start</button>
+    <button type="button" id="bStop" aria-label="Stop">Stop</button>
+  </div>
   <p class="muted">A dark maze, an exit that pulses, and something in there with you. Find the way out before it reaches you.</p>
   <p id="status" aria-live="polite">Press Enter to start.</p>
   <p><kbd>Arrows</kbd> move &nbsp; <kbd>H</kbd> ask for a hint &nbsp; <kbd>Enter</kbd> starts &nbsp; <kbd>Escape</kbd> stops</p>
@@ -489,6 +501,19 @@
       player: [st.px, st.py], exit: [st.ex, st.ey], chaser: st.chaser ? [st.chaser.x, st.chaser.y] : null,
       moves: st.moves, open: st.grid.map(function (row) { return row.join(''); })};
   };
+
+  function wire(id, fn) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', function (ev) { ev.preventDefault(); fn(); });
+  }
+  wire('bN', function () { if (st.running) move(0, -1); });
+  wire('bE', function () { if (st.running) move(1, 0); });
+  wire('bS', function () { if (st.running) move(0, 1); });
+  wire('bW', function () { if (st.running) move(-1, 0); });
+  wire('bH', function () { if (st.running) say('Hint. ' + distanceWords() + '.'); });
+  wire('bStart', function () { if (!st.running) start(); });
+  wire('bStop', function () { if (st.running) stop(); });
 
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

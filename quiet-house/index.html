@@ -306,6 +306,10 @@
   .muted{color:#93a5ac}
   kbd{background:#1a2329;border:1px solid #33424a;border-radius:4px;padding:0 .3em;font:inherit}
   #status{font-weight:600;color:#a8e0c8}
+  #pad{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem}
+  #pad button{font:inherit;font-size:1.1rem;min-height:3.4rem;min-width:5.5rem;flex:1 1 auto;background:#1d2830;color:#eef6f8;border:1px solid #3d5260;border-radius:.5rem;padding:.4rem .7rem}
+  #pad button:focus{outline:3px solid #7fd3b4;outline-offset:2px}
+  #pad button[aria-pressed="true"]{background:#2b4a3f;border-color:#7fd3b4}
 </style>
 </head>
 <body>
@@ -314,6 +318,15 @@
   <p class="muted">A house of eight rows and eight columns, dark, with one person walking it. There is a key somewhere and a door in a corner. Take the key, reach the door. You can stride, which covers two squares and can be heard four squares away, or creep, which covers one square and is only heard by someone right beside you. Whoever is walking the house comes to where it heard you and searches there.</p>
   <p id="status" aria-live="polite">Press Enter to go in.</p>
   <p><kbd>Arrow keys</kbd> stride two squares &nbsp; <kbd>Shift</kbd> with an arrow creeps one &nbsp; <kbd>Enter</kbd> starts &nbsp; <kbd>Escape</kbd> stops</p>
+  <div id="pad" role="group" aria-label="Move buttons, in this order: north, east, south, west, quiet step, start, stop">
+    <button type="button" id="bN" aria-label="Stride north">North</button>
+    <button type="button" id="bE" aria-label="Stride east">East</button>
+    <button type="button" id="bS" aria-label="Stride south">South</button>
+    <button type="button" id="bW" aria-label="Stride west">West</button>
+    <button type="button" id="bQ" aria-pressed="false" aria-label="Quiet step is off. Press to creep instead of stride.">Creep: off</button>
+    <button type="button" id="bStart" aria-label="Start">Start</button>
+    <button type="button" id="bStop" aria-label="Stop">Stop</button>
+  </div>
   <p class="muted">Three lives: being caught puts you back at the door with the key you already have. Every house you clear has one more person walking it. Best houses cleared is kept in this browser.</p>
 </main>
 <script>
@@ -501,7 +514,7 @@
     st.level = 1; st.lives = 3; st.houses = 0;
     placeHouse();
     tone(300, 0.12, 0, 'triangle', 0.12);
-    say('House one. The key is ' + dist(st.you, st.key) + ' squares off, ' + compass(st.you, st.key) + '. One person walking it. Arrow keys stride, shift with an arrow creeps.');
+    say('House one. The key is ' + dist(st.you, st.key) + ' squares off, ' + compass(st.you, st.key) + '. One person walking it. Arrow keys stride, shift with an arrow creeps, and the buttons below do the same with the quiet step button deciding which.');
   }
 
   function stop() {
@@ -528,6 +541,35 @@
     var map = {ArrowUp:'U', ArrowDown:'D', ArrowLeft:'L', ArrowRight:'R', w:'U', s:'D', a:'L', d:'R', W:'U', S:'D', A:'L', D:'R'};
     if (map[k]) { e.preventDefault(); move(map[k], e.shiftKey); return; }
   });
+
+  /* the button row: same moves, same order every time, and the quiet-step button says
+     which way it is set so nothing depends on seeing how it looks */
+  var quietStep = false;
+  function setQuiet(on) {
+    quietStep = on;
+    var b = document.getElementById('bQ');
+    if (!b) return;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = on ? 'Creep: on' : 'Creep: off';
+    b.setAttribute('aria-label', on ? 'Quiet step is on. Every move creeps one square. Press to stride again.' : 'Quiet step is off. Every move strides two squares. Press to creep instead.');
+    ['bN', 'bE', 'bS', 'bW'].forEach(function (id, i) {
+      var el = document.getElementById(id);
+      if (el) el.setAttribute('aria-label', (on ? 'Creep ' : 'Stride ') + ['north', 'east', 'south', 'west'][i]);
+    });
+    say(on ? 'Creeping: each move is one square and only heard by someone right beside you.' : 'Striding: each move is two squares and can be heard four squares away.');
+  }
+  function wire(id, fn) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', function (ev) { ev.preventDefault(); fn(); });
+  }
+  wire('bN', function () { move('U', quietStep); });
+  wire('bE', function () { move('R', quietStep); });
+  wire('bS', function () { move('D', quietStep); });
+  wire('bW', function () { move('L', quietStep); });
+  wire('bQ', function () { setQuiet(!quietStep); });
+  wire('bStart', function () { if (!st.running) start(); });
+  wire('bStop', function () { if (st.running) stop(); });
 })();
 </script>
 </body>

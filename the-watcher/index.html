@@ -305,12 +305,24 @@
   p{margin:.5rem 0}
   .muted{color:#9aa7bb}
   kbd{background:#1d2230;border:1px solid #38405a;border-radius:4px;padding:0 .3em;font:inherit}
+  #pad{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem}
+  #pad button{font:inherit;font-size:1.1rem;min-height:3.4rem;min-width:5.5rem;flex:1 1 auto;background:#22262f;color:#eceff5;border:1px solid #3c4356;border-radius:.5rem;padding:.4rem .7rem}
+  #pad button:focus{outline:3px solid #9fe0b4;outline-offset:2px}
   #status{font-weight:600;color:#9fe0b4}
 </style>
 </head>
 <body>
 <main>
   <h1>The Watcher</h1>
+  <div id="pad" role="group" aria-label="Move buttons, in this order: north, east, south, west, wait, start, stop">
+    <button type="button" id="bN" aria-label="Move north">North</button>
+    <button type="button" id="bE" aria-label="Move east">East</button>
+    <button type="button" id="bS" aria-label="Move south">South</button>
+    <button type="button" id="bW" aria-label="Move west">West</button>
+    <button type="button" id="bWait" aria-label="Wait one turn">Wait</button>
+    <button type="button" id="bStart" aria-label="Start">Start</button>
+    <button type="button" id="bStop" aria-label="Stop">Stop</button>
+  </div>
   <p class="muted">A field of six rows and six columns. Something is in it with you, and it is not fast, it is attentive: it keeps a record of which way you move after which, and it goes where that record says you will go next. Collect the beacons, then reach the exit. Move the way it does not expect.</p>
   <p id="status" aria-live="polite">Press Enter to step onto the field.</p>
   <p><kbd>Arrow keys</kbd> move one square &nbsp; <kbd>Space</kbd> waits a turn &nbsp; <kbd>Enter</kbd> starts &nbsp; <kbd>Escape</kbd> stops</p>
@@ -562,6 +574,19 @@
       distance: dist(st.player, st.watcher), reads: st.reads, moves: st.moves,
       learned: learned, best: st.best};
   };
+
+  function wire(id, fn) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', function (ev) { ev.preventDefault(); fn(); });
+  }
+  wire('bN', function () { move('U'); });
+  wire('bE', function () { move('R'); });
+  wire('bS', function () { move('D'); });
+  wire('bW', function () { move('L'); });
+  wire('bWait', function () { move('W'); });
+  wire('bStart', function () { if (!st.running) start(); });
+  wire('bStop', function () { if (st.running) stop(); });
 
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

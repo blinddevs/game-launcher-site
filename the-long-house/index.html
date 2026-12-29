@@ -306,6 +306,9 @@
   .muted{color:#98a3ad}
   kbd{background:#1b2027;border:1px solid #333c46;border-radius:4px;padding:0 .3em;font:inherit}
   #status{font-weight:600;color:#f0d9a8}
+  #pad{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem}
+  #pad button{font:inherit;font-size:1.1rem;min-height:3.4rem;min-width:5.5rem;flex:1 1 auto;background:#242a22;color:#f5f2e6;border:1px solid #4a5240;border-radius:.5rem;padding:.4rem .7rem}
+  #pad button:focus{outline:3px solid #f0d9a8;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -314,6 +317,15 @@
   <p class="muted">Six rooms, dark, and a lamp with a limit. Each room is six squares by six, and you hear the walls rather than see them: every step plays the openings around you, high for north, then east, south and west, with the east and west panned to their sides, and a bright chime where there is a door. Somewhere early there is a key. Somewhere later there is a door that wants it. Find the way out before the oil runs out.</p>
   <p id="status" aria-live="polite">Press Enter to light the lamp.</p>
   <p><kbd>Arrow keys</kbd> step &nbsp; <kbd>M</kbd> says where you are and what you have mapped &nbsp; <kbd>Enter</kbd> starts &nbsp; <kbd>Escape</kbd> stops</p>
+  <div id="pad" role="group" aria-label="Move buttons, in this order: north, east, south, west, where am I, start, stop">
+    <button type="button" id="bN" aria-label="Step north">North</button>
+    <button type="button" id="bE" aria-label="Step east">East</button>
+    <button type="button" id="bS" aria-label="Step south">South</button>
+    <button type="button" id="bW" aria-label="Step west">West</button>
+    <button type="button" id="bM" aria-label="Where am I and what have I mapped">Where am I</button>
+    <button type="button" id="bStart" aria-label="Start">Start</button>
+    <button type="button" id="bStop" aria-label="Stop">Stop</button>
+  </div>
   <p class="muted">Retreading a square you have already walked costs twice the oil of a new one, so wandering is what puts the lamp out. The house is the same every time: what you learn of it stays with you between runs, and your fewest moves to the way out is kept in this browser.</p>
 </main>
 <script>
@@ -638,7 +650,7 @@
     tone(300, 0.12, 0, 'triangle', 0.12);
     markSeen();
     sonar();
-    say('The lamp is lit in the hall, row 1, column 1. Six rooms, and the way out is on the far side. Press M at any time to hear where you are and what you have mapped.');
+    say('The lamp is lit in the hall, row 1, column 1. Six rooms, and the way out is on the far side. Press M at any time to hear where you are and what you have mapped, or use the Where am I button.');
   }
 
   function stop() {
@@ -666,6 +678,21 @@
     });
   };
   window.__longHouseReport = function () { return house ? mapReport() : ''; };
+
+  /* the button row: the same steps in the same order every time, with the map report
+     beside them, so a phone can play it by tapping without seeing the screen */
+  function wire(id, fn) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', function (ev) { ev.preventDefault(); fn(); });
+  }
+  wire('bN', function () { move('n'); });
+  wire('bE', function () { move('e'); });
+  wire('bS', function () { move('s'); });
+  wire('bW', function () { move('w'); });
+  wire('bM', function () { if (house) say(mapReport()); else say('The lamp is not lit yet. Press Start.'); });
+  wire('bStart', function () { if (!st.running) start(); });
+  wire('bStop', function () { if (st.running) stop(); });
 
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
