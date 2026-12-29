@@ -9,6 +9,7 @@
 - **Eloquence Style Synth** (ai-studio-code-6) - collected elsewhere
 - **Multilingual Text-to-Speech** (ai-text-to-speach) - collected elsewhere
 - **Alembic** (alembic) - Lanie Molinar (MIT)
+- **Alternation** (alternation) - built here (MIT)
 - **Accessible Crossing** (animal-crossing-clone) - collected elsewhere
 - **Apex Acoustics — Car Driving & Engine Simulator** (apex-acoustics-driving-engine-simulator-final-for-now) - collected elsewhere
 - **Arcane Audio Archer** (arcane-audio-archer) - Marco Salsiccia (MIT)
@@ -62,6 +63,8 @@
 - **Lantern** (lantern) - built here (MIT)
 - **Left Right Count** (left-right-count) - built here (MIT)
 - **Tone Tempo** (ll) - collected elsewhere
+- **Long Count** (long-count) - built here (MIT)
+- **Longest of Three** (longest-of-three) - built here (MIT)
 - **Loudness Ladder** (loudness-ladder) - built here (MIT)
 - **موجة | القنوات والإذاعات** (mawja-radio) - collected elsewhere
 - **Media Recorder** (mediarecorder) - collected elsewhere
@@ -74,6 +77,7 @@
 - **PulseWire — Advanced News Reader** (news-reader) - collected elsewhere
 - **Note Run Count** (note-run-count) - built here (MIT)
 - **NVDA YouTube Downloader** (nvda-youtube-downloader) - collected elsewhere
+- **Octave Count** (octave-count) - built here (MIT)
 - **Octave Match** (octave-match) - built here (MIT)
 - **Pan Drift** (pan-drift) - built here (MIT)
 - **Pan Point** (pan-point) - built here (MIT)
@@ -112,6 +116,7 @@
 - **Sound Pairs** (sound-pairs) - built here (MIT)
 - **sound_pool** (sound-pool) - collected elsewhere
 - **Spatial Count** (spatial-count) - built here (MIT)
+- **Step Count** (step-count) - built here (MIT)
 - **Step Up Down** (step-up-down) - built here (MIT)
 - **Stereo Width** (stereo-width) - built here (MIT)
 - **ETI Eloquence swara** (swara) - collected elsewhere
@@ -419,3 +424,38 @@ They are kept here for his own use. Anything with a stated licence keeps that li
 - Source: original, written for this collection
 - Licence: MIT
 - Sounds: generated in the browser with Web Audio (sine tones from a fixed pool of pitches); no recorded audio
+
+## Long Count
+
+- Folder: `long-count`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a 392 Hz sine tone at two lengths); no recorded audio
+
+## Alternation
+
+- Folder: `alternation`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (two triangle tones, one high and one low); no recorded audio
+
+## Longest of Three
+
+- Folder: `longest-of-three`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (a 440 Hz sine tone at three lengths); no recorded audio
+
+## Step Count
+
+- Folder: `step-count`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (triangle tones on a C major scale); no recorded audio
+
+## Octave Count
+
+- Folder: `octave-count`
+- Source: original, written for this collection
+- Licence: MIT
+- Sounds: generated in the browser with Web Audio (sine tones from two octaves of a scale); no recorded audio
